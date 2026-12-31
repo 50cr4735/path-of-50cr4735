@@ -4,8 +4,7 @@
 #   latest.json                 uygulamanın Güncelle düğmesinin okuduğu dosya
 #   SHA256SUMS.txt              indirilen dosyayı denetlemek isteyenler için
 #
-# Sürüm numarası src-tauri\Cargo.toml dosyasından gelir. Yayımlarken GitHub'da v<sürüm>
-# etiketiyle bir sürüm açılır ve klasördeki dosyaların hepsi eklenir.
+# Sürüm numarası src-tauri\Cargo.toml dosyasından gelir. Hazırlanan sürümü scripts\publish.ps1 yayımlar.
 param([string]$Notes = '')
 
 $ErrorActionPreference = 'Stop'

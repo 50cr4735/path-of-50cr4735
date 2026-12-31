@@ -95,8 +95,11 @@ sürümleri aynı koddan çıkarılacaktır.
 geliştiricinin bilgisayarında `%USERPROFILE%\.tauri` klasöründedir ve `scripts\keys.ps1` ile bir kez oluşturulur.
 
 1. `src-tauri\Cargo.toml` içindeki `version` değerini yükselt.
-2. `powershell -ExecutionPolicy Bypass -File scripts\release.ps1 -Notes "Bu sürümde neler değişti"`
-3. GitHub'da `v<sürüm>` etiketiyle bir sürüm aç ve `dist\v<sürüm>` klasöründeki üç dosyayı ekle.
+2. `powershell -ExecutionPolicy Bypass -File scripts\release.ps1 -Notes "Bu sürümde neler değişti"` komutuyla derle ve
+   imzala. Dosyalar `dist\v<sürüm>` klasörüne konur.
+3. Kurulum dosyasını dene, değişiklikleri kaydedip `main` dalına gönder.
+4. `powershell -ExecutionPolicy Bypass -File scripts\publish.ps1` komutuyla yayımla. Etiketi ve imzalı dosyaları Git ile
+   gönderir; sürümü [GitHub Actions](.github/workflows/release.yml) açar, elle dosya yüklemek gerekmez.
 
 **Güncelle** düğmesi son sürümün `latest.json` dosyasını okur. Güncelleme anahtarı kaybolursa kurulu uygulamalara
 bir daha güncelleme gönderilemez; yedeği alınmalıdır.

@@ -1,0 +1,61 @@
+# Yeni sürüm: "v0.2.0" gibi bir etiket gönderilince sürümü GitHub'da yayımlar. Elle dosya yüklemek gerekmez.
+#
+# Kurulum dosyası geliştiricinin bilgisayarında derlenir ve imzalanır, çünkü imza anahtarları yalnızca oradadır.
+# scripts\publish.ps1 imzalı dosyaları geçici paket/<etiket> dalıyla gönderir. Bu iş akışı onları denetler,
+# sürüme ekler ve dalı siler.
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      TAG: ${{ github.ref_name }}
+    steps:
+      # Depo SHA-256 nesne kimlikleri kullanıyor. actions/checkout bunları çekemiyor, düz bir klon çekiyor.
+      - name: Kaynağı ve paketi al
+        run: |
+          git clone --depth 1 --branch "$TAG" "https://github.com/$GH_REPO.git" kaynak
+          git clone --depth 1 --branch "paket/$TAG" "https://github.com/$GH_REPO.git" paket
+          ls -l paket
+
+      - name: Paketi denetle
+        run: |
+          version="${TAG#v}"
+          setup="POS_${version}_x64-setup.exe"
+          source=$(grep -m1 '^version = ' kaynak/src-tauri/Cargo.toml | cut -d'"' -f2)
+          cd paket
+          url="https://github.com/$GH_REPO/releases/download/$TAG/$setup"
+          fail() { echo "::error::$1"; exit 1; }
+          [ "$source" = "$version" ] || fail "Etiket $TAG ama Cargo.toml $source diyor"
+          [ "$(jq -r .version latest.json)" = "$version" ] || fail "latest.json başka bir sürümü gösteriyor"
+          [ "$(jq -r '.platforms["windows-x86_64"].url' latest.json)" = "$url" ] || fail "latest.json başka bir adresi gösteriyor"
+          [ -n "$(jq -r '.platforms["windows-x86_64"].signature // empty' latest.json)" ] || fail "latest.json içinde imza yok"
+          grep -qF "$setup" SHA256SUMS.txt || fail "SHA256SUMS.txt $setup dosyasını içermiyor"
+          sha256sum --check --strict SHA256SUMS.txt
+
+      # Aynı etiketle bekleyen bir taslak varsa (örneğin yarıda kalmış bir yayın) o tamamlanır.
+      - name: Sürümü yayımla
+        run: |
+          version="${TAG#v}"
+          title="Path of 50cr4735 $version"
+          cd paket
+          files=("POS_${version}_x64-setup.exe" latest.json SHA256SUMS.txt)
+          if gh release view "$TAG" > /dev/null 2>&1; then
+            gh release upload "$TAG" "${files[@]}" --clobber
+            gh release edit "$TAG" --title "$title" --notes-file notes.md --draft=false --latest
+          else
+            gh release create "$TAG" "${files[@]}" --title "$title" --notes-file notes.md --verify-tag --latest
+          fi
+
+      - name: Geçici dalı sil
+        run: gh api --method DELETE "repos/$GH_REPO/git/refs/heads/paket/$TAG"
