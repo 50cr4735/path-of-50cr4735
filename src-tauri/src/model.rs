@@ -1,0 +1,495 @@
+//! Uygulamanın veri modeli: profil, ayarlar, yolculuk, basamak ve ders içeriği.
+//!
+//! Alanların çoğunda `serde(default)` var: eski sürümün kaydettiği dosyalar ve
+//! küçük modellerin eksik bıraktığı alanlar okunurken uygulama çökmesin diye.
+
+use serde::{Deserialize, Serialize};
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Lang {
+    #[default]
+    En,
+    Tr,
+    De,
+    Ru,
+    Zh,
+}
+
+impl Lang {
+    /// İstemlerde kullanılan ad.
+    pub fn prompt_name(self) -> &'static str {
+        match self {
+            Lang::En => "English",
+            Lang::Tr => "Turkish",
+            Lang::De => "German",
+            Lang::Ru => "Russian",
+            Lang::Zh => "Simplified Chinese",
+        }
+    }
+
+    pub fn bcp47(self) -> &'static str {
+        match self {
+            Lang::En => "en-US",
+            Lang::Tr => "tr-TR",
+            Lang::De => "de-DE",
+            Lang::Ru => "ru-RU",
+            Lang::Zh => "zh-CN",
+        }
+    }
+
+    pub fn code(self) -> &'static str {
+        match self {
+            Lang::En => "en",
+            Lang::Tr => "tr",
+            Lang::De => "de",
+            Lang::Ru => "ru",
+            Lang::Zh => "zh",
+        }
+    }
+
+    pub fn from_locale(tag: &str) -> Lang {
+        match tag.get(..2).map(str::to_ascii_lowercase).as_deref() {
+            Some("tr") => Lang::Tr,
+            Some("de") => Lang::De,
+            Some("ru") => Lang::Ru,
+            Some("zh") => Lang::Zh,
+            _ => Lang::En,
+        }
+    }
+
+    /// Seslendirme yoksa altyazının ekranda kalma süresini hesaplamak için
+    /// saniyede rahat okunan karakter sayısı.
+    pub fn reading_speed(self) -> f64 {
+        match self {
+            Lang::Zh => 4.6,
+            _ => 14.5,
+        }
+    }
+}
+
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Profile {
+    pub first_name: String,
+    pub last_name: String,
+    pub age: Option<u8>,
+    /// none, primary, middle, high, bachelor, master, doctorate, other
+    pub education: String,
+    pub occupation: String,
+    pub interests: String,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize, Hash)]
+#[serde(rename_all = "lowercase")]
+pub enum ProviderId {
+    #[default]
+    Anthropic,
+    Openai,
+    Gemini,
+    Ollama,
+    Compatible,
+    Demo,
+}
+
+impl ProviderId {
+    pub const ALL: [ProviderId; 6] = [
+        ProviderId::Anthropic,
+        ProviderId::Openai,
+        ProviderId::Gemini,
+        ProviderId::Ollama,
+        ProviderId::Compatible,
+        ProviderId::Demo,
+    ];
+
+    pub fn as_str(self) -> &'static str {
+        match self {
+            ProviderId::Anthropic => "anthropic",
+            ProviderId::Openai => "openai",
+            ProviderId::Gemini => "gemini",
+            ProviderId::Ollama => "ollama",
+            ProviderId::Compatible => "compatible",
+            ProviderId::Demo => "demo",
+        }
+    }
+
+    pub fn needs_key(self) -> bool {
+        matches!(self, ProviderId::Anthropic | ProviderId::Openai | ProviderId::Gemini)
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum VoiceEngine {
+    /// Dile uygun Windows sesi varsa onu, yoksa Gemini anahtarı varsa onu kullan.
+    #[default]
+    Auto,
+    System,
+    Gemini,
+    Off,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Settings {
+    pub language: Lang,
+    /// Dil kullanıcı tarafından seçildi mi, yoksa sistemden mi geldi?
+    pub language_chosen: bool,
+    pub provider: ProviderId,
+    /// Sağlayıcı değişince son seçilen model kaybolmasın diye ayrı ayrı tutulur.
+    pub models: std::collections::BTreeMap<String, String>,
+    pub ollama_url: String,
+    pub compatible_url: String,
+    pub voice_engine: VoiceEngine,
+    pub system_voice: String,
+    pub gemini_voice: String,
+    pub sfx_volume: f32,
+    pub music_volume: f32,
+    pub video_volume: f32,
+    pub reduced_motion: bool,
+    /// Windows'ta animasyonlar kapalıyken gösterilen soru yanıtlandı mı?
+    pub motion_chosen: bool,
+}
+
+impl Default for Settings {
+    fn default() -> Self {
+        Self {
+            language: Lang::En,
+            language_chosen: false,
+            provider: ProviderId::Anthropic,
+            models: Default::default(),
+            ollama_url: "http://localhost:11434".into(),
+            compatible_url: String::new(),
+            voice_engine: VoiceEngine::Auto,
+            system_voice: String::new(),
+            gemini_voice: "Charon".into(),
+            sfx_volume: 0.7,
+            music_volume: 0.35,
+            video_volume: 1.0,
+            reduced_motion: false,
+            motion_chosen: false,
+        }
+    }
+}
+
+impl Settings {
+    pub fn model(&self) -> String {
+        self.models
+            .get(self.provider.as_str())
+            .filter(|model| !model.trim().is_empty())
+            .cloned()
+            .unwrap_or_else(|| crate::ai::default_model(self.provider).to_string())
+    }
+}
+
+/// Düzey ölçeği: 0 sıfır, 1 başlangıç, 2 temel, 3 orta, 4 ileri, 5 uzman.
+pub const MAX_LEVEL: u8 = 5;
+
+pub fn level_name(level: u8) -> &'static str {
+    match level {
+        0 => "complete zero (has never touched the subject)",
+        1 => "beginner",
+        2 => "elementary",
+        3 => "intermediate",
+        4 => "advanced",
+        _ => "expert",
+    }
+}
+
+#[derive(Debug, Clone, Deserialize)]
+pub struct JourneyRequest {
+    pub topic: String,
+    #[serde(default)]
+    pub goal: String,
+    #[serde(default)]
+    pub files: Vec<std::path::PathBuf>,
+    pub from_level: u8,
+    pub to_level: u8,
+    pub days: u32,
+    pub minutes_per_day: u32,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum FileKind {
+    Image,
+    Pdf,
+    Text,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct Attachment {
+    pub id: String,
+    pub name: String,
+    pub kind: FileKind,
+    pub mime: String,
+    pub bytes: u64,
+    /// Belgeden çıkarılan metnin karakter sayısı (görsellerde 0).
+    #[serde(default)]
+    pub chars: usize,
+    /// PDF sayfa sayısı; bilinmiyorsa 0.
+    #[serde(default)]
+    pub pages: u32,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct Journey {
+    pub id: String,
+    pub title: String,
+    #[serde(default)]
+    pub tagline: String,
+    pub topic: String,
+    #[serde(default)]
+    pub goal: String,
+    pub language: Lang,
+    pub from_level: u8,
+    pub to_level: u8,
+    pub days: u32,
+    pub minutes_per_day: u32,
+    pub created_at: String,
+    #[serde(default)]
+    pub attachments: Vec<Attachment>,
+    #[serde(default)]
+    pub units: Vec<Unit>,
+    pub stages: Vec<Stage>,
+    #[serde(default)]
+    pub xp: u32,
+    #[serde(default)]
+    pub completed_at: Option<String>,
+}
+
+impl Journey {
+    /// İlk basamak hep açıktır; sonrakiler bir önceki tamamlanınca açılır.
+    pub fn unlocked(&self, stage: usize) -> bool {
+        stage == 0 || self.stages.get(stage - 1).is_some_and(|s| s.progress.completed_at.is_some())
+    }
+
+    pub fn done(&self) -> usize {
+        self.stages.iter().filter(|stage| stage.progress.completed_at.is_some()).count()
+    }
+}
+
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Unit {
+    pub title: String,
+    pub goal: String,
+    pub first_stage: usize,
+    pub stage_count: usize,
+}
+
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Stage {
+    pub title: String,
+    pub summary: String,
+    pub objectives: Vec<String>,
+    pub task_idea: String,
+    /// Kullanıcının belgelerinden bu basamağa düşen bilgiler.
+    pub source_notes: String,
+    pub day_start: u32,
+    pub day_end: u32,
+    pub progress: StageProgress,
+}
+
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+#[serde(default)]
+pub struct StageProgress {
+    pub video_done: bool,
+    pub notes_done: bool,
+    pub quiz_done: bool,
+    pub quiz_attempts: u32,
+    /// İlk denemede doğru yanıt yüzdesi (en iyi deneme).
+    pub quiz_best: u8,
+    pub task_done: bool,
+    pub task_attempts: Vec<TaskAttempt>,
+    pub completed_at: Option<String>,
+}
+
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+#[serde(default)]
+pub struct TaskAttempt {
+    pub at: String,
+    pub text: String,
+    pub files: Vec<String>,
+    pub verdict: Verdict,
+}
+
+/// Üst üste kaç gün çalışıldığı.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Activity {
+    pub last_day: Option<chrono::NaiveDate>,
+    pub streak: u32,
+}
+
+impl Activity {
+    /// Bugün bir şey tamamlandıktan sonraki hali.
+    pub fn after(self, today: chrono::NaiveDate) -> Activity {
+        let streak = match self.last_day.map(|last| (today - last).num_days()) {
+            Some(0) => self.streak.max(1),
+            Some(1) => self.streak + 1,
+            _ => 1,
+        };
+        Activity { last_day: Some(today), streak }
+    }
+
+    /// Seri dün ya da bugün sürdüyse geçerlidir.
+    pub fn streak_on(self, today: chrono::NaiveDate) -> u32 {
+        match self.last_day.map(|last| (today - last).num_days()) {
+            Some(0 | 1) => self.streak,
+            _ => 0,
+        }
+    }
+}
+
+/// Modelin son görev için verdiği karar.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Verdict {
+    pub approved: bool,
+    pub score: u8,
+    pub headline: String,
+    pub feedback: String,
+    pub criteria: Vec<CriterionResult>,
+    pub next_steps: Vec<String>,
+}
+
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct CriterionResult {
+    pub criterion: String,
+    pub met: bool,
+    pub comment: String,
+}
+
+// ---- Basamak içeriği ----------------------------------------------------
+
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Notes {
+    pub title: String,
+    pub lead: String,
+    pub sections: Vec<Section>,
+    pub glossary: Vec<Term>,
+    pub recap: Vec<String>,
+    pub practice: Vec<String>,
+}
+
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Section {
+    pub heading: String,
+    pub body: String,
+    pub example: String,
+    pub tip: String,
+}
+
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Term {
+    pub term: String,
+    pub meaning: String,
+}
+
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Script {
+    pub scenes: Vec<Scene>,
+}
+
+/// Ders videosunun bir sahnesi. Kullanılmayan alanlar boş gelir.
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Scene {
+    /// title, points, definition, compare, steps, code, formula, chart,
+    /// diagram, example, recap
+    pub kind: String,
+    pub heading: String,
+    pub narration: String,
+    pub body: String,
+    pub note: String,
+    pub items: Vec<String>,
+    pub left_title: String,
+    pub left_items: Vec<String>,
+    pub right_title: String,
+    pub right_items: Vec<String>,
+    pub labels: Vec<String>,
+    pub values: Vec<f64>,
+    pub unit: String,
+    pub links: Vec<Link>,
+}
+
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Link {
+    pub from: String,
+    pub to: String,
+    pub label: String,
+}
+
+/// Sahnelerin seslendirmesi: her sahne için dosya, süre ve sözcük zamanları.
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Voice {
+    /// system, gemini, off
+    pub engine: String,
+    pub voice: String,
+    pub clips: Vec<Clip>,
+    /// Seslendirme denenip başarılamadıysa nedeni.
+    pub problem: Option<crate::error::AppError>,
+}
+
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Clip {
+    /// Basamak klasörüne göre yol; seslendirme yoksa boş.
+    pub file: String,
+    pub seconds: f64,
+    pub words: Vec<WordCue>,
+}
+
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+#[serde(default)]
+pub struct WordCue {
+    pub start: f64,
+    /// Seslendirme metnindeki UTF-16 konumu (JavaScript dizinleriyle aynı).
+    pub from: u32,
+    pub to: u32,
+}
+
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Task {
+    pub title: String,
+    pub brief: String,
+    pub steps: Vec<String>,
+    /// text, file, image, any
+    pub deliverable: String,
+    pub criteria: Vec<String>,
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn streaks_grow_daily_and_break_after_a_missed_day() {
+        let day = |d| chrono::NaiveDate::from_ymd_opt(2026, 3, d).unwrap();
+        let mut activity = Activity::default();
+        assert_eq!(activity.streak_on(day(1)), 0);
+        activity = activity.after(day(1)).after(day(1)).after(day(2));
+        assert_eq!(activity.streak, 2);
+        assert_eq!(activity.streak_on(day(3)), 2, "bugun henuz calisilmadi, seri suruyor");
+        assert_eq!(activity.streak_on(day(4)), 0);
+        assert_eq!(activity.after(day(5)).streak, 1);
+    }
+
+    #[test]
+    fn settings_from_older_versions_still_load() {
+        let settings: Settings = serde_json::from_str(r#"{"language":"tr"}"#).unwrap();
+        assert_eq!(settings.language, Lang::Tr);
+        assert_eq!(settings.model(), "claude-opus-5-6");
+        assert_eq!(settings.ollama_url, "http://localhost:11434");
+    }
+}

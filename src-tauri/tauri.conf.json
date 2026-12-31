@@ -1,0 +1,85 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "Path of 50cr4735",
+  "mainBinaryName": "POS",
+  "identifier": "com.pathof50cr4735.pos",
+  "build": {
+    "frontendDist": "../ui"
+  },
+  "app": {
+    "withGlobalTauri": true,
+    "windows": [
+      {
+        "label": "main",
+        "title": "Path of 50cr4735",
+        "width": 1280,
+        "height": 820,
+        "minWidth": 1040,
+        "minHeight": 680,
+        "center": true,
+        "theme": "Dark",
+        "backgroundColor": "#1b1512",
+        "dragDropEnabled": true
+      }
+    ],
+    "security": {
+      "csp": {
+        "default-src": "'self'",
+        "script-src": "'self'",
+        "worker-src": "'self' blob:",
+        "style-src": "'self' 'unsafe-inline'",
+        "img-src": "'self' asset: http://asset.localhost data: blob:",
+        "media-src": "'self' asset: http://asset.localhost data: blob:",
+        "font-src": "'self'",
+        "connect-src": "'self' ipc: http://ipc.localhost asset: http://asset.localhost"
+      },
+      "assetProtocol": {
+        "enable": true,
+        "scope": []
+      }
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": [
+      "nsis"
+    ],
+    "icon": [
+      "icons/32x32.png",
+      "icons/128x128.png",
+      "icons/128x128@2x.png",
+      "icons/icon.icns",
+      "icons/icon.ico"
+    ],
+    "publisher": "50cr4735",
+    "category": "Education",
+    "shortDescription": "Path of 50cr4735",
+    "homepage": "https://github.com/50cr4735/path-of-50cr4735",
+    "longDescription": "Kişiye özel, yapay zeka destekli öğrenme yolculuğu.",
+    "copyright": "© 2027 50cr4735",
+    "windows": {
+      "nsis": {
+        "installMode": "currentUser",
+        "languages": [
+          "English",
+          "Turkish",
+          "German",
+          "Russian",
+          "SimpChinese"
+        ],
+        "installerIcon": "icons/icon.ico"
+      }
+    }
+  },
+  "plugins": {
+    "updater": {
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IEUyNkVENzc2MTYzNUY2NUMKUldSYzlqVVdkdGR1NHNFbmtzVjIxUWFhbDdNV29ESDZhWmNwS1JqN01HSTR6Nk5pSXRMbVlCNi8K",
+      "endpoints": [
+        "https://github.com/50cr4735/path-of-50cr4735/releases/latest/download/latest.json"
+      ],
+      "windows": {
+        "installMode": "passive"
+      }
+    }
+  }
+}

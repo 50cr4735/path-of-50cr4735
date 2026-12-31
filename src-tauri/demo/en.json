@@ -1,0 +1,249 @@
+{
+  "plan": {
+    "title": "Learning to Learn",
+    "tagline": "A ready-made sample journey: after three steps you will have a study method that works for any subject.",
+    "units": [
+      {
+        "title": "Learning That Lasts",
+        "goal": "Build three habits that slow down forgetting",
+        "stages": [
+          {
+            "title": "Study by Recalling",
+            "summary": "You can study by pulling facts from memory instead of rereading.",
+            "objectives": ["Tell recall apart from rereading", "Turn a text into questions"],
+            "task_idea": "Close a text you have read and write down what you remember",
+            "source_notes": ""
+          },
+          {
+            "title": "Spaced Repetition",
+            "summary": "You can spread your reviews over the right days.",
+            "objectives": ["Explain the forgetting curve", "Build a review calendar for a topic"],
+            "task_idea": "Make a calendar with four reviews for a topic of your own",
+            "source_notes": ""
+          },
+          {
+            "title": "Learn by Explaining",
+            "summary": "You can explain a topic in plain words and find what you are missing.",
+            "objectives": ["Use the Feynman technique", "Notice gaps in an explanation"],
+            "task_idea": "Explain a concept in writing as if to a ten-year-old",
+            "source_notes": ""
+          }
+        ]
+      }
+    ]
+  },
+  "stages": [
+    {
+      "notes": {
+        "title": "Study by Recalling",
+        "lead": "Reading a page three times makes it feel familiar, but recognising something is not the same as knowing it. In this lesson you will learn **recall**, the method that really puts your memory to work.",
+        "sections": [
+          {
+            "heading": "Recognising and remembering",
+            "body": "When you read your notes a second time, the sentences feel familiar. The brain easily takes that comfort to mean \"I have learned this\". Psychologists call it the *illusion of fluency*: the text flows, but the knowledge is not yours yet.\n\nIn an exam or at work there is no text in front of you. What you need there is to find the knowledge without a hint. That is exactly what you should practise while you study.",
+            "example": "While a song is playing you think you know the words. If you cannot sing the second line once the music stops, you *recognise* the song but you do not *remember* it.",
+            "tip": ""
+          },
+          {
+            "heading": "Why does recall work?",
+            "body": "Every time you pull a fact out of memory, the path to it gets stronger. Having to struggle a little is not a bad sign; that effort is what makes the memory stronger.\n\nIn 2006 Roediger and Karpicke had one group of students reread a text, while another group put the text away and wrote down what they remembered. Five minutes later the rereaders were ahead. **One week later** the group that had tried to remember knew clearly more.",
+            "example": "",
+            "tip": "If you remembered something wrong, look up the right answer straight away. Mistakes that are not corrected can stick too."
+          },
+          {
+            "heading": "How to do it",
+            "body": "Three steps are enough:\n\n- Read a short section, one or two pages.\n- **Close** the text and write down everything you remember.\n- Open it again and add what was missing or wrong in another colour.\n\nTurning headings into questions does the same job. Instead of \"The stages of photosynthesis\", write \"Which stages does photosynthesis have?\" and answer without looking.",
+            "example": "Heading: *Trade in the Roman Empire*. Questions: What was traded? Which routes were used? Why did trade decline?",
+            "tip": "If the blank page scares you, start with just three keywords and then turn them into sentences."
+          }
+        ],
+        "glossary": [
+          {"term": "Recall", "meaning": "Bringing a fact out of memory without looking at the source."},
+          {"term": "Illusion of fluency", "meaning": "Believing you have learned something because it is easy to read."},
+          {"term": "Testing effect", "meaning": "Testing yourself makes learning last longer than rereading does."}
+        ],
+        "recap": [
+          "Feeling familiar does not mean you know it.",
+          "Recalling a fact strengthens the path to it.",
+          "Read, close, write, compare."
+        ],
+        "practice": [
+          "Close a news story you read today and sum it up in five sentences.",
+          "Turn the three headings of this lesson into questions and answer them without looking."
+        ]
+      },
+      "script": {
+        "scenes": [
+          {"kind": "title", "heading": "Study by Recalling", "body": "What to do when reading is not enough", "narration": "Hello! Have you ever read a page three times and remembered nothing the next day? You are not alone. Today we will see why that happens, and a simple way to fix it."},
+          {"kind": "compare", "heading": "Recognise or remember?", "left_title": "Recognise", "left_items": ["Text in front of you", "It all feels familiar", "Fades quickly"], "right_title": "Remember", "right_items": ["Text closed", "Takes some effort", "Stays with you"], "narration": "When you reread, every sentence feels familiar, so you believe you have learned it. But recognising and remembering are different things. What you really need is to find the answer while the book is closed."},
+          {"kind": "definition", "heading": "Recall", "body": "The effort of finding a fact in memory without looking at the source.", "note": "Like walking the same forest path again", "narration": "We call this effort recall. Think of a path through a forest. Each time you walk it, the trail becomes a little clearer. The paths in your memory grow stronger in the same way."},
+          {"kind": "chart", "heading": "What is left after a week?", "labels": ["Rereading", "Recall"], "values": [42, 56], "unit": "%", "note": "Roediger and Karpicke, 2006", "narration": "In an experiment from two thousand six, one group read a text again while the other wrote down what they remembered. A week later the readers recalled forty two percent of it, and the writers fifty six percent."},
+          {"kind": "steps", "heading": "Four easy steps", "items": ["Read a short section", "Close the text", "Write what you remember", "Open it and compare"], "narration": "It is easy to do. Read a short section. Close the text. Write down whatever you remember. Then open it again and fill in the gaps with a different colour."},
+          {"kind": "example", "heading": "Turn headings into questions", "body": "Heading: The stages of photosynthesis", "items": ["Question: Which stages does it have?", "First answer without looking", "Then check the text"], "narration": "Here is a small trick. Turn the headings in your book into questions. If it says the stages of photosynthesis, ask which stages photosynthesis has, and try to answer without looking."},
+          {"kind": "recap", "heading": "Keep in mind", "items": ["Familiar is not enough", "Effort is a good sign", "Read, close, write, compare"], "narration": "Let's sum up. Feeling familiar does not mean you know it. Struggling to remember is good. Read, close, write and compare. Now it is your turn, so move on to the notes."}
+        ]
+      },
+      "questions": [
+        {"kind": "choice", "prompt": "Everything feels familiar when you read your notes a second time. What does that mostly show?", "options": ["You recognise the text", "You have learned the topic", "You are ready for the exam"], "answers": ["You recognise the text"], "pairs": [], "explanation": "Familiarity does not mean you can remember it without a hint."},
+        {"kind": "truefalse", "prompt": "If remembering feels hard, the method is not working.", "options": [], "answers": ["false"], "pairs": [], "explanation": "That effort is exactly what strengthens memory."},
+        {"kind": "order", "prompt": "Put the steps of a recall session in order.", "options": ["Read a short section", "Close the text", "Write what you remember", "Compare with the text"], "answers": [], "pairs": [], "explanation": "Comparing comes last. If you look first, your memory does no work."},
+        {"kind": "match", "prompt": "Match each term with its meaning.", "options": [], "answers": [], "pairs": [{"left": "Recall", "right": "Getting it out of memory"}, {"left": "Illusion of fluency", "right": "Easy to read, so it feels known"}, {"left": "Testing effect", "right": "Self-testing makes it last"}], "explanation": "Together they explain why rereading misleads us."},
+        {"kind": "blank", "prompt": "First ___ the text, then ___ what you remember.", "options": ["close", "write", "memorise", "underline"], "answers": ["close", "write"], "pairs": [], "explanation": "Writing with the text closed makes you call the facts back from memory."},
+        {"kind": "multi", "prompt": "Which of these are recall practice? More than one may be right.", "options": ["Answering a flashcard before turning it over", "Underlining the text", "Writing a summary on a blank page", "Watching the video again"], "answers": ["Answering a flashcard before turning it over", "Writing a summary on a blank page"], "pairs": [], "explanation": "In both, the facts come out of memory. Underlining and rewatching do not need that."}
+      ],
+      "task": {
+        "title": "Close and write",
+        "brief": "Read one or two pages about something that interests you. Then close the text, write down what you remember and send what you wrote here.",
+        "steps": ["Choose a short text and read it", "Close the text", "Write at least five sentences", "Go back and add two things you missed"],
+        "deliverable": "text",
+        "criteria": ["At least five sentences in your own words", "The main idea is clear", "At least two points added afterwards are marked"]
+      }
+    },
+    {
+      "notes": {
+        "title": "Spaced Repetition",
+        "lead": "Spread the same study time over several days instead of one evening and you will keep far more of it. In this lesson you will learn to plan **when** to review.",
+        "sections": [
+          {
+            "heading": "The forgetting curve",
+            "body": "In 1885 Hermann Ebbinghaus memorised nonsense syllables and measured how much he forgot. Today the result is known as the **forgetting curve**: the loss is fast in the first hours and days, then it slows down.\n\nThe good news is that the curve falls more slowly after every successful review. So you can make the gaps between reviews longer and longer.",
+            "example": "",
+            "tip": "The exact shape of the curve depends on the topic and the person. Meaningful material fades more slowly than nonsense syllables."
+          },
+          {
+            "heading": "Spread it out",
+            "body": "Studying four hours the night before an exam may help the next day, but little is left a month later. Spread the same four hours over four days and the knowledge stays. This is called the **spacing effect**.\n\nA review should come just as you start to forget. Too early is easy but adds little; too late and you have to learn it from scratch.",
+            "example": "It is like training a muscle: thirty push-ups three times a week do more than a hundred on one day.",
+            "tip": ""
+          },
+          {
+            "heading": "Build your own calendar",
+            "body": "A simple pattern is enough to start: **days 1, 3, 7 and 21** after you learned something.\n\n- If you remembered it, move on to the next gap.\n- If it was hard, repeat the same gap once more.\n- If you forgot it, go back to day 1.\n\nEach review should be a short recall session, not another reading. Ten minutes are usually enough.",
+            "example": "A topic you learned on Monday is reviewed on Tuesday, Thursday, the next Monday and at the end of the third week.",
+            "tip": "Put the review dates in your calendar right away, so that you do not have one more thing to remember."
+          }
+        ],
+        "glossary": [
+          {"term": "Forgetting curve", "meaning": "A curve that shows how learned material fades over time."},
+          {"term": "Spacing effect", "meaning": "Reviews spread over time last longer than reviews packed together."},
+          {"term": "Cramming", "meaning": "Squeezing all your study into a single session."}
+        ],
+        "recap": [
+          "Forgetting is fast in the first days, then slows down.",
+          "The same time does more when it is spread over days.",
+          "1, 3, 7, 21 is a good pattern to start with."
+        ],
+        "practice": [
+          "Write four review dates for something you learned today.",
+          "Think of something you learned and forgot last month: on which day would a review have saved it?"
+        ]
+      },
+      "script": {
+        "scenes": [
+          {"kind": "title", "heading": "Spaced Repetition", "body": "Not more, but at the right time", "narration": "In the last step you saw how to study. Now comes the question of when. The same amount of time does far more when it is spread over the right days."},
+          {"kind": "chart", "heading": "The forgetting curve", "labels": ["At once", "Day 1", "Day 2", "Day 6", "Day 31"], "values": [100, 34, 28, 25, 21], "unit": "%", "note": "Ebbinghaus, 1885: effort saved when relearning", "narration": "In eighteen eighty five, Ebbinghaus memorised nonsense syllables and measured his forgetting. After one day only about a third was left. Then the loss slowed down. Meaningful material fades more gently."},
+          {"kind": "definition", "heading": "Spacing effect", "body": "Reviews spread over time last longer than reviews packed into one session.", "note": "Like watering a plant a little every day", "narration": "This is called the spacing effect. Think of a plant. Pouring a month of water on it at once does not help. A little, regularly, makes it grow. Memory works the same way."},
+          {"kind": "compare", "heading": "How to spend four hours", "left_title": "Cram", "left_items": ["Four hours in one night", "Helps tomorrow", "Gone in a month"], "right_title": "Space", "right_items": ["One hour on four days", "Helps tomorrow too", "Lasts for months"], "narration": "Say you have four hours. Pack them into one night and you will get through tomorrow, but most of it is gone in a month. Spread them over four days, and the same effort stays for months."},
+          {"kind": "steps", "heading": "A pattern to start with", "items": ["Day 1: first review", "Day 3: second review", "Day 7: third review", "Day 21: last review"], "narration": "This pattern is enough to start. After the day you learn something, review it on day one, day three, day seven and day twenty one. Ten minutes each time will do."},
+          {"kind": "diagram", "heading": "After each review", "links": [{"from": "Review", "to": "Remembered", "label": ""}, {"from": "Review", "to": "Forgot", "label": ""}, {"from": "Remembered", "to": "Longer gap", "label": ""}, {"from": "Forgot", "to": "Back to day 1", "label": ""}], "narration": "Every review tells you something. If you remembered, make the gap longer and go to the next date. If you forgot, don't worry, go back to day one. You run the calendar, it does not run you."},
+          {"kind": "recap", "heading": "Keep in mind", "items": ["Fast at first, then slower", "Don't cram, space", "1, 3, 7, 21"], "narration": "Let's pull it together. Forgetting is fastest in the first days. Don't cram, spread your study out. One, three, seven, twenty one. In a moment you will make your own calendar."}
+        ]
+      },
+      "questions": [
+        {"kind": "choice", "prompt": "When is forgetting fastest?", "options": ["In the first days", "After a month", "It is always the same speed"], "answers": ["In the first days"], "pairs": [], "explanation": "The curve drops steeply at first and then slows down. That is why the first review comes early."},
+        {"kind": "blank", "prompt": "The starting pattern: days 1, 3, ___ and ___.", "options": ["7", "21", "5", "60"], "answers": ["7", "21"], "pairs": [], "explanation": "The gap gets a little longer after every review."},
+        {"kind": "truefalse", "prompt": "Four hours spread over four days last longer than four hours in one night.", "options": [], "answers": ["true"], "pairs": [], "explanation": "The total time is the same, but spaced study stays with you longer."},
+        {"kind": "match", "prompt": "Match the result of a review with what to do next.", "options": [], "answers": [], "pairs": [{"left": "Easy to remember", "right": "Make the gap longer"}, {"left": "It was hard", "right": "Repeat the same gap"}, {"left": "I forgot it", "right": "Go back to day 1"}], "explanation": "The calendar follows the result. The aim is to review just as you begin to forget."},
+        {"kind": "text", "prompt": "What do we call squeezing all your study into one session? (one word)", "options": [], "answers": ["cramming", "cram"], "pairs": [], "explanation": "Cramming helps for a short time, but most of it is forgotten."},
+        {"kind": "order", "prompt": "You learned something on Tuesday. Put its reviews in order.", "options": ["Wednesday", "Friday", "Next Tuesday", "Three weeks later"], "answers": [], "pairs": [], "explanation": "These are the days 1, 3, 7 and 21 days later."}
+      ],
+      "task": {
+        "title": "Your review calendar",
+        "brief": "Choose something you want to learn right now and make a calendar with four reviews for it. You can type it, or draw it on paper and send a photo.",
+        "steps": ["Write the topic and the starting day", "Set four review dates", "Write one question for each review"],
+        "deliverable": "any",
+        "criteria": ["There are four review dates", "The gaps get longer", "There is a question for every review"]
+      }
+    },
+    {
+      "notes": {
+        "title": "Learn by Explaining",
+        "lead": "If you cannot explain something in plain words, you have not fully understood it yet. In this lesson you will learn to use explaining as a **measuring tool**.",
+        "sections": [
+          {
+            "heading": "The Feynman technique",
+            "body": "The physicist Richard Feynman was known for explaining hard topics simply. The technique that carries his name has four steps:\n\n- Choose a concept.\n- Write it as if you were telling someone who knows nothing about it.\n- Find where you get stuck and go back to the source.\n- Explain it again, more simply.\n\nThe real gain is in step three. The place where you get stuck shows exactly what you do not know.",
+            "example": "",
+            "tip": ""
+          },
+          {
+            "heading": "The fancy word trap",
+            "body": "Technical terms can hide a lack of understanding. You can recite \"inflation is a sustained rise in the general price level\". But what does it do to the money in your pocket?\n\nWhenever you use a term, ask yourself: *can I say this without using that word?*",
+            "example": "Inflation: if the shopping that cost you 100 last year costs 150 this year, your money has shrunk.",
+            "tip": "Phrases like \"basically\", \"kind of\" and \"somehow\" often cover up a gap."
+          },
+          {
+            "heading": "Build an analogy and name its limit",
+            "body": "A good analogy ties something new to something you already know. Comparing electric current to water in a pipe makes voltage and resistance easier to grasp.\n\nEvery analogy breaks somewhere. When you cut a cable, the electricity does not spill onto the floor. Saying **where the analogy ends** shows that you have really understood the topic.",
+            "example": "Memory is like a cupboard: if you put things away neatly, you find them easily. But unlike a cupboard, every time you take something out, its place gets a little firmer.",
+            "tip": ""
+          }
+        ],
+        "glossary": [
+          {"term": "Feynman technique", "meaning": "Finding what you do not understand by explaining it simply."},
+          {"term": "Analogy", "meaning": "Explaining something new through something familiar."},
+          {"term": "Gap", "meaning": "The point where you get stuck, so what you do not know yet."}
+        ],
+        "recap": [
+          "If you cannot say it simply, there is a gap.",
+          "Finding the gap is not a failure, it is the point of the method.",
+          "Build an analogy and say where it breaks."
+        ],
+        "practice": [
+          "Explain your job or your school to a ten-year-old in three sentences.",
+          "Explain a term you often use without using the word itself."
+        ]
+      },
+      "script": {
+        "scenes": [
+          {"kind": "title", "heading": "Learn by Explaining", "body": "If you can say it simply, you know it", "narration": "Welcome to the last step. Today we have an unusual test. We will find out whether you really know something by explaining it to a ten year old."},
+          {"kind": "steps", "heading": "The Feynman technique", "items": ["Choose a concept", "Write it for a child", "Find where you get stuck", "Explain it more simply"], "narration": "The physicist Richard Feynman was famous for explaining hard topics simply. The technique that carries his name has four steps. Choose, explain, find where you get stuck, then explain it more simply."},
+          {"kind": "definition", "heading": "Gap", "body": "The point where you get stuck while explaining, so what you do not fully know yet.", "note": "Like the missing piece of a puzzle", "narration": "The heart of the method is step three. The place where you get stuck is a gap. That is not bad news. It means you now know which piece of the puzzle is missing."},
+          {"kind": "compare", "heading": "Same idea, two ways", "left_title": "Memorised", "left_items": ["General price level", "Sustained rise"], "right_title": "Understood", "right_items": ["Same basket costs more", "Your money buys less"], "narration": "Take inflation. It is easy to say, a sustained rise in the general price level. But someone who understands it says, the same shopping basket costs more this year, so your money buys less."},
+          {"kind": "example", "heading": "Where an analogy ends", "body": "Electricity is like water in a pipe.", "items": ["Pressure is like voltage", "A narrow pipe is like resistance", "But a cut cable does not leak"], "narration": "Analogies are very useful. You can compare electricity to water in a pipe. But every analogy breaks somewhere. Water runs out of a cut pipe, electricity does not run out of a cut cable. Say that too."},
+          {"kind": "diagram", "heading": "All three steps together", "links": [{"from": "Recall", "to": "Review", "label": "space it out"}, {"from": "Review", "to": "Explain", "label": "simplify"}, {"from": "Explain", "to": "Recall", "label": "find the gap"}], "narration": "Now let's put it all together. Study by recalling, spread your reviews over days, then explain the topic. The gap you find while explaining sends you back to recalling. It is a cycle."},
+          {"kind": "recap", "heading": "Keep in mind", "items": ["Explain it simply", "Find the gap", "Name the limit of the analogy"], "narration": "In short, explain it simply, find the gap, and say where the analogy ends. You now have a method you can use for any subject. Show it in the final task."}
+        ]
+      },
+      "questions": [
+        {"kind": "order", "prompt": "Put the steps of the Feynman technique in order.", "options": ["Choose a concept", "Explain it in plain words", "Find where you get stuck", "Explain it again, more simply"], "answers": [], "pairs": [], "explanation": "You can only see the gap after you have tried to explain."},
+        {"kind": "choice", "prompt": "You get stuck while explaining. What is the best next step?", "options": ["Go back to the source for that point", "Skip it and carry on", "Use more technical terms"], "answers": ["Go back to the source for that point"], "pairs": [], "explanation": "Where you get stuck shows exactly what you need to study."},
+        {"kind": "truefalse", "prompt": "A good analogy has no limits and works in every case.", "options": [], "answers": ["false"], "pairs": [], "explanation": "Every analogy breaks somewhere. Being able to say where is a sign of understanding."},
+        {"kind": "multi", "prompt": "Which of these give away mere memorising? More than one may be right.", "options": ["Not being able to reword the term", "Not being able to give an example", "Making an analogy from daily life", "Answering in your own words"], "answers": ["Not being able to reword the term", "Not being able to give an example"], "pairs": [], "explanation": "Someone who understands can find other words and new examples."},
+        {"kind": "blank", "prompt": "Use plain ___ instead of jargon, then name the ___ of your analogy.", "options": ["words", "limit", "numbers", "colour"], "answers": ["words", "limit"], "pairs": [], "explanation": "Plain words show understanding; knowing the limit shows depth."},
+        {"kind": "match", "prompt": "Match the three steps with their questions.", "options": [], "answers": [], "pairs": [{"left": "Recall", "right": "How should I study?"}, {"left": "Spaced repetition", "right": "When should I study?"}, {"left": "Explaining", "right": "Did I really get it?"}], "explanation": "Together they make a complete study cycle."}
+      ],
+      "task": {
+        "title": "Your ten-year-old student",
+        "brief": "Choose a concept you think you know well and write it as if you were explaining it to a ten-year-old. Use an analogy, and say where the analogy breaks.",
+        "steps": ["Choose the concept", "Write 6 to 8 sentences without jargon", "Add an analogy", "Say in one sentence where it breaks"],
+        "deliverable": "text",
+        "criteria": ["No jargon, or it is explained", "There is at least one analogy", "The limit of the analogy is stated"]
+      }
+    }
+  ],
+  "review": {
+    "approved": {
+      "headline": "Demo approval given",
+      "feedback": "You are in demo mode, so no real AI has read your work; the app only checked that you sent something. Once you choose a model and enter your key, every task is judged against its criteria and you get feedback written for you.",
+      "comment": "Not checked in demo mode",
+      "next_steps": ["Choose an AI model in the settings", "Start a new journey on your own topic"]
+    },
+    "rejected": {
+      "headline": "Write a little more",
+      "feedback": "In demo mode only the length of your text is checked, and this one is very short. Write at least a few sentences or add a file, then send it again.",
+      "comment": "Not checked in demo mode",
+      "next_steps": ["Look at the steps of the task and add a few sentences"]
+    }
+  }
+}

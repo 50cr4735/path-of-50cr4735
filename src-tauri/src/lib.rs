@@ -1,0 +1,95 @@
+//! Path of 50cr4735: kişiye özel, yapay zeka destekli öğrenme yolculuğu.
+
+mod ai;
+mod attach;
+mod commands;
+mod error;
+mod jobs;
+mod model;
+mod mp4;
+mod pdf;
+mod plan;
+mod quiz;
+#[cfg(windows)]
+mod recovery;
+mod secrets;
+mod state;
+mod store;
+#[cfg(test)]
+mod translations;
+mod tts;
+mod updater;
+mod video;
+
+use tauri::Manager;
+
+/// Kayıtların klasörü. `POS_DATA_DIR` taşınabilir kullanım ve denemeler içindir.
+fn data_dir(app: &tauri::App) -> tauri::Result<std::path::PathBuf> {
+    match std::env::var_os("POS_DATA_DIR") {
+        Some(dir) if !dir.is_empty() => Ok(dir.into()),
+        _ => app.path().app_data_dir(),
+    }
+}
+
+#[cfg_attr(mobile, tauri::mobile_entry_point)]
+pub fn run() {
+    let mut builder = tauri::Builder::default();
+    #[cfg(desktop)]
+    {
+        // İkinci kez açılırsa var olan pencere öne gelir.
+        builder = builder
+            .plugin(tauri_plugin_single_instance::init(|app, _, _| {
+                if let Some(window) = app.get_webview_window("main") {
+                    let _ = window.unminimize();
+                    let _ = window.set_focus();
+                }
+            }))
+            .plugin(tauri_plugin_updater::Builder::new().build());
+    }
+    builder
+        .plugin(tauri_plugin_dialog::init())
+        .plugin(tauri_plugin_opener::init())
+        .setup(|app| {
+            let dir = data_dir(app)?;
+            // Arayüz video ve sayfa görüntülerini yalnızca bu klasörden okuyabilir.
+            app.asset_protocol_scope().allow_directory(&dir, true)?;
+            app.manage(state::State::new(store::Store::open(dir)?));
+            #[cfg(windows)]
+            if let Some(window) = app.get_webview_window("main") {
+                recovery::watch(&window)?;
+            }
+            Ok(())
+        })
+        .invoke_handler(tauri::generate_handler![
+            commands::boot,
+            commands::journeys,
+            commands::save_profile,
+            commands::save_settings,
+            commands::set_api_key,
+            commands::list_models,
+            commands::pick_files,
+            commands::inspect_files,
+            commands::plan_size,
+            commands::create_journey,
+            commands::cancel_creating,
+            commands::get_journey,
+            commands::delete_journey,
+            commands::open_stage,
+            commands::complete_part,
+            commands::quiz_start,
+            commands::quiz_answer,
+            commands::submit_task,
+            commands::video_begin,
+            commands::video_samples,
+            commands::video_finish,
+            commands::voices,
+            commands::install_voice,
+            commands::remake_voice,
+            commands::lesson_action,
+            commands::open_link,
+            commands::check_update,
+            commands::install_update,
+        ])
+        .run(tauri::generate_context!())
+        .expect("uygulama baslatilamadi");
+}

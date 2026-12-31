@@ -1,0 +1,16 @@
+# Derleme çıktıları
+/src-tauri/target/
+/src-tauri/gen/schemas/
+/dist/
+
+# İmza anahtarları ve gizli ayarlar hiçbir zaman depoya girmez
+*.key
+*.pfx
+*.secret
+.env*
+
+# Düzenleyici ve sistem dosyaları
+.vscode/
+.idea/
+Thumbs.db
+.DS_Store

@@ -1,0 +1,249 @@
+{
+  "plan": {
+    "title": "Öğrenmeyi Öğrenmek",
+    "tagline": "Hazır örnek yolculuk: üç basamak sonunda her konuda kullanabileceğin bir çalışma yöntemin olacak.",
+    "units": [
+      {
+        "title": "Kalıcı Öğrenme",
+        "goal": "Unutmayı yavaşlatan üç alışkanlık kazanmak",
+        "stages": [
+          {
+            "title": "Hatırlayarak Çalış",
+            "summary": "Yeniden okumak yerine bellekten çağırarak çalışabilirsin.",
+            "objectives": ["Geri çağırmayı yeniden okumadan ayırmak", "Bir metinden soru çıkarmak"],
+            "task_idea": "Okuduğun bir metni kapatıp aklında kalanları yazmak",
+            "source_notes": ""
+          },
+          {
+            "title": "Aralıklı Tekrar",
+            "summary": "Tekrarlarını doğru günlere yayabilirsin.",
+            "objectives": ["Unutma eğrisini açıklamak", "Bir konu için tekrar takvimi kurmak"],
+            "task_idea": "Kendi konun için dört tekrarlı bir takvim hazırlamak",
+            "source_notes": ""
+          },
+          {
+            "title": "Anlatarak Öğren",
+            "summary": "Bir konuyu sade sözlerle anlatıp eksiğini bulabilirsin.",
+            "objectives": ["Feynman yöntemini uygulamak", "Anlatımdaki boşlukları fark etmek"],
+            "task_idea": "Bir kavramı on yaşındaki birine anlatır gibi yazmak",
+            "source_notes": ""
+          }
+        ]
+      }
+    ]
+  },
+  "stages": [
+    {
+      "notes": {
+        "title": "Hatırlayarak Çalış",
+        "lead": "Bir sayfayı üç kez okumak tanıdıklık hissi verir, ama tanımak ile bilmek aynı şey değildir. Bu derste belleğini gerçekten çalıştıran yöntemi, **geri çağırmayı** öğreneceksin.",
+        "sections": [
+          {
+            "heading": "Tanımak ve hatırlamak",
+            "body": "Notlarını ikinci kez okuduğunda cümleler tanıdık gelir. Beyin bu rahatlığı kolayca \"öğrendim\" diye yorumlar. Psikologlar buna *akıcılık yanılsaması* der: metin akıcıdır, bilgi ise henüz senin değildir.\n\nSınavda ya da işte önünde metin olmaz. Orada gereken, bilgiyi ipucu olmadan bulup çıkarmaktır. Çalışırken de tam olarak bunu denemen gerekir.",
+            "example": "Bir şarkıyı dinlerken sözlerini bildiğini sanırsın. Müzik durunca ikinci dizeyi söyleyemiyorsan şarkıyı *tanıyorsun*, ama *hatırlamıyorsun*.",
+            "tip": ""
+          },
+          {
+            "heading": "Geri çağırma neden işe yarar?",
+            "body": "Bir bilgiyi bellekten her çıkarışında ona giden yol güçlenir. Biraz zorlanman kötü bir işaret değildir; güçlenmeyi sağlayan şey bu çabadır.\n\n2006'da Roediger ve Karpicke, bir grup öğrenciye metni yeniden okuttu, diğer gruba ise metni kapatıp hatırladıklarını yazdırdı. Beş dakika sonra yeniden okuyanlar öndeydi. **Bir hafta sonra** ise hatırlamaya çalışan grup belirgin biçimde daha fazlasını biliyordu.",
+            "example": "",
+            "tip": "Yanlış hatırladıysan hemen doğrusuna bak. Düzeltilmeyen yanlış da kalıcı olabilir."
+          },
+          {
+            "heading": "Nasıl uygulanır?",
+            "body": "Üç adım yeterlidir:\n\n- Kısa bir bölüm oku, bir ya da iki sayfa.\n- Metni **kapat** ve aklında kalan her şeyi yaz.\n- Metni aç, eksikleri ve yanlışları başka renkle ekle.\n\nBaşlıkları soruya çevirmek de aynı işi görür. \"Fotosentezin evreleri\" yerine \"Fotosentez hangi evrelerden oluşur?\" yaz ve yanıtı bakmadan ver.",
+            "example": "Başlık: *Osmanlı'da tımar sistemi*. Sorular: Tımar kime verilirdi? Karşılığında ne beklenirdi? Sistem neden bozuldu?",
+            "tip": "Boş kâğıt gözünü korkutuyorsa önce yalnızca üç anahtar sözcük yaz, sonra onları cümleye çevir."
+          }
+        ],
+        "glossary": [
+          {"term": "Geri çağırma", "meaning": "Bilgiyi kaynağa bakmadan bellekten çıkarma."},
+          {"term": "Akıcılık yanılsaması", "meaning": "Kolay okunan bir şeyi öğrenilmiş sanma."},
+          {"term": "Sınama etkisi", "meaning": "Kendini sınamanın yeniden okumaktan daha kalıcı öğretmesi."}
+        ],
+        "recap": [
+          "Tanıdık gelmesi bildiğin anlamına gelmez.",
+          "Bellekten çağırmak, bilgiye giden yolu güçlendirir.",
+          "Oku, kapat, yaz, karşılaştır."
+        ],
+        "practice": [
+          "Bugün okuduğun bir haberi kapat ve beş cümleyle özetle.",
+          "Bu dersin üç başlığını soruya çevir ve bakmadan yanıtla."
+        ]
+      },
+      "script": {
+        "scenes": [
+          {"kind": "title", "heading": "Hatırlayarak Çalış", "body": "Okumak yetmiyorsa ne yapmalı?", "narration": "Merhaba! Bir sayfayı üç kez okuyup ertesi gün hiçbir şey hatırlamadığın oldu mu? Yalnız değilsin. Bugün bunun nedenini ve basit çözümünü göreceğiz."},
+          {"kind": "compare", "heading": "Tanımak mı, hatırlamak mı?", "left_title": "Tanımak", "left_items": ["Metin önünde", "Her şey tanıdık", "Çabuk uçar"], "right_title": "Hatırlamak", "right_items": ["Metin kapalı", "Biraz zorlar", "Kalıcı olur"], "narration": "Tekrar okuduğunda her cümle tanıdık gelir, sen de öğrendiğini sanırsın. Oysa tanımak ile hatırlamak farklı şeylerdir. Asıl gereken, metin kapalıyken bilgiyi bulup çıkarabilmektir."},
+          {"kind": "definition", "heading": "Geri çağırma", "body": "Bir bilgiyi kaynağa bakmadan, bellekten bulup çıkarma çabası.", "note": "Ormanda aynı patikadan yeniden yürümek gibi", "narration": "Bu çabaya geri çağırma diyoruz. Ormandaki bir patikayı düşün. Üzerinden her geçişinde yol biraz daha belirginleşir. Bellekteki yollar da böyle güçlenir."},
+          {"kind": "chart", "heading": "Bir hafta sonra ne kalıyor?", "labels": ["Yeniden okuma", "Geri çağırma"], "values": [42, 56], "unit": "%", "note": "Roediger ve Karpicke, 2006", "narration": "İki bin altı yılındaki bir deneyde bir grup metni tekrar okudu, diğeri hatırladıklarını yazdı. Bir hafta sonra okuyanlar metnin yüzde kırk ikisini, yazanlar ise yüzde elli altısını hatırladı."},
+          {"kind": "steps", "heading": "Dört adımda uygula", "items": ["Kısa bir bölüm oku", "Metni kapat", "Hatırladığını yaz", "Aç ve karşılaştır"], "narration": "Uygulaması çok kolay. Kısa bir bölüm oku. Metni kapat. Aklında ne kaldıysa yaz. Sonra metni aç ve eksiklerini farklı bir renkle tamamla."},
+          {"kind": "example", "heading": "Başlığı soruya çevir", "body": "Başlık: Fotosentezin evreleri", "items": ["Soru: Hangi evrelerden oluşur?", "Önce bakmadan yanıtla", "Sonra metinden denetle"], "narration": "Bir de küçük bir hile vereyim. Kitaptaki başlıkları soruya çevir. Fotosentezin evreleri yazıyorsa, fotosentez hangi evrelerden oluşur diye sor ve bakmadan yanıtlamayı dene."},
+          {"kind": "recap", "heading": "Aklında kalsın", "items": ["Tanıdık gelmesi yetmez", "Zorlanmak iyiye işaret", "Oku, kapat, yaz, karşılaştır"], "narration": "Özetleyelim. Tanıdık gelmesi, bildiğin anlamına gelmez. Hatırlarken zorlanmak iyidir. Oku, kapat, yaz ve karşılaştır. Şimdi sıra sende, notlara geçebilirsin."}
+        ]
+      },
+      "questions": [
+        {"kind": "choice", "prompt": "Notlarını ikinci kez okurken her şey tanıdık geliyor. Bu en çok neyi gösterir?", "options": ["Metni tanıdığını", "Konuyu öğrendiğini", "Sınava hazır olduğunu"], "answers": ["Metni tanıdığını"], "pairs": [], "explanation": "Tanıdıklık, bilgiyi ipucu olmadan hatırlayabileceğin anlamına gelmez."},
+        {"kind": "truefalse", "prompt": "Hatırlarken zorlanmak, yöntemin işe yaramadığını gösterir.", "options": [], "answers": ["false"], "pairs": [], "explanation": "Belleği güçlendiren şey tam olarak bu çabadır."},
+        {"kind": "order", "prompt": "Geri çağırma çalışmasını sıraya koy.", "options": ["Kısa bir bölüm oku", "Metni kapat", "Hatırladıklarını yaz", "Metinle karşılaştır"], "answers": [], "pairs": [], "explanation": "Karşılaştırma en sonda gelir; önce bakarsan belleğin çalışmaz."},
+        {"kind": "match", "prompt": "Kavramları anlamlarıyla eşleştir.", "options": [], "answers": [], "pairs": [{"left": "Geri çağırma", "right": "Bellekten çıkarma"}, {"left": "Akıcılık yanılsaması", "right": "Kolay okunanı bildiğini sanma"}, {"left": "Sınama etkisi", "right": "Kendini sınayınca kalıcı öğrenme"}], "explanation": "Üçü birlikte, yeniden okumanın neden yanılttığını açıklar."},
+        {"kind": "blank", "prompt": "Önce metni ___, sonra aklında kalanları ___.", "options": ["kapat", "yaz", "ezberle", "çiz"], "answers": ["kapat", "yaz"], "pairs": [], "explanation": "Metin kapalıyken yazmak, bilgiyi bellekten çağırmanı sağlar."},
+        {"kind": "multi", "prompt": "Hangileri geri çağırma çalışmasıdır? Birden fazla doğru olabilir.", "options": ["Bilgi kartının arkasına bakmadan yanıtlamak", "Metnin altını çizmek", "Boş kâğıda özet yazmak", "Videoyu yeniden izlemek"], "answers": ["Bilgi kartının arkasına bakmadan yanıtlamak", "Boş kâğıda özet yazmak"], "pairs": [], "explanation": "İkisinde de bilgi bellekten çıkar. Altını çizmek ve yeniden izlemek bunu gerektirmez."}
+      ],
+      "task": {
+        "title": "Kapat ve yaz",
+        "brief": "İlgini çeken bir konuda bir ya da iki sayfa oku. Sonra metni kapat ve aklında kalanları yaz. Yazdığın metni buraya gönder.",
+        "steps": ["Kısa bir metin seç ve oku", "Metni kapat", "En az beş cümle yaz", "Metne dönüp iki eksiğini ekle"],
+        "deliverable": "text",
+        "criteria": ["En az beş cümle, kendi sözlerinle", "Konunun ana fikri belli", "Sonradan eklenen en az iki eksik gösterilmiş"]
+      }
+    },
+    {
+      "notes": {
+        "title": "Aralıklı Tekrar",
+        "lead": "Aynı süreyi tek akşama yığmak yerine günlere yaydığında çok daha fazlası aklında kalır. Bu derste tekrarlarını **ne zaman** yapacağını planlamayı öğreneceksin.",
+        "sections": [
+          {
+            "heading": "Unutma eğrisi",
+            "body": "Hermann Ebbinghaus 1885'te anlamsız heceler ezberleyip ne kadarını unuttuğunu ölçtü. Sonuç bugün **unutma eğrisi** diye bilinir: kayıp ilk saatlerde ve günlerde hızlıdır, sonra yavaşlar.\n\nİyi haber şu: her başarılı tekrardan sonra eğri daha yavaş düşer. Yani tekrarların arasını giderek açabilirsin.",
+            "example": "",
+            "tip": "Eğrinin tam biçimi konuya ve kişiye göre değişir. Anlamlı bilgiler, anlamsız hecelerden daha yavaş unutulur."
+          },
+          {
+            "heading": "Yığmak yerine yaymak",
+            "body": "Sınavdan önceki gece dört saat çalışmak ertesi gün işe yarayabilir, ama bir ay sonra geriye az şey kalır. Aynı dört saati dört güne yaydığında bilgi kalıcı olur. Buna **aralık etkisi** denir.\n\nAralıklar unutmaya başladığın ana denk gelmeli. Çok erken tekrar kolaydır ama az şey katar; çok geç kalırsan baştan öğrenmen gerekir.",
+            "example": "Kas çalıştırmak gibidir: bir günde yüz şınav yerine haftada üç gün otuzar şınav daha iyi sonuç verir.",
+            "tip": ""
+          },
+          {
+            "heading": "Kendi takvimini kur",
+            "body": "Başlangıç için basit bir düzen yeter: öğrendikten sonra **1., 3., 7. ve 21. gün**.\n\n- Hatırladıysan bir sonraki aralığa geç.\n- Zorlandıysan aynı aralığı bir kez daha uygula.\n- Unuttuysan 1. güne dön.\n\nHer tekrar bir okuma değil, kısa bir geri çağırma olmalı. On dakika çoğu zaman yeterlidir.",
+            "example": "Pazartesi öğrendiğin bir konu: salı, perşembe, sonraki pazartesi ve üçüncü haftanın sonunda tekrar edilir.",
+            "tip": "Tekrar günlerini takvimine hemen yaz. Hatırlaman gereken bir şey daha eklenmesin."
+          }
+        ],
+        "glossary": [
+          {"term": "Unutma eğrisi", "meaning": "Öğrenilen bilginin zamanla nasıl azaldığını gösteren eğri."},
+          {"term": "Aralık etkisi", "meaning": "Yayılmış tekrarın yığılmış tekrardan daha kalıcı olması."},
+          {"term": "Yığma", "meaning": "Bütün çalışmayı tek oturuma sıkıştırma."}
+        ],
+        "recap": [
+          "Unutma ilk günlerde hızlı, sonra yavaştır.",
+          "Aynı süre, günlere yayılınca daha çok iş görür.",
+          "1, 3, 7, 21 iyi bir başlangıç düzenidir."
+        ],
+        "practice": [
+          "Bugün öğrendiğin bir şey için dört tekrar tarihi yaz.",
+          "Geçen ay öğrenip unuttuğun bir konuyu düşün: hangi gün tekrar etseydin kalırdı?"
+        ]
+      },
+      "script": {
+        "scenes": [
+          {"kind": "title", "heading": "Aralıklı Tekrar", "body": "Daha çok değil, doğru zamanda", "narration": "Bir önceki basamakta nasıl çalışacağını gördün. Şimdi sıra ne zaman sorusunda. Çünkü aynı süre, doğru günlere yayıldığında çok daha fazla iş görür."},
+          {"kind": "chart", "heading": "Unutma eğrisi", "labels": ["Hemen", "1. gün", "2. gün", "6. gün", "31. gün"], "values": [100, 34, 28, 25, 21], "unit": "%", "note": "Ebbinghaus, 1885: yeniden öğrenirken kazanılan emek", "narration": "Ebbinghaus, bin sekiz yüz seksen beşte anlamsız heceler ezberleyip unutmasını ölçtü. Bir gün sonra yaklaşık üçte biri kalmıştı. Sonra kayıp yavaşladı. Anlamlı bilgilerde düşüş daha yumuşaktır."},
+          {"kind": "definition", "heading": "Aralık etkisi", "body": "Zamana yayılan tekrarların, tek oturuma yığılanlardan daha kalıcı olması.", "note": "Bitkiyi her gün azar azar sulamak gibi", "narration": "Buna aralık etkisi diyoruz. Bir bitkiyi düşün. Bir aylık suyu tek seferde dökersen işe yaramaz. Azar azar ve düzenli verdiğinde büyür. Bellek de böyledir."},
+          {"kind": "compare", "heading": "Dört saati nasıl kullanmalı?", "left_title": "Yığmak", "left_items": ["Tek gecede dört saat", "Yarın işe yarar", "Bir ayda silinir"], "right_title": "Yaymak", "right_items": ["Dört günde birer saat", "Yarın da işe yarar", "Aylarca kalır"], "narration": "Diyelim ki dört saatin var. Hepsini tek geceye yığarsan yarını kurtarırsın, ama bir ay sonra çoğu silinir. Dört güne yayarsan aynı emekle bilgi aylarca seninle kalır."},
+          {"kind": "steps", "heading": "Başlangıç düzeni", "items": ["1. gün: ilk tekrar", "3. gün: ikinci tekrar", "7. gün: üçüncü tekrar", "21. gün: son tekrar"], "narration": "Başlamak için şu düzen yeterli. Öğrendiğin günden sonra birinci, üçüncü, yedinci ve yirmi birinci günlerde tekrar et. Her seferinde on dakika yeter."},
+          {"kind": "diagram", "heading": "Her tekrardan sonra", "links": [{"from": "Tekrar", "to": "Hatırladım", "label": ""}, {"from": "Tekrar", "to": "Unuttum", "label": ""}, {"from": "Hatırladım", "to": "Aralığı aç", "label": ""}, {"from": "Unuttum", "to": "1. güne dön", "label": ""}], "narration": "Her tekrar sana bir şey söyler. Hatırladıysan aralığı aç, bir sonraki tarihe geç. Unuttuysan üzülme, birinci güne dön. Takvim seni değil, sen takvimi yönetirsin."},
+          {"kind": "recap", "heading": "Aklında kalsın", "items": ["Unutma önce hızlı, sonra yavaş", "Yığma, yay", "1, 3, 7, 21"], "narration": "Toparlayalım. Unutma ilk günlerde en hızlıdır. Çalışmanı yığma, günlere yay. Bir, üç, yedi, yirmi bir. Birazdan kendi takvimini hazırlayacaksın."}
+        ]
+      },
+      "questions": [
+        {"kind": "choice", "prompt": "Unutma ne zaman en hızlıdır?", "options": ["İlk günlerde", "Bir ay sonra", "Her zaman aynı hızda"], "answers": ["İlk günlerde"], "pairs": [], "explanation": "Eğri önce dik iner, sonra yavaşlar. İlk tekrar bu yüzden erken yapılır."},
+        {"kind": "blank", "prompt": "Başlangıç düzeni: 1., 3., ___ ve ___ gün.", "options": ["7.", "21.", "5.", "60."], "answers": ["7.", "21."], "pairs": [], "explanation": "Aralıklar her tekrarda biraz daha açılır."},
+        {"kind": "truefalse", "prompt": "Dört saati dört güne yaymak, tek gecede dört saat çalışmaktan daha kalıcıdır.", "options": [], "answers": ["true"], "pairs": [], "explanation": "Toplam süre aynı olsa da yayılmış çalışma daha uzun süre kalır."},
+        {"kind": "match", "prompt": "Tekrarın sonucunu yapılacak işle eşleştir.", "options": [], "answers": [], "pairs": [{"left": "Kolay hatırladım", "right": "Aralığı aç"}, {"left": "Zorlandım", "right": "Aynı aralığı yinele"}, {"left": "Unuttum", "right": "1. güne dön"}], "explanation": "Takvim sonuca göre değişir; amaç unutmaya başlarken tekrar etmektir."},
+        {"kind": "text", "prompt": "Bütün çalışmayı tek oturuma sıkıştırmaya ne denir? (tek sözcük)", "options": [], "answers": ["yığma", "yığmak"], "pairs": [], "explanation": "Yığma kısa süre işe yarar, uzun vadede çoğu unutulur."},
+        {"kind": "order", "prompt": "Salı günü öğrendiğin bir konunun tekrarlarını sıraya koy.", "options": ["Çarşamba", "Cuma", "Sonraki salı", "Üç hafta sonra"], "answers": [], "pairs": [], "explanation": "1, 3, 7 ve 21 gün sonrası bu günlere denk gelir."}
+      ],
+      "task": {
+        "title": "Tekrar takvimin",
+        "brief": "Şu anda öğrenmek istediğin bir konu seç ve onun için dört tekrarlı bir takvim hazırla. Yazabilir ya da kâğıda çizip fotoğrafını gönderebilirsin.",
+        "steps": ["Konuyu ve başlangıç gününü yaz", "Dört tekrar tarihini belirle", "Her tekrar için bir soru yaz"],
+        "deliverable": "any",
+        "criteria": ["Dört tekrar tarihi var", "Aralıklar giderek açılıyor", "Her tekrar için bir soru yazılmış"]
+      }
+    },
+    {
+      "notes": {
+        "title": "Anlatarak Öğren",
+        "lead": "Bir şeyi sade sözlerle anlatamıyorsan henüz tam anlamamışsındır. Bu derste anlatmayı bir **ölçme aracı** olarak kullanmayı öğreneceksin.",
+        "sections": [
+          {
+            "heading": "Feynman yöntemi",
+            "body": "Fizikçi Richard Feynman zor konuları yalın anlatmasıyla tanınırdı. Onun adıyla anılan yöntem dört adımdır:\n\n- Bir kavram seç.\n- Konuyu hiç bilmeyen birine anlatır gibi yaz.\n- Takıldığın yeri bul ve kaynağa dön.\n- Daha sade biçimde yeniden anlat.\n\nAsıl kazanç üçüncü adımdadır. Takıldığın yer, neyi bilmediğini tam olarak gösterir.",
+            "example": "",
+            "tip": ""
+          },
+          {
+            "heading": "Süslü sözcük tuzağı",
+            "body": "Terimler anlamayı gizleyebilir. \"Enflasyon, fiyatlar genel düzeyindeki sürekli artıştır\" cümlesini ezbere söyleyebilirsin. Peki bu, cebindeki paraya ne yapar?\n\nBir terim kullandığında kendine sor: *Bunu bu sözcüğü kullanmadan söyleyebilir miyim?*",
+            "example": "Enflasyon: Geçen yıl yüz liraya aldığın aynı alışveriş bu yıl yüz elli lira tutuyorsa, paran küçülmüş demektir.",
+            "tip": "\"Yani\", \"işte\" ve \"bir şekilde\" sözcükleri çoğu zaman bir boşluğun üzerini örter."
+          },
+          {
+            "heading": "Benzetme kur, sınırını söyle",
+            "body": "İyi bir benzetme, yeni bilgiyi zaten bildiğin bir şeye bağlar. Elektrik akımını borudaki suya benzetmek gerilimi ve direnci anlamayı kolaylaştırır.\n\nHer benzetme bir yerde bozulur. Kabloyu kestiğinde elektrik yere akmaz. Benzetmenin **nerede bittiğini** söylemek, konuyu gerçekten anladığını gösterir.",
+            "example": "Bellek bir dolap gibidir: düzenli koyarsan kolay bulursun. Ama dolabın aksine, bir şeyi her çıkardığında yeri biraz daha sağlamlaşır.",
+            "tip": ""
+          }
+        ],
+        "glossary": [
+          {"term": "Feynman yöntemi", "meaning": "Konuyu sade anlatarak anlamadığın yeri bulma."},
+          {"term": "Benzetme", "meaning": "Yeni bir şeyi bilinen bir şeyle açıklama."},
+          {"term": "Boşluk", "meaning": "Anlatırken takıldığın, yani henüz bilmediğin nokta."}
+        ],
+        "recap": [
+          "Sade anlatamıyorsan bir boşluk vardır.",
+          "Boşluğu bulmak hata değil, yöntemin amacıdır.",
+          "Benzetme kur ve nerede bozulduğunu söyle."
+        ],
+        "practice": [
+          "Mesleğini ya da okulunu on yaşındaki birine üç cümleyle anlat.",
+          "Sık kullandığın bir terimi, o sözcüğü kullanmadan açıkla."
+        ]
+      },
+      "script": {
+        "scenes": [
+          {"kind": "title", "heading": "Anlatarak Öğren", "body": "Sade anlatabiliyorsan biliyorsundur", "narration": "Son basamağa hoş geldin. Bugün ilginç bir sınavımız var. Bir konuyu gerçekten bilip bilmediğini, onu on yaşındaki birine anlatarak ölçeceğiz."},
+          {"kind": "steps", "heading": "Feynman yöntemi", "items": ["Bir kavram seç", "Çocuğa anlatır gibi yaz", "Takıldığın yeri bul", "Daha sade anlat"], "narration": "Fizikçi Richard Feynman zor konuları yalın anlatmasıyla ünlüydü. Onun adını taşıyan yöntem dört adımdır. Seç, anlat, takıldığın yeri bul, sonra daha sade anlat."},
+          {"kind": "definition", "heading": "Boşluk", "body": "Anlatırken takıldığın, yani henüz tam bilmediğin nokta.", "note": "Yapbozda eksik kalan parça gibi", "narration": "Yöntemin kalbi üçüncü adım. Anlatırken takıldığın yer bir boşluktur. Bu kötü bir haber değil. Yapbozda hangi parçanın eksik olduğunu artık biliyorsun demektir."},
+          {"kind": "compare", "heading": "Aynı şey, iki anlatım", "left_title": "Ezber", "left_items": ["Fiyatlar genel düzeyi", "Sürekli artış"], "right_title": "Anlayış", "right_items": ["Aynı sepet daha pahalı", "Paran daha az alıyor"], "narration": "Enflasyonu düşün. Fiyatlar genel düzeyindeki sürekli artış demek kolaydır. Ama asıl anlayan kişi şöyle der: aynı alışveriş sepeti bu yıl daha pahalı, yani paran daha az şey alıyor."},
+          {"kind": "example", "heading": "Benzetmenin sınırı", "body": "Elektrik, borudaki su gibidir.", "items": ["Basınç, gerilime benzer", "Dar boru, dirence benzer", "Ama kesik kablodan elektrik akmaz"], "narration": "Benzetmeler çok işe yarar. Elektriği borudaki suya benzetebilirsin. Ama her benzetme bir yerde bozulur. Kesik borudan su akar, kesik kablodan elektrik akmaz. Bu sınırı da söyle."},
+          {"kind": "diagram", "heading": "Üç basamak birlikte", "links": [{"from": "Hatırla", "to": "Tekrar et", "label": "günlere yay"}, {"from": "Tekrar et", "to": "Anlat", "label": "sadeleştir"}, {"from": "Anlat", "to": "Hatırla", "label": "boşluğu bul"}], "narration": "Şimdi öğrendiklerini birleştirelim. Hatırlayarak çalış, tekrarları günlere yay, sonra konuyu anlat. Anlatırken bulduğun boşluk seni yeniden hatırlamaya götürür. Bu bir döngüdür."},
+          {"kind": "recap", "heading": "Aklında kalsın", "items": ["Sade anlat", "Boşluğu bul", "Benzetmenin sınırını söyle"], "narration": "Özetle, sade anlat, boşluğu bul, benzetmenin sınırını söyle. Artık her konuda kullanabileceğin bir yöntemin var. Son görevde bunu göster."}
+        ]
+      },
+      "questions": [
+        {"kind": "order", "prompt": "Feynman yönteminin adımlarını sıraya koy.", "options": ["Bir kavram seç", "Sade sözlerle anlat", "Takıldığın yeri bul", "Yeniden, daha sade anlat"], "answers": [], "pairs": [], "explanation": "Boşluğu ancak anlatmayı denedikten sonra görebilirsin."},
+        {"kind": "choice", "prompt": "Anlatırken bir yerde takıldın. En iyi sonraki adım hangisi?", "options": ["O noktada kaynağa dönmek", "Orayı atlayıp devam etmek", "Daha çok terim kullanmak"], "answers": ["O noktada kaynağa dönmek"], "pairs": [], "explanation": "Takıldığın yer tam olarak neyi çalışman gerektiğini gösterir."},
+        {"kind": "truefalse", "prompt": "İyi bir benzetmenin sınırı yoktur, her durumda geçerlidir.", "options": [], "answers": ["false"], "pairs": [], "explanation": "Her benzetme bir yerde bozulur. Bunu söyleyebilmek anlayışın işaretidir."},
+        {"kind": "multi", "prompt": "Hangileri ezberi ele verir? Birden fazla doğru olabilir.", "options": ["Terimi başka sözle söyleyememek", "Örnek verememek", "Günlük hayattan benzetme kurmak", "Soruya kendi cümlenle yanıt vermek"], "answers": ["Terimi başka sözle söyleyememek", "Örnek verememek"], "pairs": [], "explanation": "Anlayan kişi başka sözcükler ve yeni örnekler bulabilir."},
+        {"kind": "blank", "prompt": "Terim yerine sade söz ___, sonra benzetmenin ___ söyle.", "options": ["kullan", "sınırını", "ezberle", "rengini"], "answers": ["kullan", "sınırını"], "pairs": [], "explanation": "Sadelik anlamayı, sınırı bilmek ise derinliği gösterir."},
+        {"kind": "match", "prompt": "Üç basamağı sorularıyla eşleştir.", "options": [], "answers": [], "pairs": [{"left": "Geri çağırma", "right": "Nasıl çalışmalı?"}, {"left": "Aralıklı tekrar", "right": "Ne zaman çalışmalı?"}, {"left": "Anlatma", "right": "Gerçekten anladım mı?"}], "explanation": "Üçü birlikte tam bir çalışma döngüsü oluşturur."}
+      ],
+      "task": {
+        "title": "On yaşındaki öğrencin",
+        "brief": "İyi bildiğini düşündüğün bir kavram seç ve onu on yaşındaki birine anlatır gibi yaz. Bir benzetme kullan ve benzetmenin nerede bozulduğunu da söyle.",
+        "steps": ["Kavramı seç", "Terim kullanmadan 6-8 cümle yaz", "Bir benzetme ekle", "Benzetmenin sınırını bir cümleyle söyle"],
+        "deliverable": "text",
+        "criteria": ["Teknik terim yok ya da açıklanmış", "En az bir benzetme var", "Benzetmenin sınırı belirtilmiş"]
+      }
+    }
+  ],
+  "review": {
+    "approved": {
+      "headline": "Deneme onayı verildi",
+      "feedback": "Demo modundasın, bu yüzden çalışmanı gerçek bir yapay zeka okumadı; yalnızca bir şey gönderip göndermediğine bakıldı. Bir model seçip anahtarını girdiğinde görevlerin ölçütlere göre tek tek değerlendirilir ve sana özel geri bildirim gelir.",
+      "comment": "Demo modunda denetlenmedi",
+      "next_steps": ["Ayarlardan bir yapay zeka modeli seç", "Kendi konunla yeni bir yolculuk başlat"]
+    },
+    "rejected": {
+      "headline": "Biraz daha yaz",
+      "feedback": "Demo modunda yalnızca gönderdiğin metnin uzunluğuna bakılır ve bu metin çok kısa. En az birkaç cümle yaz ya da bir dosya ekle, sonra yeniden gönder.",
+      "comment": "Demo modunda denetlenmedi",
+      "next_steps": ["Görevin adımlarına bak ve birkaç cümle ekle"]
+    }
+  }
+}

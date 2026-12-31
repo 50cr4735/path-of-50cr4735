@@ -1,0 +1,803 @@
+//! Arayüzün çağırdığı komutlar. Sıra kuralları (hangi basamak ve bölüm açık) ve
+//! quiz puanı burada, yani arayüzün değiştiremeyeceği yerde denetlenir.
+
+use std::collections::BTreeMap;
+use std::path::{Path, PathBuf};
+
+use rand::SeedableRng;
+use serde::Serialize;
+use tauri::{AppHandle, Manager, Wry};
+use tauri_plugin_dialog::{DialogExt, FileDialogBuilder};
+use tauri_plugin_opener::OpenerExt;
+use tokio::task::spawn_blocking;
+
+use crate::ai::{self, ModelInfo, prompts};
+use crate::attach::{self, FileCheck};
+use crate::error::{AppError, Code, Result};
+use crate::model::{
+    Journey, JourneyRequest, Lang, Notes, Profile, ProviderId, Script, Settings, StageProgress,
+    Task, TaskAttempt, Unit, Verdict, Voice,
+};
+use crate::quiz::{AnswerResult, Question, QuizSession, QuizState};
+use crate::state::{self, Piece, State, Status, lock};
+use crate::store::read_json;
+use crate::tts::{self, SystemVoice};
+use crate::video::{self, Format, Upload};
+use crate::{jobs, plan, secrets, updater};
+
+type Shared<'a> = tauri::State<'a, State>;
+
+const GITHUB: &str = "https://github.com/50cr4735";
+const REPOSITORY: &str = env!("CARGO_PKG_REPOSITORY");
+
+const VIDEO_XP: u32 = 10;
+const NOTES_XP: u32 = 10;
+const TASK_XP: u32 = 50;
+const PRACTICE_XP: u32 = 5;
+
+// ---- Açılış, profil ve ayarlar ----------------------------------------------------
+
+#[derive(Serialize)]
+pub struct ProviderInfo {
+    id: ProviderId,
+    needs_key: bool,
+    has_key: bool,
+    default_model: &'static str,
+    models: Vec<ModelInfo>,
+}
+
+#[derive(Serialize)]
+pub struct JourneyCard {
+    id: String,
+    title: String,
+    topic: String,
+    language: Lang,
+    xp: u32,
+    stages: usize,
+    done: usize,
+    next: String,
+}
+
+#[derive(Serialize)]
+pub struct Boot {
+    version: String,
+    github: &'static str,
+    repository: &'static str,
+    data_dir: PathBuf,
+    profile: Option<Profile>,
+    settings: Settings,
+    providers: Vec<ProviderInfo>,
+    journeys: Vec<JourneyCard>,
+    streak: u32,
+}
+
+fn providers() -> Vec<ProviderInfo> {
+    ProviderId::ALL
+        .iter()
+        .map(|&id| ProviderInfo {
+            id,
+            needs_key: id.needs_key(),
+            has_key: !matches!(id, ProviderId::Ollama | ProviderId::Demo)
+                && secrets::get(id).is_ok_and(|key| key.is_some()),
+            default_model: ai::default_model(id),
+            models: ai::known_models(id),
+        })
+        .collect()
+}
+
+fn cards(state: &State) -> Vec<JourneyCard> {
+    let card = |journey: Journey| {
+        let next = journey.stages.iter().find(|stage| stage.progress.completed_at.is_none());
+        JourneyCard {
+            next: next.map(|stage| stage.title.clone()).unwrap_or_default(),
+            done: journey.done(),
+            stages: journey.stages.len(),
+            id: journey.id,
+            title: journey.title,
+            topic: journey.topic,
+            language: journey.language,
+            xp: journey.xp,
+        }
+    };
+    state.store.journeys().into_iter().map(card).collect()
+}
+
+fn today() -> chrono::NaiveDate {
+    chrono::Local::now().date_naive()
+}
+
+/// `locale`: dil henüz seçilmediyse kullanılacak sistem dili.
+#[tauri::command]
+pub async fn boot(app: AppHandle, state: Shared<'_>, locale: String) -> Result<Boot> {
+    // Sayfa yeniden yüklendiyse çizimi yarım kalan videonun sahibi artık yoktur.
+    *lock(&state.upload) = None;
+    let mut settings = state.settings();
+    if !settings.language_chosen {
+        settings.language = Lang::from_locale(&locale);
+    }
+    Ok(Boot {
+        version: app.package_info().version.to_string(),
+        github: GITHUB,
+        repository: REPOSITORY,
+        data_dir: state.store.root().into(),
+        profile: state.store.profile(),
+        settings,
+        providers: spawn_blocking(providers).await?,
+        journeys: cards(&state),
+        streak: state.store.activity().streak_on(today()),
+    })
+}
+
+#[tauri::command]
+pub async fn journeys(state: Shared<'_>) -> Result<Vec<JourneyCard>> {
+    Ok(cards(&state))
+}
+
+#[tauri::command]
+pub async fn save_profile(state: Shared<'_>, profile: Profile) -> Result<Profile> {
+    let clean = |text: &str| text.trim().chars().take(300).collect::<String>();
+    let profile = Profile {
+        first_name: clean(&profile.first_name),
+        last_name: clean(&profile.last_name),
+        age: profile.age.filter(|age| (3..=120).contains(age)),
+        education: clean(&profile.education),
+        occupation: clean(&profile.occupation),
+        interests: clean(&profile.interests),
+    };
+    if profile.first_name.is_empty() {
+        return Err(AppError::invalid("ad bos"));
+    }
+    state.store.save_profile(&profile)?;
+    Ok(profile)
+}
+
+fn check_url(url: &str) -> Result<String> {
+    let url = url.trim().trim_end_matches('/');
+    let valid = url.is_empty() || url.starts_with("https://") || url.starts_with("http://");
+    if valid { Ok(url.into()) } else { Err(AppError::invalid("adres http ile baslamali")) }
+}
+
+#[tauri::command]
+pub async fn save_settings(state: Shared<'_>, mut settings: Settings) -> Result<Settings> {
+    settings.ollama_url = check_url(&settings.ollama_url)?;
+    if settings.ollama_url.is_empty() {
+        settings.ollama_url = Settings::default().ollama_url;
+    }
+    settings.compatible_url = check_url(&settings.compatible_url)?;
+    settings.sfx_volume = settings.sfx_volume.clamp(0.0, 1.0);
+    settings.music_volume = settings.music_volume.clamp(0.0, 1.0);
+    settings.video_volume = settings.video_volume.clamp(0.0, 1.0);
+    settings.models.retain(|_, model| !model.trim().is_empty());
+    state.store.save_settings(&settings)?;
+    Ok(settings)
+}
+
+/// Boş anahtar, kayıtlı olanı siler.
+#[tauri::command]
+pub async fn set_api_key(provider: ProviderId, key: String) -> Result<bool> {
+    let key = key.trim().to_string();
+    spawn_blocking(move || {
+        if key.is_empty() {
+            secrets::clear(provider).map(|()| false)
+        } else {
+            secrets::set(provider, &key).map(|()| true)
+        }
+    })
+    .await?
+}
+
+/// Sağlayıcının güncel model listesi. Anahtarın çalışıp çalışmadığını da gösterir;
+/// `key` ve `url` henüz kaydedilmemiş değerleri denemek içindir.
+#[tauri::command]
+pub async fn list_models(
+    state: Shared<'_>,
+    provider: ProviderId,
+    key: Option<String>,
+    url: Option<String>,
+) -> Result<Vec<ModelInfo>> {
+    let mut settings = state.settings();
+    if let Some(url) = url {
+        let url = check_url(&url)?;
+        match provider {
+            ProviderId::Ollama => settings.ollama_url = url,
+            ProviderId::Compatible => settings.compatible_url = url,
+            _ => {}
+        }
+    }
+    let key = key.filter(|key| !key.trim().is_empty());
+    let client =
+        spawn_blocking(move || state::client(&settings, provider, String::new(), key)).await??;
+    if provider == ProviderId::Compatible && client.base_url.is_empty() {
+        return Err(AppError::invalid("sunucu adresi bos"));
+    }
+    client.models().await
+}
+
+// ---- Yolculuklar -------------------------------------------------------------------
+
+#[derive(Serialize)]
+pub struct StageCard {
+    title: String,
+    summary: String,
+    objectives: Vec<String>,
+    day_start: u32,
+    day_end: u32,
+    unlocked: bool,
+    video_done: bool,
+    notes_done: bool,
+    quiz_done: bool,
+    quiz_attempts: u32,
+    quiz_best: u8,
+    task_done: bool,
+    task_attempts: usize,
+    completed: bool,
+}
+
+#[derive(Serialize)]
+pub struct JourneyView {
+    id: String,
+    title: String,
+    tagline: String,
+    topic: String,
+    goal: String,
+    language: Lang,
+    from_level: u8,
+    to_level: u8,
+    days: u32,
+    minutes_per_day: u32,
+    /// Başlangıçtan beri kaçıncı gün (ilk gün 1).
+    today: i64,
+    files: Vec<String>,
+    units: Vec<Unit>,
+    stages: Vec<StageCard>,
+    xp: u32,
+    completed: bool,
+}
+
+impl From<Journey> for JourneyView {
+    fn from(journey: Journey) -> Self {
+        let started = chrono::DateTime::parse_from_rfc3339(&journey.created_at)
+            .map(|at| at.with_timezone(&chrono::Local).date_naive())
+            .unwrap_or_else(|_| today());
+        let unlocked: Vec<bool> =
+            (0..journey.stages.len()).map(|index| journey.unlocked(index)).collect();
+        let card = |(stage, unlocked): (crate::model::Stage, bool)| {
+            let StageProgress {
+                video_done,
+                notes_done,
+                quiz_done,
+                quiz_attempts,
+                quiz_best,
+                task_done,
+                task_attempts,
+                completed_at,
+            } = stage.progress;
+            StageCard {
+                title: stage.title,
+                summary: stage.summary,
+                objectives: stage.objectives,
+                day_start: stage.day_start,
+                day_end: stage.day_end,
+                unlocked,
+                video_done,
+                notes_done,
+                quiz_done,
+                quiz_attempts,
+                quiz_best,
+                task_done,
+                task_attempts: task_attempts.len(),
+                completed: completed_at.is_some(),
+            }
+        };
+        JourneyView {
+            today: (today() - started).num_days().max(0) + 1,
+            files: journey.attachments.into_iter().map(|a| a.name).collect(),
+            stages: journey.stages.into_iter().zip(unlocked).map(card).collect(),
+            id: journey.id,
+            title: journey.title,
+            tagline: journey.tagline,
+            topic: journey.topic,
+            goal: journey.goal,
+            language: journey.language,
+            from_level: journey.from_level,
+            to_level: journey.to_level,
+            days: journey.days,
+            minutes_per_day: journey.minutes_per_day,
+            units: journey.units,
+            xp: journey.xp,
+            completed: journey.completed_at.is_some(),
+        }
+    }
+}
+
+/// Dosya penceresi önce Belgeler'de, sonra en son kullanılan klasörde açılır.
+fn file_dialog(app: &AppHandle) -> Option<FileDialogBuilder<Wry>> {
+    let dialog = app.dialog().file().set_parent(&app.get_webview_window("main")?);
+    let last = lock(&app.state::<State>().folder).clone();
+    Some(match last.or_else(|| app.path().document_dir().ok()) {
+        Some(folder) => dialog.set_directory(folder),
+        None => dialog,
+    })
+}
+
+fn remember_folder(app: &AppHandle, file: &Path) {
+    *lock(&app.state::<State>().folder) = file.parent().map(Into::into);
+}
+
+#[tauri::command]
+pub async fn pick_files(app: AppHandle) -> Result<Vec<FileCheck>> {
+    spawn_blocking(move || {
+        let files = file_dialog(&app).and_then(FileDialogBuilder::blocking_pick_files);
+        let paths: Vec<PathBuf> =
+            files.into_iter().flatten().filter_map(|file| file.into_path().ok()).collect();
+        if let Some(path) = paths.first() {
+            remember_folder(&app, path);
+        }
+        paths.iter().map(|path| attach::inspect(path)).collect()
+    })
+    .await
+    .map_err(Into::into)
+}
+
+#[tauri::command]
+pub async fn inspect_files(paths: Vec<PathBuf>) -> Vec<FileCheck> {
+    paths.iter().map(|path| attach::inspect(path)).collect()
+}
+
+#[derive(Serialize)]
+pub struct PlanSize {
+    stages: usize,
+    units: usize,
+}
+
+/// Süre seçilirken gösterilen tahmin.
+#[tauri::command]
+pub async fn plan_size(days: u32, minutes: u32) -> PlanSize {
+    let stages = plan::stage_count(days, minutes);
+    PlanSize { stages, units: plan::unit_count(stages) }
+}
+
+#[tauri::command]
+pub async fn create_journey(app: AppHandle, request: JourneyRequest) -> Result<JourneyView> {
+    let journey = jobs::create_journey(&app, request).await?;
+    // Kullanıcı yola bakarken ilk ders hazırlanmaya başlar.
+    jobs::prepare(&app, &journey.id, 0);
+    Ok(journey.into())
+}
+
+#[tauri::command]
+pub async fn cancel_creating(state: Shared<'_>) -> Result<()> {
+    state.cancel_creating.notify_waiters();
+    Ok(())
+}
+
+#[tauri::command]
+pub async fn get_journey(state: Shared<'_>, id: String) -> Result<JourneyView> {
+    Ok(state.store.journey(&id)?.into())
+}
+
+#[tauri::command]
+pub async fn delete_journey(state: Shared<'_>, id: String) -> Result<()> {
+    if state.is_preparing(&id) || lock(&state.upload).as_ref().is_some_and(|u| u.journey == id) {
+        return Err(AppError::new(Code::Busy, "ders hazirlaniyor"));
+    }
+    state.store.delete_journey(&id)
+}
+
+// ---- Basamak -----------------------------------------------------------------------
+
+#[derive(Serialize)]
+pub struct StageView {
+    journey: String,
+    stage: usize,
+    pieces: BTreeMap<String, Status>,
+    notes: Option<Notes>,
+    script: Option<Script>,
+    voice: Option<Voice>,
+    /// Ses dosyalarının bulunduğu basamak klasörü.
+    folder: PathBuf,
+    video: Option<PathBuf>,
+    pages: Vec<PathBuf>,
+    task: Option<Task>,
+    questions: usize,
+    attempts: Vec<TaskAttempt>,
+}
+
+fn open_place(state: &State, id: &str, stage: usize) -> Result<Journey> {
+    let journey = state.store.journey(id)?;
+    if stage >= journey.stages.len() {
+        return Err(AppError::invalid("basamak yok"));
+    }
+    if !journey.unlocked(stage) {
+        return Err(AppError::new(Code::Locked, "onceki basamak bitmedi"));
+    }
+    Ok(journey)
+}
+
+fn existing(path: PathBuf) -> Option<PathBuf> {
+    path.is_file().then_some(path)
+}
+
+/// Basamağı açar; `prepare` ise eksik ya da hatalı parçaların üretimi (yeniden) başlar.
+#[tauri::command]
+pub async fn open_stage(
+    app: AppHandle,
+    state: Shared<'_>,
+    id: String,
+    stage: usize,
+    prepare: bool,
+) -> Result<StageView> {
+    let journey = open_place(&state, &id, stage)?;
+    if prepare {
+        jobs::prepare(&app, &id, stage);
+    }
+    let folder = state.store.stage_dir(&id, stage)?;
+    let mut pages: Vec<PathBuf> = std::fs::read_dir(folder.join("pages"))
+        .map(|entries| entries.flatten().map(|entry| entry.path()).collect())
+        .unwrap_or_default();
+    pages.retain(|page| page.extension().is_some_and(|e| e == "png"));
+    pages.sort();
+    let name = |piece: Piece| format!("{piece:?}").to_lowercase();
+    Ok(StageView {
+        pieces: Piece::ALL.iter().map(|&p| (name(p), state.status(&id, stage, p))).collect(),
+        notes: read_json(&folder.join(Piece::Notes.file())).ok(),
+        script: read_json(&folder.join(Piece::Script.file())).ok(),
+        voice: read_json(&folder.join(Piece::Voice.file())).ok(),
+        video: existing(folder.join(video::FILE)),
+        pages: if folder.join(Piece::Pdf.file()).is_file() { pages } else { Vec::new() },
+        task: read_json(&folder.join("task.json")).ok(),
+        questions: read_json::<Vec<Question>>(&folder.join(Piece::Quiz.file()))
+            .map_or(0, |questions| questions.len()),
+        attempts: journey.stages[stage].progress.task_attempts.clone(),
+        folder,
+        journey: id,
+        stage,
+    })
+}
+
+/// Bir bölüm bitince arayüze dönen yeni durum.
+#[derive(Serialize)]
+pub struct Reward {
+    journey: JourneyView,
+    gained: u32,
+    streak: u32,
+}
+
+fn reward(state: &State, journey: Journey, gained: u32) -> Result<Reward> {
+    let streak = state.store.touch_activity(today())?.streak_on(today());
+    Ok(Reward { journey: journey.into(), gained, streak })
+}
+
+#[tauri::command]
+pub async fn complete_part(
+    state: Shared<'_>,
+    id: String,
+    stage: usize,
+    part: String,
+) -> Result<Reward> {
+    open_place(&state, &id, stage)?;
+    let folder = state.store.stage_dir(&id, stage)?;
+    let (journey, gained) = state.store.update_journey(&id, |journey| {
+        let progress = &mut journey.stages[stage].progress;
+        let (done, xp, made) = match part.as_str() {
+            "video" => (&mut progress.video_done, VIDEO_XP, folder.join(video::FILE)),
+            "notes" => (&mut progress.notes_done, NOTES_XP, folder.join(Piece::Pdf.file())),
+            other => return Err(AppError::invalid(other)),
+        };
+        // Üretilemeyen bölüm geçilebilir ama puan kazandırmaz.
+        let gained = if !*done && made.is_file() { xp } else { 0 };
+        *done = true;
+        journey.xp += gained;
+        Ok(gained)
+    })?;
+    reward(&state, journey, gained)
+}
+
+#[tauri::command]
+pub async fn quiz_start(state: Shared<'_>, id: String, stage: usize) -> Result<QuizState> {
+    let journey = open_place(&state, &id, stage)?;
+    let progress = &journey.stages[stage].progress;
+    if !(progress.video_done && progress.notes_done) {
+        return Err(AppError::new(Code::Locked, "once video ve notlar"));
+    }
+    let path = state.store.stage_dir(&id, stage)?.join(Piece::Quiz.file());
+    let questions: Vec<Question> = read_json(&path)?;
+    let mut rng = rand::rngs::StdRng::from_os_rng();
+    let session = QuizSession::new(id, stage, questions, &mut rng);
+    let view = session.state();
+    *lock(&state.quiz) = Some(session);
+    Ok(view)
+}
+
+#[derive(Serialize)]
+pub struct QuizReply {
+    result: AnswerResult,
+    next: QuizState,
+    reward: Option<Reward>,
+}
+
+#[tauri::command]
+pub async fn quiz_answer(state: Shared<'_>, answers: Vec<String>) -> Result<QuizReply> {
+    let (result, next, ended) = {
+        let mut slot = lock(&state.quiz);
+        let session = slot.as_mut().ok_or_else(|| AppError::invalid("quiz acik degil"))?;
+        let result = session.answer(&answers).ok_or_else(|| AppError::invalid("quiz bitti"))?;
+        let next = session.state();
+        let ended = (result.finished || result.failed)
+            .then(|| (session.journey.clone(), session.stage, session.xp()));
+        if ended.is_some() {
+            *slot = None;
+        }
+        (result, next, ended)
+    };
+    let Some((id, stage, xp)) = ended else {
+        return Ok(QuizReply { result, next, reward: None });
+    };
+    let (journey, gained) = state.store.update_journey(&id, |journey| {
+        let progress = &mut journey.stages[stage].progress;
+        progress.quiz_attempts += 1;
+        progress.quiz_best = progress.quiz_best.max(result.score);
+        if !result.finished {
+            return Ok(0);
+        }
+        let gained = if progress.quiz_done { PRACTICE_XP } else { xp };
+        progress.quiz_done = true;
+        journey.xp += gained;
+        Ok(gained)
+    })?;
+    let reward = reward(&state, journey, gained)?;
+    Ok(QuizReply { result, next, reward: Some(reward) })
+}
+
+#[derive(Serialize)]
+pub struct TaskReply {
+    verdict: Verdict,
+    reward: Reward,
+}
+
+/// Görevi modele değerlendirtir. Basamak ancak model onay verirse tamamlanır.
+#[tauri::command]
+pub async fn submit_task(
+    app: AppHandle,
+    state: Shared<'_>,
+    id: String,
+    stage: usize,
+    text: String,
+    files: Vec<PathBuf>,
+) -> Result<TaskReply> {
+    let journey = open_place(&state, &id, stage)?;
+    let progress = &journey.stages[stage].progress;
+    if !progress.quiz_done {
+        return Err(AppError::new(Code::Locked, "once quiz"));
+    }
+    let folder = state.store.stage_dir(&id, stage)?;
+    let task: Task = read_json(&folder.join("task.json"))?;
+    let client = state.client()?;
+    let attempt = progress.task_attempts.len() + 1;
+
+    let (work, reads_pdf, sent) = (folder.join("work"), client.reads_pdf(), text.clone());
+    let (parts, names) =
+        spawn_blocking(move || jobs::task_work(work, &sent, &files, reads_pdf)).await??;
+    let profile = state.store.profile().unwrap_or_default();
+    let request = prompts::review(&profile, &journey, stage, &task, attempt, parts);
+    let verdict: Verdict = client.generate(request, prompts::check_review).await?;
+
+    let now = chrono::Utc::now().to_rfc3339();
+    let (journey, gained) = state.store.update_journey(&id, |journey| {
+        let last = stage + 1 == journey.stages.len();
+        let progress = &mut journey.stages[stage].progress;
+        progress.task_attempts.push(TaskAttempt {
+            at: now.clone(),
+            text,
+            files: names,
+            verdict: verdict.clone(),
+        });
+        if !verdict.approved || progress.task_done {
+            return Ok(0);
+        }
+        progress.task_done = true;
+        progress.completed_at = Some(now.clone());
+        if last {
+            journey.completed_at = Some(now);
+        }
+        journey.xp += TASK_XP;
+        Ok(TASK_XP)
+    })?;
+    if gained > 0 && stage + 1 < journey.stages.len() {
+        jobs::prepare(&app, &id, stage + 1);
+    }
+    Ok(TaskReply { verdict, reward: reward(&state, journey, gained)? })
+}
+
+// ---- Video ---------------------------------------------------------------------------
+
+#[tauri::command]
+pub async fn video_begin(state: Shared<'_>, id: String, stage: usize) -> Result<String> {
+    let folder = state.store.stage_dir(&id, stage)?;
+    let upload = Upload::begin(id, &folder)?;
+    let token = upload.id.clone();
+    // Önceki yarım yükleme varsa burada düşer ve geçici dosyaları silinir.
+    *lock(&state.upload) = Some(upload);
+    Ok(token)
+}
+
+/// Gövde ham bayttır: `x-track` başlığı ses mi görüntü mü olduğunu söyler.
+#[tauri::command]
+pub async fn video_samples(state: Shared<'_>, request: tauri::ipc::Request<'_>) -> Result<()> {
+    let header = |name: &str| request.headers().get(name).and_then(|v| v.to_str().ok());
+    let tauri::ipc::InvokeBody::Raw(batch) = request.body() else {
+        return Err(AppError::invalid("ham veri bekleniyordu"));
+    };
+    let mut slot = lock(&state.upload);
+    let upload = slot
+        .as_mut()
+        .filter(|upload| Some(upload.id.as_str()) == header("x-upload"))
+        .ok_or_else(|| AppError::invalid("video yuklemesi yok"))?;
+    upload.push(header("x-track") == Some("audio"), batch)
+}
+
+#[tauri::command]
+pub async fn video_finish(
+    state: Shared<'_>,
+    upload: String,
+    format: Option<Format>,
+) -> Result<Option<PathBuf>> {
+    let taken = {
+        let mut slot = lock(&state.upload);
+        if slot.as_ref().is_some_and(|current| current.id == upload) { slot.take() } else { None }
+    };
+    match (taken, format) {
+        (Some(upload), Some(format)) => {
+            spawn_blocking(move || upload.finish(&format)).await?.map(Some)
+        }
+        // Biçim verilmezse yükleme iptal edilir.
+        (_, None) => Ok(None),
+        (None, _) => Err(AppError::invalid("video yuklemesi yok")),
+    }
+}
+
+// ---- Ses -----------------------------------------------------------------------------
+
+#[tauri::command]
+pub async fn voices() -> Result<Vec<SystemVoice>> {
+    Ok(spawn_blocking(tts::voices).await?)
+}
+
+/// Windows'un konuşma paketini kurar ve güncel ses listesini döner.
+#[tauri::command]
+pub async fn install_voice(lang: Lang) -> Result<Vec<SystemVoice>> {
+    spawn_blocking(move || {
+        tts::install_voice(lang)?;
+        Ok(tts::voices())
+    })
+    .await?
+}
+
+#[tauri::command]
+pub async fn remake_voice(
+    app: AppHandle,
+    state: Shared<'_>,
+    id: String,
+    stage: usize,
+) -> Result<()> {
+    open_place(&state, &id, stage)?;
+    jobs::remake_voice(&app, &id, stage)
+}
+
+// ---- Dosyalar ve bağlantılar ------------------------------------------------------------
+
+fn lesson_file(state: &State, id: &str, stage: usize, kind: &str) -> Result<PathBuf> {
+    let name = match kind {
+        "pdf" => Piece::Pdf.file(),
+        "video" => video::FILE,
+        other => return Err(AppError::invalid(other)),
+    };
+    let path = state.store.stage_dir(id, stage)?.join(name);
+    existing(path).ok_or_else(|| AppError::new(Code::NotFound, kind))
+}
+
+/// Windows'un dosya adında kabul etmediği karakterleri ayıklar.
+fn file_name(title: &str) -> String {
+    let clean: String = title
+        .chars()
+        .map(|c| if c.is_control() || r#"<>:"/\|?*"#.contains(c) { ' ' } else { c })
+        .take(80)
+        .collect();
+    let clean = clean.split_whitespace().collect::<Vec<_>>().join(" ");
+    clean.trim_end_matches('.').to_string()
+}
+
+fn show(app: &AppHandle, path: &Path, reveal: bool) -> Result<()> {
+    let opener = app.opener();
+    let shown = if reveal {
+        opener.reveal_item_in_dir(path)
+    } else {
+        opener.open_path(path.to_string_lossy(), None::<&str>)
+    };
+    shown.map_err(|e| AppError::new(Code::Io, e.to_string()))
+}
+
+/// `action`: open (varsayılan uygulamada), reveal (klasörde), save (farklı kaydet).
+#[tauri::command]
+pub async fn lesson_action(
+    app: AppHandle,
+    state: Shared<'_>,
+    id: String,
+    stage: usize,
+    kind: String,
+    action: String,
+) -> Result<bool> {
+    let path = lesson_file(&state, &id, stage, &kind)?;
+    if action != "save" {
+        show(&app, &path, action == "reveal")?;
+        return Ok(true);
+    }
+    let journey = state.store.journey(&id)?;
+    let extension = path.extension().and_then(|e| e.to_str()).unwrap_or_default().to_string();
+    let title = format!("{:02} {}", stage + 1, journey.stages[stage].title);
+    let name = format!("{}.{extension}", file_name(&title));
+    let target = spawn_blocking(move || {
+        let target = file_dialog(&app)?
+            .set_file_name(name)
+            .add_filter(extension.to_uppercase(), &[extension.as_str()])
+            .blocking_save_file()?
+            .into_path()
+            .ok()?;
+        remember_folder(&app, &target);
+        Some(target)
+    })
+    .await?;
+    if let Some(target) = &target {
+        std::fs::copy(path, target)?;
+    }
+    Ok(target.is_some())
+}
+
+/// Arayüz adres değil ad gönderir; yalnızca buradaki adresler açılabilir.
+#[tauri::command]
+pub async fn open_link(app: AppHandle, state: Shared<'_>, name: String) -> Result<()> {
+    let url = match name.as_str() {
+        "github" => GITHUB,
+        "repository" => REPOSITORY,
+        "anthropic" => "https://platform.claude.com/settings/keys",
+        "openai" => "https://platform.openai.com/api-keys",
+        "gemini" => "https://aistudio.google.com/api-keys",
+        "ollama" => "https://ollama.com/download",
+        "speech" => "ms-settings:speech",
+        "data" => return show(&app, state.store.root(), false),
+        other => return Err(AppError::invalid(other)),
+    };
+    app.opener().open_url(url, None::<&str>).map_err(|e| AppError::new(Code::Io, e.to_string()))
+}
+
+// ---- Güncelleme ---------------------------------------------------------------------------
+
+#[tauri::command]
+pub async fn check_update(app: AppHandle) -> Result<Option<updater::UpdateInfo>> {
+    updater::check(&app).await
+}
+
+#[tauri::command]
+pub async fn install_update(app: AppHandle) -> Result<()> {
+    updater::install(&app).await
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn exported_names_are_valid_on_windows() {
+        assert_eq!(file_name("01 Ne: \"A/B\"?  Işık."), "01 Ne A B Işık");
+        assert_eq!(file_name("第一课：光"), "第一课：光");
+        assert!(file_name(&"x".repeat(300)).len() <= 80);
+    }
+
+    #[test]
+    fn only_web_addresses_are_accepted_as_servers() {
+        assert_eq!(check_url(" http://localhost:1234/v1/ ").unwrap(), "http://localhost:1234/v1");
+        assert_eq!(check_url("").unwrap(), "");
+        assert!(check_url("file:///c:/x").is_err());
+        assert!(check_url("localhost:1234").is_err());
+    }
+}

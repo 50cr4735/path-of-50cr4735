@@ -1,0 +1,101 @@
+// Sağdan açılan ayarlar: dil, model, seslendirme, ses düzeyleri, veri.
+import { h } from './dom.js';
+import { t, language } from './i18n.js';
+import { app, saveSettings } from './app.js';
+import { button, busy, choices, dialog, field, report, select, toast } from './ui.js';
+import { call } from './api.js';
+import { setVolumes, sfx } from './audio.js';
+import { languagePicker, sourceBar } from './screens/gate.js';
+import { modelPicker } from './picker.js';
+
+const GEMINI_VOICES = ['Charon', 'Kore', 'Puck', 'Aoede', 'Fenrir', 'Leda', 'Orus', 'Zephyr'];
+const speaks = (voice, lang) => voice.lang.toLowerCase().startsWith(lang);
+
+/** Windows'ta bu dilin sesi yoksa kurmayı önerir. `done` kurulumdan sonra çağrılır. */
+export function installVoice(lang, done) {
+  const node = button(t('voice.install', { language: t(`language.${lang}`) }), {
+    icon: 'sound',
+    onclick: () => busy(node, async () => {
+      toast(t('voice.installing'));
+      try {
+        const voices = await call('install_voice', { lang });
+        if (!voices.some((voice) => speaks(voice, lang))) return toast(t('voice.still'), 'bad');
+        toast(t('voice.installed'), 'good');
+        return await done?.();
+      } catch (error) { return report(error); }
+    }),
+  });
+  return node;
+}
+
+function voiceSection() {
+  const node = h('div', { class: 'stack' });
+  const lang = language();
+  async function draw() {
+    const { settings } = app;
+    let voices = [];
+    try { voices = await call('voices'); } catch (error) { report(error); }
+    const mine = voices.filter((voice) => speaks(voice, lang));
+    const gemini = app.providers.find((p) => p.id === 'gemini').has_key;
+    const save = (changes) => saveSettings(changes).then(draw).catch(report);
+    const engines = ['auto', 'system', 'gemini', 'off'];
+    node.replaceChildren(...[
+      choices(engines.map((id) => [id, t(`voice.${id}`)]), settings.voice_engine, (id) => save({ voice_engine: id }), { label: t('settings.voice') }),
+      ['auto', 'system'].includes(settings.voice_engine) && mine.length > 0
+        && field(t('voice.which'), select([['', t('voice.first')], ...mine.map((v) => [v.id, v.name])], settings.system_voice, (id) => save({ system_voice: id }))),
+      ['auto', 'system'].includes(settings.voice_engine) && !mine.length
+        && h('div', { class: 'stack' }, h('p', { class: 'small muted' }, t('voice.none', { language: t(`language.${lang}`) })), installVoice(lang, draw)),
+      settings.voice_engine === 'gemini' && field(t('voice.which'), select(GEMINI_VOICES.map((v) => [v, v]), settings.gemini_voice, (id) => save({ gemini_voice: id }))),
+      ['auto', 'gemini'].includes(settings.voice_engine) && !gemini && h('p', { class: 'small muted' }, t('voice.gemini.key')),
+      h('p', { class: 'small muted' }, t('voice.note')),
+    ].filter(Boolean));
+  }
+  draw();
+  return node;
+}
+
+const volume = (label, name) => {
+  const input = h('input', {
+    type: 'range', min: 0, max: 1, step: 0.05, value: app.settings[name],
+    oninput: () => {
+      app.settings[name] = Number(input.value);
+      setVolumes({ sfx: app.settings.sfx_volume, music: app.settings.music_volume });
+    },
+    onchange: () => { sfx('correct'); saveSettings({}).catch(report); },
+  });
+  return field(label, input);
+};
+
+export async function openSettings() {
+  const before = language();
+  const section = (title, ...content) => h('section', null, h('h3', null, title), content);
+  await dialog((close) => {
+    const picker = modelPicker();
+    const keep = button(t('settings.model.save'), {
+      onclick: () => busy(keep, async () => {
+        try { if (await picker.save()) toast(t('settings.saved'), 'good'); } catch (error) { report(error); }
+      }),
+    });
+    const motion = h('input', { type: 'checkbox', checked: app.settings.reduced_motion, onchange: () => saveSettings({ reduced_motion: motion.checked }).catch(report) });
+    const languages = languagePicker();
+    // Dil değişince ekran yeniden kurulur; ayarlar penceresi de yeni dille açılmalı.
+    languages.addEventListener('click', () => setTimeout(async () => {
+      if (language() === before) return;
+      close();
+      openSettings();
+    }, 400));
+    return [
+      h('div', { class: 'row' }, h('h2', { class: 'grow' }, t('settings.title')), button('', { kind: 'ghost', icon: 'close', title: t('common.close'), onclick: () => close() })),
+      h('div', { class: 'settings-body' },
+        section(t('common.language'), languages),
+        section(t('gate.model'), picker.node, h('div', { class: 'row end' }, keep)),
+        section(t('settings.voice'), voiceSection()),
+        section(t('settings.sound'), h('div', { class: 'grid two' }, volume(t('settings.sfx'), 'sfx_volume'), volume(t('settings.music'), 'music_volume'))),
+        section(t('settings.motion'), h('label', { class: 'switch' }, motion, t('settings.motion.less'))),
+        section(t('settings.data'), h('p', { class: 'small muted selectable' }, app.data_dir),
+          button(t('settings.data.open'), { icon: 'folder', onclick: () => call('open_link', { name: 'data' }).catch(report) })),
+        section(t('settings.about'), sourceBar())),
+    ];
+  }, { cls: 'drawer' });
+}
+

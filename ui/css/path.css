@@ -1,0 +1,80 @@
+/* Yolculuk haritası */
+.climb { position: absolute; inset: 0; overflow: hidden auto; outline: none; scrollbar-width: none; }
+.climb::-webkit-scrollbar { width: 0; }
+.world { position: relative; overflow: hidden; }
+.world > svg { position: absolute; inset: 0; }
+.rock { fill: url(#rock); }
+.ledges { fill: none; stroke: rgb(0 0 0 / .3); stroke-width: 2.4; stroke-linecap: round; }
+.path-bar { background: linear-gradient(rgb(27 21 18 / .94), rgb(27 21 18 / .8) 70%, transparent); padding-bottom: 1.9rem; }
+.path-title { display: grid; line-height: 1.25; max-width: 24rem; }
+.path-title b { font: 700 1.2rem/1.2 var(--serif); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.path-title small { color: var(--bone-2); font-size: .84rem; }
+.path-bar .meander-bar { max-width: 32rem; margin-inline: auto; }
+
+.trails path { fill: none; stroke-linecap: round; }
+.trail-bed { stroke: rgb(0 0 0 / .38); stroke-width: 20; }
+.trail-dash { stroke: rgb(242 230 207 / .4); stroke-width: 5; stroke-dasharray: 2 17; }
+.trail-gold { stroke: var(--gold); stroke-width: 7; stroke-dasharray: 1; transition: stroke-dashoffset 1.3s cubic-bezier(.5, 0, .3, 1); }
+
+/* ---- Sütun tamburu ---- */
+.step { position: absolute; width: 8.6rem; translate: -50% -44%; z-index: 2; padding: 0; }
+.step:focus-visible { outline-offset: 0; border-radius: 50%; }
+.drum { display: block; width: 100%; overflow: visible; }
+.drum .shade { fill: rgb(0 0 0 / .4); }
+.drum .block { transition: transform .12s; }
+.step:hover .block { transform: translateY(-4px); }
+.step:active .block { transform: translateY(8px); }
+.drum .flutes { fill: none; stroke: rgb(0 0 0 / .3); stroke-width: 2.4; }
+.drum .rim { fill: none; stroke-width: 2; }
+.drum .symbol path { stroke-width: 2.6; }
+.drum .laurel { opacity: 0; fill: var(--olive-lo); }
+.locked .top { fill: #5b4a3f; } .locked .side { fill: #34291f; } .locked .rim { stroke: #453830; } .locked .symbol { color: #bba892; }
+.open .top { fill: var(--gold); } .open .side { fill: #ad7418; } .open .rim { stroke: #c98a22; } .open .symbol { color: #38220a; }
+.done .top { fill: #f6ecd9; } .done .side { fill: #bba98b; } .done .rim { stroke: none; } .done .symbol { color: var(--olive-lo); } .done .laurel { opacity: 1; }
+.step.open::before { content: ''; position: absolute; left: 50%; top: 44%; width: 104%; aspect-ratio: 2.2; translate: -50% -50%; border: 3px solid var(--gold); border-radius: 50%; animation: pulse 2.2s ease-out infinite; pointer-events: none; }
+@keyframes pulse { from { scale: .92; opacity: .9; } to { scale: 1.45; opacity: 0; } }
+.step-label { position: absolute; top: 34%; translate: 0 -50%; width: 13.5rem; display: grid; pointer-events: none; text-shadow: 0 1px 5px rgb(20 10 5 / .75); }
+.label-right .step-label { left: 104%; text-align: left; }
+.label-left .step-label { right: 104%; text-align: right; }
+.step-label b { font: 600 1.18rem/1.2 var(--serif); }
+.step-label small { color: #e6d4b8; }
+.locked .step-label b { color: #d9c8ac; font-weight: 400; }
+.start-tag { position: absolute; left: 50%; bottom: 94%; translate: -50% 0; padding: .3rem .85rem .35rem; background: var(--bone); color: #6b3a08; font-weight: 700; border-radius: 4px; white-space: nowrap; animation: bounce 1.5s ease-in-out infinite; }
+.start-tag::after { content: ''; position: absolute; left: 50%; top: 100%; translate: -50%; border: 7px solid transparent; border-top-color: var(--bone); }
+@keyframes bounce { 50% { transform: translateY(-9px); } }
+
+.path-sage { position: absolute; translate: -50% -100%; z-index: 3; pointer-events: none; transition: left 1.2s var(--out), top 1.2s cubic-bezier(.4, -.4, .4, 1); }
+.path-sage::before { content: ''; position: absolute; left: 14%; right: 12%; bottom: -.45rem; height: 1.1rem; border-radius: 50%; background: rgb(0 0 0 / .45); }
+.path-sage .socrates { position: relative; }
+.path-sage .bubble { left: 30%; right: auto; bottom: 102%; max-width: min(16rem, calc(var(--room, 16rem) + 1.5rem)); transform-origin: 2.3rem 100%; }
+.path-sage .bubble::after { left: 1.8rem; right: auto; bottom: -1.35rem; border-width: .7rem .5rem; border-color: var(--bone) transparent transparent; }
+.path-sage.flip .bubble { left: auto; right: 30%; transform-origin: calc(100% - 2.3rem) 100%; }
+.path-sage.flip .bubble::after { left: auto; right: 1.8rem; border-color: var(--bone) transparent transparent; }
+
+.unit { position: absolute; left: 50%; translate: -50% -50%; width: min(38rem, 82vw); padding: .85rem 1.6rem 1rem; text-align: center; background: var(--ink); z-index: 1; border-block: 4px solid var(--clay); outline: 1px solid var(--clay-lo); outline-offset: 5px; }
+.unit small { color: var(--clay-hi); font-weight: 600; }
+.unit h2 { font-size: 1.55rem; }
+.unit p { color: var(--bone-2); }
+
+.summit { position: absolute; left: 50%; translate: -50% -100%; width: min(27rem, 46vw); text-align: center; }
+.summit .temple { display: block; margin-bottom: -2px; }
+.summit p { position: absolute; top: calc(100% + 1.1rem); left: 0; right: 0; font: 600 1.35rem/1.25 var(--serif); }
+.harbor { position: absolute; left: 6%; bottom: 3.6vh; width: clamp(240px, 26vw, 480px); }
+.harbor .ship { position: static; width: 100%; translate: none; opacity: 1; }
+.scenery { position: absolute; translate: -50% -88%; opacity: .92; pointer-events: none; }
+.revealing .step { animation: arrive .7s var(--spring) backwards; }
+
+.path-jump { position: absolute; bottom: 1.8rem; right: 2rem; z-index: 6; opacity: 0; pointer-events: none; transform: translateY(20px); transition: .3s; }
+.path-jump.shown { opacity: 1; pointer-events: auto; transform: none; }
+.path-jump .icon { rotate: 90deg; }
+.path-jump.up .icon { rotate: -90deg; }
+
+.step-card { position: absolute; z-index: 6; padding: 1.2rem 1.35rem 1.35rem; display: grid; gap: .6rem; background: var(--glaze); animation: pop .3s var(--spring); transform-origin: var(--at) 0; }
+.step-card::before { content: ''; position: absolute; left: var(--at); bottom: 100%; translate: -50%; border: 12px solid transparent; border-bottom-color: var(--glaze); }
+.step-card h3 { font-size: 1.5rem; }
+.step-card .btn { margin-top: .35rem; }
+.objectives { padding-left: 1.1rem; display: grid; gap: .15rem; color: var(--bone-2); }
+.objectives li::marker { content: '▪ '; color: var(--clay-hi); }
+.parts { list-style: none; padding: 0; display: flex; flex-wrap: wrap; gap: .4rem .9rem; font-size: .9rem; color: var(--bone-2); }
+.parts li { display: inline-flex; align-items: center; gap: .35rem; }
+.parts .on { color: var(--olive); }

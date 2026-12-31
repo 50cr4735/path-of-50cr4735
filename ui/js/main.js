@@ -1,0 +1,58 @@
+import { $ } from './dom.js';
+import { app, go, loadBoot, register } from './app.js';
+import { report } from './ui.js';
+import { sfx, unlock } from './audio.js';
+import { sky } from './sky.js';
+import { land } from './land.js';
+import { gate } from './screens/gate.js';
+import { home } from './screens/home.js';
+import { wizard } from './screens/wizard.js';
+import { path } from './screens/path.js';
+import { stage } from './screens/stage.js';
+import { video } from './screens/video.js';
+import { notes } from './screens/notes.js';
+import { quiz } from './screens/quiz.js';
+import { task } from './screens/task.js';
+import { startFactory } from './video/factory.js';
+
+for (const [name, make] of Object.entries({ gate, home, wizard, path, stage, video, notes, quiz, task })) register(name, make);
+
+// Tarayıcı motoru sese ancak ilk dokunuştan sonra izin verir.
+addEventListener('pointerdown', unlock);
+addEventListener('keydown', unlock);
+document.addEventListener('click', (event) => {
+  const node = event.target.closest?.('button, summary, select');
+  if (node && !('silent' in node.dataset)) sfx('tap');
+});
+addEventListener('contextmenu', (event) => { if (!event.target.closest('input, textarea, .selectable')) event.preventDefault(); });
+// Tarayıcı kısayollarının (yenile, yazdır, sayfada bul, kaydet) uygulamada karşılığı yoktur.
+addEventListener('keydown', (event) => {
+  const shortcut = event.ctrlKey && !event.altKey && ['r', 'p', 'f', 'g', 's', 'u', 'j', 'o'].includes(event.key.toLowerCase());
+  if (shortcut || ['F3', 'F5', 'F7'].includes(event.key)) event.preventDefault();
+});
+addEventListener('error', ({ error }) => console.error(error));
+// Çekirdekten gelip kimsenin karşılamadığı hata sessizce kaybolmasın.
+addEventListener('unhandledrejection', (event) => {
+  if (!event.reason?.code || event.reason instanceof DOMException) return;
+  event.preventDefault();
+  report(event.reason);
+});
+
+try {
+  sky.start();
+} catch (error) {
+  // Ekran kartı WebGL desteklemiyorsa düz renkli zemin kalır.
+  console.error(error);
+  $('#sky').classList.add('plain');
+}
+land.start();
+
+try {
+  await loadBoot();
+  startFactory();
+  await go('gate');
+} catch (error) {
+  report(error);
+}
+// Geliştirme sunucusunda konsoldan denemeler için.
+if (location.port) window.pos = { app, go };

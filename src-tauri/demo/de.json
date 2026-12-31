@@ -1,0 +1,249 @@
+{
+  "plan": {
+    "title": "Lernen lernen",
+    "tagline": "Eine fertige Beispielreise: Nach drei Stufen hast du eine Lernmethode, die bei jedem Thema funktioniert.",
+    "units": [
+      {
+        "title": "Dauerhaft lernen",
+        "goal": "Drei Gewohnheiten aufbauen, die das Vergessen bremsen",
+        "stages": [
+          {
+            "title": "Lernen durch Abrufen",
+            "summary": "Du kannst lernen, indem du Wissen aus dem Gedächtnis holst, statt es noch einmal zu lesen.",
+            "objectives": ["Abrufen vom erneuten Lesen unterscheiden", "Aus einem Text Fragen machen"],
+            "task_idea": "Einen gelesenen Text schließen und aufschreiben, was du noch weißt",
+            "source_notes": ""
+          },
+          {
+            "title": "Verteiltes Wiederholen",
+            "summary": "Du kannst deine Wiederholungen auf die richtigen Tage verteilen.",
+            "objectives": ["Die Vergessenskurve erklären", "Einen Wiederholungsplan für ein Thema aufstellen"],
+            "task_idea": "Einen Plan mit vier Wiederholungen für ein eigenes Thema machen",
+            "source_notes": ""
+          },
+          {
+            "title": "Lernen durch Erklären",
+            "summary": "Du kannst ein Thema einfach erklären und deine Lücken finden.",
+            "objectives": ["Die Feynman-Methode anwenden", "Lücken in einer Erklärung bemerken"],
+            "task_idea": "Einen Begriff so aufschreiben, als erklärtest du ihn einem zehnjährigen Kind",
+            "source_notes": ""
+          }
+        ]
+      }
+    ]
+  },
+  "stages": [
+    {
+      "notes": {
+        "title": "Lernen durch Abrufen",
+        "lead": "Wer eine Seite dreimal liest, dem kommt sie vertraut vor. Wiedererkennen ist aber nicht dasselbe wie Wissen. In dieser Lektion lernst du das **Abrufen** kennen, die Methode, die dein Gedächtnis wirklich arbeiten lässt.",
+        "sections": [
+          {
+            "heading": "Wiedererkennen und Erinnern",
+            "body": "Beim zweiten Lesen deiner Notizen kommen dir die Sätze bekannt vor. Das Gehirn deutet dieses angenehme Gefühl gern als \"Das kann ich\". In der Psychologie heißt das *Illusion der Geläufigkeit*: Der Text liest sich flüssig, aber das Wissen gehört dir noch nicht.\n\nIn der Prüfung oder im Beruf liegt kein Text vor dir. Dort musst du das Wissen ohne Hinweis finden. Genau das solltest du beim Lernen üben.",
+            "example": "Solange ein Lied läuft, glaubst du, den Text zu kennen. Wenn du nach dem Ausschalten die zweite Zeile nicht singen kannst, *erkennst* du das Lied, aber du *erinnerst* dich nicht.",
+            "tip": ""
+          },
+          {
+            "heading": "Warum wirkt das Abrufen?",
+            "body": "Jedes Mal, wenn du etwas aus dem Gedächtnis holst, wird der Weg dorthin stärker. Dass es dabei ein wenig anstrengend ist, ist kein schlechtes Zeichen; gerade diese Mühe festigt das Wissen.\n\n2006 ließen Roediger und Karpicke eine Gruppe einen Text noch einmal lesen, die andere legte ihn weg und schrieb auf, was sie noch wusste. Nach fünf Minuten lag die Lesegruppe vorn. **Eine Woche später** wusste die Gruppe, die sich zu erinnern versucht hatte, deutlich mehr.",
+            "example": "",
+            "tip": "Wenn du dich falsch erinnert hast, sieh sofort die richtige Antwort nach. Auch unkorrigierte Fehler bleiben hängen."
+          },
+          {
+            "heading": "So gehst du vor",
+            "body": "Drei Schritte genügen:\n\n- Lies einen kurzen Abschnitt, ein bis zwei Seiten.\n- **Schließe** den Text und schreibe alles auf, woran du dich erinnerst.\n- Öffne ihn wieder und ergänze Fehlendes und Falsches in einer anderen Farbe.\n\nÜberschriften in Fragen zu verwandeln, leistet dasselbe. Schreib statt \"Die Phasen der Fotosynthese\" lieber \"Welche Phasen hat die Fotosynthese?\" und antworte, ohne nachzusehen.",
+            "example": "Überschrift: *Handel im Mittelalter*. Fragen: Womit wurde gehandelt? Welche Wege gab es? Wer verdiente daran?",
+            "tip": "Wenn dich das leere Blatt abschreckt, notiere zuerst nur drei Stichwörter und mache dann Sätze daraus."
+          }
+        ],
+        "glossary": [
+          {"term": "Abrufen", "meaning": "Etwas aus dem Gedächtnis holen, ohne in die Quelle zu schauen."},
+          {"term": "Illusion der Geläufigkeit", "meaning": "Etwas für gelernt halten, weil es sich leicht liest."},
+          {"term": "Testeffekt", "meaning": "Sich selbst zu prüfen, wirkt länger nach als erneutes Lesen."}
+        ],
+        "recap": [
+          "Vertraut heißt noch nicht gewusst.",
+          "Abrufen stärkt den Weg zum Wissen.",
+          "Lesen, schließen, schreiben, vergleichen."
+        ],
+        "practice": [
+          "Schließe einen Artikel, den du heute gelesen hast, und fasse ihn in fünf Sätzen zusammen.",
+          "Mache aus den drei Überschriften dieser Lektion Fragen und beantworte sie, ohne nachzusehen."
+        ]
+      },
+      "script": {
+        "scenes": [
+          {"kind": "title", "heading": "Lernen durch Abrufen", "body": "Was tun, wenn Lesen nicht reicht?", "narration": "Hallo! Hast du schon einmal eine Seite dreimal gelesen und am nächsten Tag nichts mehr gewusst? Damit bist du nicht allein. Heute sehen wir, woran das liegt und wie du es ganz einfach änderst."},
+          {"kind": "compare", "heading": "Wiedererkennen oder erinnern?", "left_title": "Wiedererkennen", "left_items": ["Text liegt vor dir", "Alles wirkt vertraut", "Schnell wieder weg"], "right_title": "Erinnern", "right_items": ["Text ist zu", "Kostet etwas Mühe", "Bleibt dir erhalten"], "narration": "Beim zweiten Lesen wirkt jeder Satz vertraut, und du glaubst, es zu können. Doch Wiedererkennen und Erinnern sind zwei verschiedene Dinge. Entscheidend ist, ob du die Antwort findest, wenn das Buch zu ist."},
+          {"kind": "definition", "heading": "Abrufen", "body": "Der Versuch, etwas im Gedächtnis zu finden, ohne in die Quelle zu schauen.", "note": "Wie ein Waldweg, den man immer wieder geht", "narration": "Diese Anstrengung nennen wir Abrufen. Stell dir einen Pfad im Wald vor. Mit jedem Mal, das du ihn gehst, wird er deutlicher. Genauso werden die Wege in deinem Gedächtnis stärker."},
+          {"kind": "chart", "heading": "Was bleibt nach einer Woche?", "labels": ["Erneut lesen", "Abrufen"], "values": [42, 56], "unit": "%", "note": "Roediger und Karpicke, 2006", "narration": "In einem Experiment von zweitausendsechs las eine Gruppe einen Text noch einmal, die andere schrieb auf, was sie noch wusste. Nach einer Woche erinnerten sich die Lesenden an zweiundvierzig Prozent, die Schreibenden an sechsundfünfzig."},
+          {"kind": "steps", "heading": "Vier einfache Schritte", "items": ["Kurzen Abschnitt lesen", "Text schließen", "Erinnertes aufschreiben", "Öffnen und vergleichen"], "narration": "Das geht ganz leicht. Lies einen kurzen Abschnitt. Schließe den Text. Schreib auf, was dir noch einfällt. Dann öffne ihn wieder und ergänze die Lücken in einer anderen Farbe."},
+          {"kind": "example", "heading": "Überschriften werden Fragen", "body": "Überschrift: Die Phasen der Fotosynthese", "items": ["Frage: Welche Phasen gibt es?", "Erst ohne Nachsehen antworten", "Dann im Text prüfen"], "narration": "Hier noch ein kleiner Trick. Mach aus den Überschriften im Buch Fragen. Steht da, die Phasen der Fotosynthese, dann frag dich, welche Phasen es gibt, und antworte, ohne nachzusehen."},
+          {"kind": "recap", "heading": "Das nimmst du mit", "items": ["Vertraut reicht nicht", "Mühe ist ein gutes Zeichen", "Lesen, schließen, schreiben, vergleichen"], "narration": "Fassen wir zusammen. Vertraut heißt noch nicht gewusst. Wenn das Erinnern Mühe macht, ist das gut. Lesen, schließen, schreiben, vergleichen. Jetzt bist du dran, weiter geht es mit den Notizen."}
+        ]
+      },
+      "questions": [
+        {"kind": "choice", "prompt": "Beim zweiten Lesen deiner Notizen wirkt alles vertraut. Was zeigt das vor allem?", "options": ["Du erkennst den Text wieder", "Du beherrschst das Thema", "Du bist bereit für die Prüfung"], "answers": ["Du erkennst den Text wieder"], "pairs": [], "explanation": "Vertrautheit heißt nicht, dass du dich ohne Hinweis erinnern kannst."},
+        {"kind": "truefalse", "prompt": "Wenn das Erinnern schwerfällt, wirkt die Methode nicht.", "options": [], "answers": ["false"], "pairs": [], "explanation": "Genau diese Mühe stärkt das Gedächtnis."},
+        {"kind": "order", "prompt": "Bringe die Schritte beim Abrufen in die richtige Reihenfolge.", "options": ["Kurzen Abschnitt lesen", "Text schließen", "Erinnertes aufschreiben", "Mit dem Text vergleichen"], "answers": [], "pairs": [], "explanation": "Verglichen wird zuletzt. Wer zuerst nachsieht, lässt das Gedächtnis nicht arbeiten."},
+        {"kind": "match", "prompt": "Ordne den Begriffen ihre Bedeutung zu.", "options": [], "answers": [], "pairs": [{"left": "Abrufen", "right": "Aus dem Gedächtnis holen"}, {"left": "Illusion der Geläufigkeit", "right": "Leicht lesbar, also scheinbar gekonnt"}, {"left": "Testeffekt", "right": "Selbstprüfung wirkt länger"}], "explanation": "Zusammen erklären sie, warum erneutes Lesen täuscht."},
+        {"kind": "blank", "prompt": "Erst den Text ___, dann Erinnertes ___.", "options": ["schließen", "aufschreiben", "unterstreichen", "vorlesen"], "answers": ["schließen", "aufschreiben"], "pairs": [], "explanation": "Wer bei geschlossenem Text schreibt, holt das Wissen aus dem Gedächtnis."},
+        {"kind": "multi", "prompt": "Was davon ist Abrufen? Mehrere Antworten können richtig sein.", "options": ["Eine Lernkarte beantworten, bevor du sie umdrehst", "Den Text unterstreichen", "Auf ein leeres Blatt eine Zusammenfassung schreiben", "Das Video noch einmal ansehen"], "answers": ["Eine Lernkarte beantworten, bevor du sie umdrehst", "Auf ein leeres Blatt eine Zusammenfassung schreiben"], "pairs": [], "explanation": "Bei beiden kommt das Wissen aus dem Gedächtnis. Unterstreichen und Ansehen verlangen das nicht."}
+      ],
+      "task": {
+        "title": "Zuklappen und schreiben",
+        "brief": "Lies ein oder zwei Seiten über etwas, das dich interessiert. Schließe dann den Text, schreibe auf, was du noch weißt, und schicke deinen Text hier ein.",
+        "steps": ["Kurzen Text auswählen und lesen", "Text schließen", "Mindestens fünf Sätze schreiben", "Nachsehen und zwei fehlende Punkte ergänzen"],
+        "deliverable": "text",
+        "criteria": ["Mindestens fünf Sätze in eigenen Worten", "Der Hauptgedanke ist erkennbar", "Mindestens zwei nachträgliche Ergänzungen sind markiert"]
+      }
+    },
+    {
+      "notes": {
+        "title": "Verteiltes Wiederholen",
+        "lead": "Wenn du dieselbe Lernzeit auf mehrere Tage verteilst, statt sie in einen Abend zu packen, bleibt viel mehr hängen. In dieser Lektion lernst du zu planen, **wann** du wiederholst.",
+        "sections": [
+          {
+            "heading": "Die Vergessenskurve",
+            "body": "1885 lernte Hermann Ebbinghaus sinnlose Silben auswendig und maß, wie viel er davon vergaß. Das Ergebnis heißt heute **Vergessenskurve**: In den ersten Stunden und Tagen geht viel verloren, danach wird der Verlust langsamer.\n\nDie gute Nachricht: Nach jeder gelungenen Wiederholung fällt die Kurve flacher ab. Du kannst die Abstände also immer größer machen.",
+            "example": "",
+            "tip": "Die genaue Form der Kurve hängt vom Thema und von der Person ab. Sinnvoller Stoff verblasst langsamer als sinnlose Silben."
+          },
+          {
+            "heading": "Verteilen statt pauken",
+            "body": "Vier Stunden Lernen in der Nacht vor der Prüfung können am nächsten Tag helfen, aber nach einem Monat ist wenig übrig. Verteilst du dieselben vier Stunden auf vier Tage, bleibt das Wissen. Das nennt man **Verteilungseffekt**.\n\nWiederholen solltest du, sobald du zu vergessen beginnst. Zu früh ist leicht, bringt aber wenig; zu spät musst du von vorn anfangen.",
+            "example": "Es ist wie beim Muskeltraining: Dreimal pro Woche dreißig Liegestütze bringen mehr als hundert an einem Tag.",
+            "tip": ""
+          },
+          {
+            "heading": "Dein eigener Plan",
+            "body": "Für den Anfang reicht ein einfaches Muster: **Tag 1, 3, 7 und 21** nach dem Lernen.\n\n- Hast du dich erinnert, geh zum nächsten Abstand.\n- War es schwer, wiederhole denselben Abstand noch einmal.\n- Hast du es vergessen, geh zurück zu Tag 1.\n\nJede Wiederholung sollte ein kurzes Abrufen sein, kein erneutes Lesen. Meist genügen zehn Minuten.",
+            "example": "Was du am Montag gelernt hast, wiederholst du am Dienstag, am Donnerstag, am nächsten Montag und am Ende der dritten Woche.",
+            "tip": "Trage die Termine sofort in deinen Kalender ein, damit du dir nicht noch etwas merken musst."
+          }
+        ],
+        "glossary": [
+          {"term": "Vergessenskurve", "meaning": "Eine Kurve, die zeigt, wie Gelerntes mit der Zeit verblasst."},
+          {"term": "Verteilungseffekt", "meaning": "Verteiltes Wiederholen hält länger als geballtes."},
+          {"term": "Pauken", "meaning": "Den ganzen Stoff in eine einzige Sitzung packen."}
+        ],
+        "recap": [
+          "Vergessen geht in den ersten Tagen schnell, dann langsamer.",
+          "Dieselbe Zeit bringt mehr, wenn sie auf Tage verteilt ist.",
+          "1, 3, 7, 21 ist ein gutes Muster für den Anfang."
+        ],
+        "practice": [
+          "Schreib vier Wiederholungstermine für etwas auf, das du heute gelernt hast.",
+          "Denk an etwas, das du letzten Monat gelernt und vergessen hast: An welchem Tag hätte eine Wiederholung geholfen?"
+        ]
+      },
+      "script": {
+        "scenes": [
+          {"kind": "title", "heading": "Verteiltes Wiederholen", "body": "Nicht mehr, sondern zur richtigen Zeit", "narration": "In der letzten Stufe hast du gesehen, wie man lernt. Jetzt geht es um das Wann. Denn dieselbe Zeit bringt viel mehr, wenn du sie auf die richtigen Tage verteilst."},
+          {"kind": "chart", "heading": "Die Vergessenskurve", "labels": ["Sofort", "Tag 1", "Tag 2", "Tag 6", "Tag 31"], "values": [100, 34, 28, 25, 21], "unit": "%", "note": "Ebbinghaus, 1885: Ersparnis beim erneuten Lernen", "narration": "Achtzehnhundertfünfundachtzig lernte Ebbinghaus sinnlose Silben auswendig und maß sein Vergessen. Nach einem Tag war nur noch etwa ein Drittel übrig. Danach verlangsamte sich der Verlust. Sinnvoller Stoff verblasst sanfter."},
+          {"kind": "definition", "heading": "Verteilungseffekt", "body": "Über die Zeit verteilte Wiederholungen halten länger als eine einzige lange Sitzung.", "note": "Wie eine Pflanze, die man regelmäßig gießt", "narration": "Das nennt man Verteilungseffekt. Denk an eine Pflanze. Das Wasser für einen ganzen Monat auf einmal hilft ihr nicht. Regelmäßig ein wenig, und sie wächst. So arbeitet auch das Gedächtnis."},
+          {"kind": "compare", "heading": "Wohin mit vier Stunden?", "left_title": "Pauken", "left_items": ["Vier Stunden in einer Nacht", "Hilft morgen", "Nach einem Monat weg"], "right_title": "Verteilen", "right_items": ["Vier Tage je eine Stunde", "Hilft morgen auch", "Hält monatelang"], "narration": "Angenommen, du hast vier Stunden. Packst du alles in eine Nacht, schaffst du den nächsten Tag, aber nach einem Monat ist das meiste weg. Verteilst du sie auf vier Tage, hält dieselbe Mühe monatelang."},
+          {"kind": "steps", "heading": "Ein Muster für den Anfang", "items": ["Tag 1: erste Wiederholung", "Tag 3: zweite Wiederholung", "Tag 7: dritte Wiederholung", "Tag 21: letzte Wiederholung"], "narration": "Für den Anfang genügt dieses Muster. Wiederhole nach dem Lernen am ersten, dritten, siebten und einundzwanzigsten Tag. Zehn Minuten reichen jedes Mal."},
+          {"kind": "diagram", "heading": "Nach jeder Wiederholung", "links": [{"from": "Wiederholung", "to": "Gewusst", "label": ""}, {"from": "Wiederholung", "to": "Vergessen", "label": ""}, {"from": "Gewusst", "to": "Abstand größer", "label": ""}, {"from": "Vergessen", "to": "Zurück zu Tag 1", "label": ""}], "narration": "Jede Wiederholung sagt dir etwas. Hast du es gewusst, vergrößere den Abstand. Hast du es vergessen, ist das nicht schlimm, geh zurück zu Tag eins. Du steuerst den Plan, nicht der Plan dich."},
+          {"kind": "recap", "heading": "Das nimmst du mit", "items": ["Erst schnell, dann langsamer", "Nicht pauken, verteilen", "1, 3, 7, 21"], "narration": "Halten wir fest. In den ersten Tagen vergisst du am schnellsten. Pauke nicht, verteile. Eins, drei, sieben, einundzwanzig. Gleich machst du deinen eigenen Plan."}
+        ]
+      },
+      "questions": [
+        {"kind": "choice", "prompt": "Wann vergisst man am schnellsten?", "options": ["In den ersten Tagen", "Nach einem Monat", "Immer gleich schnell"], "answers": ["In den ersten Tagen"], "pairs": [], "explanation": "Die Kurve fällt erst steil und dann flacher. Darum kommt die erste Wiederholung früh."},
+        {"kind": "blank", "prompt": "Das Muster für den Anfang: Tag 1, 3, ___ und ___.", "options": ["7", "21", "5", "60"], "answers": ["7", "21"], "pairs": [], "explanation": "Der Abstand wird mit jeder Wiederholung etwas größer."},
+        {"kind": "truefalse", "prompt": "Vier Stunden auf vier Tage verteilt halten länger als vier Stunden in einer Nacht.", "options": [], "answers": ["true"], "pairs": [], "explanation": "Die Gesamtzeit ist gleich, doch verteiltes Lernen bleibt länger."},
+        {"kind": "match", "prompt": "Was tust du nach der Wiederholung? Ordne zu.", "options": [], "answers": [], "pairs": [{"left": "Leicht gewusst", "right": "Abstand vergrößern"}, {"left": "War schwer", "right": "Denselben Abstand wiederholen"}, {"left": "Vergessen", "right": "Zurück zu Tag 1"}], "explanation": "Der Plan folgt dem Ergebnis. Wiederhole, sobald du zu vergessen beginnst."},
+        {"kind": "text", "prompt": "Wie nennt man es, den ganzen Stoff in eine Sitzung zu packen? (ein Wort)", "options": [], "answers": ["Pauken", "Büffeln", "Bulimielernen"], "pairs": [], "explanation": "Pauken hilft kurz, langfristig wird das meiste vergessen."},
+        {"kind": "order", "prompt": "Du hast am Dienstag etwas gelernt. Ordne die Wiederholungen.", "options": ["Mittwoch", "Freitag", "Nächster Dienstag", "Drei Wochen später"], "answers": [], "pairs": [], "explanation": "Das sind die Tage 1, 3, 7 und 21 danach."}
+      ],
+      "task": {
+        "title": "Dein Wiederholungsplan",
+        "brief": "Wähle etwas, das du gerade lernen möchtest, und mache dafür einen Plan mit vier Wiederholungen. Du kannst ihn tippen oder auf Papier zeichnen und ein Foto schicken.",
+        "steps": ["Thema und Starttag notieren", "Vier Termine festlegen", "Zu jeder Wiederholung eine Frage schreiben"],
+        "deliverable": "any",
+        "criteria": ["Es gibt vier Termine", "Die Abstände werden größer", "Zu jeder Wiederholung gibt es eine Frage"]
+      }
+    },
+    {
+      "notes": {
+        "title": "Lernen durch Erklären",
+        "lead": "Was du nicht einfach erklären kannst, hast du noch nicht ganz verstanden. In dieser Lektion lernst du, das Erklären als **Messinstrument** zu benutzen.",
+        "sections": [
+          {
+            "heading": "Die Feynman-Methode",
+            "body": "Der Physiker Richard Feynman war dafür bekannt, Schwieriges einfach zu erklären. Die nach ihm benannte Methode hat vier Schritte:\n\n- Wähle einen Begriff.\n- Schreib ihn so auf, als erklärtest du ihn jemandem, der nichts darüber weiß.\n- Finde die Stelle, an der du stockst, und geh zurück zur Quelle.\n- Erkläre es noch einmal, einfacher.\n\nDer eigentliche Gewinn liegt im dritten Schritt. Wo du stockst, siehst du genau, was du noch nicht weißt.",
+            "example": "",
+            "tip": ""
+          },
+          {
+            "heading": "Die Falle der Fachwörter",
+            "body": "Fachwörter können verdecken, dass man etwas nicht versteht. \"Inflation ist ein anhaltender Anstieg des allgemeinen Preisniveaus\" lässt sich auswendig aufsagen. Aber was macht sie mit dem Geld in deiner Tasche?\n\nFrag dich bei jedem Fachwort: *Kann ich das auch ohne dieses Wort sagen?*",
+            "example": "Inflation: Wenn der gleiche Einkauf letztes Jahr 100 und dieses Jahr 150 Euro kostet, ist dein Geld weniger wert.",
+            "tip": "Wörter wie \"halt\", \"irgendwie\" und \"sozusagen\" verdecken oft eine Lücke."
+          },
+          {
+            "heading": "Vergleich finden, Grenze nennen",
+            "body": "Ein guter Vergleich verbindet Neues mit etwas, das du schon kennst. Wer elektrischen Strom mit Wasser im Rohr vergleicht, versteht Spannung und Widerstand leichter.\n\nJeder Vergleich hinkt irgendwo. Wenn du ein Kabel durchschneidest, läuft kein Strom auf den Boden. Wer sagen kann, **wo der Vergleich endet**, hat das Thema wirklich verstanden.",
+            "example": "Das Gedächtnis ist wie ein Schrank: Was ordentlich liegt, findest du leicht. Aber anders als im Schrank liegt etwas umso fester, je öfter du es herausholst.",
+            "tip": ""
+          }
+        ],
+        "glossary": [
+          {"term": "Feynman-Methode", "meaning": "Durch einfaches Erklären herausfinden, was man nicht versteht."},
+          {"term": "Vergleich", "meaning": "Etwas Neues mit etwas Bekanntem erklären."},
+          {"term": "Lücke", "meaning": "Die Stelle, an der du stockst, also was du noch nicht weißt."}
+        ],
+        "recap": [
+          "Was du nicht einfach sagen kannst, hat eine Lücke.",
+          "Die Lücke zu finden ist kein Fehler, sondern das Ziel.",
+          "Finde einen Vergleich und sag, wo er hinkt."
+        ],
+        "practice": [
+          "Erkläre deinen Beruf oder deine Schule einem zehnjährigen Kind in drei Sätzen.",
+          "Erkläre ein Fachwort, das du oft benutzt, ohne es zu verwenden."
+        ]
+      },
+      "script": {
+        "scenes": [
+          {"kind": "title", "heading": "Lernen durch Erklären", "body": "Was du einfach sagen kannst, weißt du", "narration": "Willkommen zur letzten Stufe. Heute gibt es eine ungewöhnliche Prüfung. Ob du etwas wirklich weißt, finden wir heraus, indem du es einem zehnjährigen Kind erklärst."},
+          {"kind": "steps", "heading": "Die Feynman-Methode", "items": ["Begriff wählen", "Für ein Kind aufschreiben", "Finden, wo du stockst", "Einfacher erklären"], "narration": "Der Physiker Richard Feynman war berühmt dafür, Schwieriges einfach zu erklären. Die nach ihm benannte Methode hat vier Schritte. Wählen, erklären, die Lücke finden, und dann noch einfacher erklären."},
+          {"kind": "definition", "heading": "Lücke", "body": "Die Stelle, an der du beim Erklären stockst, also was du noch nicht ganz weißt.", "note": "Wie das fehlende Teil in einem Puzzle", "narration": "Das Herzstück ist der dritte Schritt. Wo du beim Erklären stockst, ist eine Lücke. Das ist keine schlechte Nachricht. Du weißt jetzt, welches Teil im Puzzle fehlt."},
+          {"kind": "compare", "heading": "Eine Sache, zwei Erklärungen", "left_title": "Auswendig", "left_items": ["Allgemeines Preisniveau", "Anhaltender Anstieg"], "right_title": "Verstanden", "right_items": ["Gleicher Einkauf, teurer", "Geld ist weniger wert"], "narration": "Nimm die Inflation. Ein anhaltender Anstieg des Preisniveaus, das ist schnell gesagt. Wer es verstanden hat, sagt: Derselbe Einkauf kostet dieses Jahr mehr, mein Geld ist also weniger wert."},
+          {"kind": "example", "heading": "Wo der Vergleich endet", "body": "Strom ist wie Wasser in einem Rohr.", "items": ["Druck entspricht der Spannung", "Enges Rohr entspricht dem Widerstand", "Aber ein Kabel läuft nicht aus"], "narration": "Vergleiche helfen sehr. Strom kannst du mit Wasser im Rohr vergleichen. Aber jeder Vergleich hinkt irgendwo. Aus einem kaputten Rohr läuft Wasser, aus einem durchtrennten Kabel kein Strom. Sag das dazu."},
+          {"kind": "diagram", "heading": "Alle drei Stufen zusammen", "links": [{"from": "Abrufen", "to": "Wiederholen", "label": "verteilen"}, {"from": "Wiederholen", "to": "Erklären", "label": "vereinfachen"}, {"from": "Erklären", "to": "Abrufen", "label": "Lücke finden"}], "narration": "Bringen wir alles zusammen. Lerne durch Abrufen, verteile die Wiederholungen, dann erkläre das Thema. Die Lücke, die du dabei findest, führt dich zurück zum Abrufen. Es ist ein Kreislauf."},
+          {"kind": "recap", "heading": "Das nimmst du mit", "items": ["Einfach erklären", "Die Lücke finden", "Grenze des Vergleichs nennen"], "narration": "Kurz gesagt: Erkläre einfach, finde die Lücke und nenne die Grenze des Vergleichs. Jetzt hast du eine Methode für jedes Thema. Zeig sie in der letzten Aufgabe."}
+        ]
+      },
+      "questions": [
+        {"kind": "order", "prompt": "Bringe die Schritte der Feynman-Methode in die richtige Reihenfolge.", "options": ["Begriff wählen", "In einfachen Worten erklären", "Finden, wo du stockst", "Noch einmal einfacher erklären"], "answers": [], "pairs": [], "explanation": "Die Lücke siehst du erst, wenn du das Erklären versucht hast."},
+        {"kind": "choice", "prompt": "Du stockst beim Erklären. Was ist der beste nächste Schritt?", "options": ["Für diesen Punkt zurück zur Quelle", "Überspringen und weitermachen", "Mehr Fachwörter benutzen"], "answers": ["Für diesen Punkt zurück zur Quelle"], "pairs": [], "explanation": "Wo du stockst, zeigt sich genau, was du noch lernen musst."},
+        {"kind": "truefalse", "prompt": "Ein guter Vergleich hat keine Grenzen und passt immer.", "options": [], "answers": ["false"], "pairs": [], "explanation": "Jeder Vergleich hinkt irgendwo. Wer das benennen kann, hat verstanden."},
+        {"kind": "multi", "prompt": "Was verrät reines Auswendiglernen? Mehrere Antworten können richtig sein.", "options": ["Den Begriff nicht anders sagen können", "Kein Beispiel nennen können", "Einen Vergleich aus dem Alltag finden", "In eigenen Worten antworten"], "answers": ["Den Begriff nicht anders sagen können", "Kein Beispiel nennen können"], "pairs": [], "explanation": "Wer verstanden hat, findet andere Worte und neue Beispiele."},
+        {"kind": "blank", "prompt": "Nimm einfache ___ statt Fachsprache und nenne die ___ deines Vergleichs.", "options": ["Worte", "Grenze", "Zahlen", "Farbe"], "answers": ["Worte", "Grenze"], "pairs": [], "explanation": "Einfache Worte zeigen Verständnis, die Grenze zeigt Tiefe."},
+        {"kind": "match", "prompt": "Ordne den drei Stufen ihre Fragen zu.", "options": [], "answers": [], "pairs": [{"left": "Abrufen", "right": "Wie soll ich lernen?"}, {"left": "Verteiltes Wiederholen", "right": "Wann soll ich lernen?"}, {"left": "Erklären", "right": "Habe ich es verstanden?"}], "explanation": "Zusammen ergeben sie einen vollständigen Lernkreislauf."}
+      ],
+      "task": {
+        "title": "Dein zehnjähriges Gegenüber",
+        "brief": "Wähle einen Begriff, den du gut zu kennen glaubst, und schreib ihn so auf, als erklärtest du ihn einem zehnjährigen Kind. Benutze einen Vergleich und sag, wo er hinkt.",
+        "steps": ["Begriff wählen", "6 bis 8 Sätze ohne Fachwörter schreiben", "Einen Vergleich einbauen", "In einem Satz sagen, wo er hinkt"],
+        "deliverable": "text",
+        "criteria": ["Keine Fachwörter, oder sie sind erklärt", "Es gibt mindestens einen Vergleich", "Die Grenze des Vergleichs ist genannt"]
+      }
+    }
+  ],
+  "review": {
+    "approved": {
+      "headline": "Demo-Freigabe erteilt",
+      "feedback": "Du bist im Demomodus, deshalb hat keine echte KI deine Arbeit gelesen; es wurde nur geprüft, ob du etwas abgeschickt hast. Sobald du ein Modell wählst und deinen Schlüssel einträgst, wird jede Aufgabe nach ihren Kriterien bewertet und du bekommst eine persönliche Rückmeldung.",
+      "comment": "Im Demomodus nicht geprüft",
+      "next_steps": ["In den Einstellungen ein KI-Modell wählen", "Eine neue Reise mit deinem Thema starten"]
+    },
+    "rejected": {
+      "headline": "Schreib noch etwas mehr",
+      "feedback": "Im Demomodus wird nur die Länge deines Textes geprüft, und dieser ist sehr kurz. Schreib mindestens ein paar Sätze oder füge eine Datei hinzu und schicke es noch einmal ab.",
+      "comment": "Im Demomodus nicht geprüft",
+      "next_steps": ["Sieh dir die Schritte der Aufgabe an und ergänze ein paar Sätze"]
+    }
+  }
+}
