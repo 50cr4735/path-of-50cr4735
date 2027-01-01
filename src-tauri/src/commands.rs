@@ -20,8 +20,8 @@ use crate::ai::{self, ModelInfo, prompts};
 use crate::attach::{self, FileCheck};
 use crate::error::{AppError, Code, Result};
 use crate::model::{
-    Game, Journey, JourneyRequest, Lang, Notes, Profile, ProviderId, Script, Settings, SourceMode,
-    StageProgress, Task, TaskAttempt, Unit, Verdict, Voice,
+    Audience, CriterionResult, Game, Journey, JourneyRequest, Lang, Notes, Profile, ProviderId,
+    Role, Script, Settings, SourceMode, StageProgress, Task, TaskAttempt, Unit, Verdict, Voice,
 };
 use crate::quiz::{AnswerResult, Question, QuizSession, QuizState};
 use crate::rehearsal::Trial;
@@ -29,7 +29,7 @@ use crate::state::{self, Piece, State, Status, lock};
 use crate::store::read_json;
 use crate::tts::{self, SystemVoice};
 use crate::video::{self, Chapter, Format, Upload};
-use crate::{jobs, plan, secrets, updater};
+use crate::{jobs, plan, secrets, share, updater};
 
 type Shared<'a> = tauri::State<'a, State>;
 
@@ -62,6 +62,10 @@ pub struct JourneyCard {
     xp: u32,
     stages: usize,
     done: usize,
+    /// Dersi hazır olan basamaklar.
+    ready: usize,
+    open: bool,
+    imported: bool,
     next: String,
 }
 
@@ -98,6 +102,9 @@ fn cards(state: &State) -> Vec<JourneyCard> {
         JourneyCard {
             next: next.map(|stage| stage.title.clone()).unwrap_or_default(),
             done: journey.done(),
+            ready: ready(state, &journey).into_iter().filter(|&ready| ready).count(),
+            open: journey.open,
+            imported: journey.origin.is_some(),
             stages: journey.stages.len(),
             id: journey.id,
             title: journey.title,
@@ -107,6 +114,17 @@ fn cards(state: &State) -> Vec<JourneyCard> {
         }
     };
     state.store.journeys().into_iter().map(card).collect()
+}
+
+/// Basamakların hangilerinin dersi hazır?
+fn ready(state: &State, journey: &Journey) -> Vec<bool> {
+    // Öğretmenin kendi yolunda "hazır", paylaşılabilir demektir; alınan dosyada film sonradan çizilir.
+    let ready = if journey.open && journey.origin.is_none() {
+        share::is_shareable
+    } else {
+        share::is_ready
+    };
+    (0..journey.stages.len()).map(|i| ready(&state.store, &journey.id, i)).collect()
 }
 
 fn today() -> chrono::NaiveDate {
@@ -143,10 +161,24 @@ pub async fn journeys(state: Shared<'_>) -> Result<Vec<JourneyCard>> {
 #[tauri::command]
 pub async fn save_profile(state: Shared<'_>, profile: Profile) -> Result<Profile> {
     let clean = |text: &str| text.trim().chars().take(300).collect::<String>();
+    let age = |age: Option<u8>| age.filter(|age| (3..=120).contains(age));
+    let class = profile.audience;
+    let (from, to) = (age(class.age_from), age(class.age_to));
+    let audience = Audience {
+        level: clean(&class.level),
+        // Ters yazılan yaş aralığı düzeltilir.
+        age_from: from.min(to).or(from).or(to),
+        age_to: from.max(to),
+        group: clean(&class.group),
+        interests: clean(&class.interests),
+        needs: clean(&class.needs),
+    };
     let profile = Profile {
+        role: profile.role,
+        audience,
         first_name: clean(&profile.first_name),
         last_name: clean(&profile.last_name),
-        age: profile.age.filter(|age| (3..=120).contains(age)),
+        age: age(profile.age),
         education: clean(&profile.education),
         occupation: clean(&profile.occupation),
         interests: clean(&profile.interests),
@@ -235,6 +267,7 @@ pub struct StageCard {
     day_start: u32,
     day_end: u32,
     unlocked: bool,
+    ready: bool,
     video_done: bool,
     notes_done: bool,
     game_done: bool,
@@ -266,16 +299,19 @@ pub struct JourneyView {
     stages: Vec<StageCard>,
     xp: u32,
     completed: bool,
+    open: bool,
+    imported: bool,
 }
 
-impl From<Journey> for JourneyView {
-    fn from(journey: Journey) -> Self {
+impl JourneyView {
+    fn new(state: &State, journey: Journey) -> Self {
+        let ready = ready(state, &journey);
         let started = chrono::DateTime::parse_from_rfc3339(&journey.created_at)
             .map(|at| at.with_timezone(&chrono::Local).date_naive())
             .unwrap_or_else(|_| today());
         let unlocked: Vec<bool> =
             (0..journey.stages.len()).map(|index| journey.unlocked(index)).collect();
-        let card = |(stage, unlocked): (crate::model::Stage, bool)| {
+        let card = |((stage, unlocked), ready): ((crate::model::Stage, bool), bool)| {
             let StageProgress {
                 video_done,
                 notes_done,
@@ -294,6 +330,7 @@ impl From<Journey> for JourneyView {
                 day_start: stage.day_start,
                 day_end: stage.day_end,
                 unlocked,
+                ready,
                 video_done,
                 notes_done,
                 game_done,
@@ -308,7 +345,7 @@ impl From<Journey> for JourneyView {
         JourneyView {
             today: (today() - started).num_days().max(0) + 1,
             files: journey.attachments.into_iter().map(|a| a.name).collect(),
-            stages: journey.stages.into_iter().zip(unlocked).map(card).collect(),
+            stages: journey.stages.into_iter().zip(unlocked).zip(ready).map(card).collect(),
             id: journey.id,
             title: journey.title,
             tagline: journey.tagline,
@@ -323,6 +360,8 @@ impl From<Journey> for JourneyView {
             units: journey.units,
             xp: journey.xp,
             completed: journey.completed_at.is_some(),
+            open: journey.open,
+            imported: journey.origin.is_some(),
         }
     }
 }
@@ -379,7 +418,7 @@ pub async fn create_journey(app: AppHandle, request: JourneyRequest) -> Result<J
     let journey = jobs::create_journey(&app, request).await?;
     // Kullanıcı yola bakarken ilk ders hazırlanmaya başlar.
     jobs::prepare(&app, &journey.id, 0);
-    Ok(journey.into())
+    Ok(JourneyView::new(&app.state::<State>(), journey))
 }
 
 #[tauri::command]
@@ -390,7 +429,7 @@ pub async fn cancel_creating(state: Shared<'_>) -> Result<()> {
 
 #[tauri::command]
 pub async fn get_journey(state: Shared<'_>, id: String) -> Result<JourneyView> {
-    Ok(state.store.journey(&id)?.into())
+    Ok(JourneyView::new(&state, state.store.journey(&id)?))
 }
 
 #[tauri::command]
@@ -460,6 +499,30 @@ pub async fn open_stage(
     if prepare {
         jobs::prepare(&app, &id, stage);
     }
+    stage_view(&state, journey, stage)
+}
+
+/// Sırası gelmemiş basamağın dersi: paylaşmadan önce hazırlamak ve filmini çizmek için.
+#[tauri::command]
+pub async fn workshop(
+    app: AppHandle,
+    state: Shared<'_>,
+    id: String,
+    stage: usize,
+    prepare: bool,
+) -> Result<StageView> {
+    let journey = state.store.journey(&id)?;
+    if stage >= journey.stages.len() {
+        return Err(AppError::invalid("basamak yok"));
+    }
+    if prepare {
+        jobs::prepare(&app, &id, stage);
+    }
+    stage_view(&state, journey, stage)
+}
+
+fn stage_view(state: &State, journey: Journey, stage: usize) -> Result<StageView> {
+    let id = journey.id;
     let folder = state.store.stage_dir(&id, stage)?;
     let mut pages: Vec<PathBuf> = std::fs::read_dir(folder.join("pages"))
         .map(|entries| entries.flatten().map(|entry| entry.path()).collect())
@@ -497,7 +560,7 @@ pub struct Reward {
 
 fn reward(state: &State, journey: Journey, gained: u32) -> Result<Reward> {
     let streak = state.store.touch_activity(today())?.streak_on(today());
-    Ok(Reward { journey: journey.into(), gained, streak })
+    Ok(Reward { journey: JourneyView::new(state, journey), gained, streak })
 }
 
 #[tauri::command]
@@ -510,8 +573,9 @@ pub async fn complete_part(
     open_place(&state, &id, stage)?;
     let folder = state.store.stage_dir(&id, stage)?;
     let (journey, gained) = state.store.update_journey(&id, |journey| {
+        let open = journey.open;
         let progress = &mut journey.stages[stage].progress;
-        if part == "game" && !(progress.video_done && progress.notes_done) {
+        if part == "game" && !open && !(progress.video_done && progress.notes_done) {
             return Err(AppError::new(Code::Locked, "once video ve notlar"));
         }
         let (done, xp, made) = match part.as_str() {
@@ -533,7 +597,7 @@ pub async fn complete_part(
 pub async fn quiz_start(state: Shared<'_>, id: String, stage: usize) -> Result<QuizState> {
     let journey = open_place(&state, &id, stage)?;
     let progress = &journey.stages[stage].progress;
-    if !(progress.video_done && progress.notes_done && progress.game_done) {
+    if !journey.open && !(progress.video_done && progress.notes_done && progress.game_done) {
         return Err(AppError::new(Code::Locked, "once video, notlar ve oyun"));
     }
     let path = state.store.stage_dir(&id, stage)?.join(Piece::Quiz.file());
@@ -603,7 +667,7 @@ pub async fn submit_task(
 ) -> Result<TaskReply> {
     let journey = open_place(&state, &id, stage)?;
     let progress = &journey.stages[stage].progress;
-    if !progress.quiz_done {
+    if !journey.open && !progress.quiz_done {
         return Err(AppError::new(Code::Locked, "once quiz"));
     }
     let folder = state.store.stage_dir(&id, stage)?;
@@ -618,31 +682,143 @@ pub async fn submit_task(
     let request = prompts::review(&profile, &journey, stage, &task, attempt, parts);
     let verdict: Verdict = client.generate(request, prompts::check_review).await?;
 
-    let now = chrono::Utc::now().to_rfc3339();
-    let (journey, gained) = state.store.update_journey(&id, |journey| {
-        let last = stage + 1 == journey.stages.len();
-        let progress = &mut journey.stages[stage].progress;
-        progress.task_attempts.push(TaskAttempt {
-            at: now.clone(),
-            text,
-            files: names,
-            verdict: verdict.clone(),
-        });
-        if !verdict.approved || progress.task_done {
-            return Ok(0);
-        }
-        progress.task_done = true;
-        progress.completed_at = Some(now.clone());
-        if last {
-            journey.completed_at = Some(now);
-        }
-        journey.xp += TASK_XP;
-        Ok(TASK_XP)
-    })?;
+    let (journey, gained) = judged(&state, &id, stage, text, names, verdict.clone())?;
     if gained > 0 && stage + 1 < journey.stages.len() {
         jobs::prepare(&app, &id, stage + 1);
     }
     Ok(TaskReply { verdict, reward: reward(&state, journey, gained)? })
+}
+
+/// Verilen kararı kaydeder; ilk onayda basamağı tamamlar.
+fn judged(
+    state: &State,
+    id: &str,
+    stage: usize,
+    text: String,
+    files: Vec<String>,
+    verdict: Verdict,
+) -> Result<(Journey, u32)> {
+    let now = chrono::Utc::now().to_rfc3339();
+    state.store.update_journey(id, |journey| {
+        let progress = &mut journey.stages[stage].progress;
+        let gained = if verdict.approved && !progress.task_done { TASK_XP } else { 0 };
+        progress.task_attempts.push(TaskAttempt { at: now.clone(), text, files, verdict });
+        if gained > 0 {
+            progress.task_done = true;
+            progress.completed_at = Some(now.clone());
+            journey.xp += gained;
+            if journey.done() == journey.stages.len() {
+                journey.completed_at = Some(now);
+            }
+        }
+        Ok(gained)
+    })
+}
+
+/// Öğrenci modunda yapay zeka yoktur: öğrenci işini ölçütlere göre kendisi denetler.
+#[tauri::command]
+pub async fn finish_task(
+    state: Shared<'_>,
+    id: String,
+    stage: usize,
+    text: String,
+) -> Result<Reward> {
+    let journey = open_place(&state, &id, stage)?;
+    if state.role() != Role::Student {
+        return Err(AppError::invalid("gorevi model degerlendirir"));
+    }
+    if !journey.stages[stage].progress.quiz_done {
+        return Err(AppError::new(Code::Locked, "once quiz"));
+    }
+    let task: Task = read_json(&state.store.stage_dir(&id, stage)?.join("task.json"))?;
+    let met = |criterion| CriterionResult { criterion, met: true, comment: String::new() };
+    let verdict = Verdict {
+        approved: true,
+        criteria: task.criteria.into_iter().map(met).collect(),
+        ..Default::default()
+    };
+    let text = text.chars().take(60_000).collect();
+    let (journey, gained) = judged(&state, &id, stage, text, Vec::new(), verdict)?;
+    reward(&state, journey, gained)
+}
+
+// ---- Ders dosyası ----------------------------------------------------------------------
+
+#[tauri::command]
+pub async fn share_overview(app: AppHandle, id: String) -> Result<share::Overview> {
+    spawn_blocking(move || {
+        let store = &app.state::<State>().store;
+        share::overview(store, &id, &store.profile().unwrap_or_default().first_name)
+    })
+    .await?
+}
+
+/// Hazır dersleri kullanıcının seçtiği dosyaya yazar; vazgeçtiyse `false`.
+#[tauri::command]
+pub async fn export_course(app: AppHandle, id: String, light: bool) -> Result<bool> {
+    spawn_blocking(move || {
+        let state = app.state::<State>();
+        let name = file_name(&state.store.journey(&id)?.title);
+        let chosen = file_dialog(&app)
+            .and_then(|dialog| {
+                dialog
+                    .set_file_name(format!("{name}.{}", share::EXTENSION))
+                    .add_filter("Path of 50cr4735", &[share::EXTENSION])
+                    .blocking_save_file()
+            })
+            .and_then(|file| file.into_path().ok());
+        let Some(target) = chosen else { return Ok(false) };
+        remember_folder(&app, &target);
+        share::export(&state.store, &id, &target, light)?;
+        *lock(&state.exported) = Some(target);
+        Ok(true)
+    })
+    .await?
+}
+
+/// Son dışa aktarılan dosyayı klasöründe gösterir.
+#[tauri::command]
+pub async fn reveal_export(app: AppHandle, state: Shared<'_>) -> Result<()> {
+    let path = lock(&state.exported).clone().filter(|path| path.is_file());
+    show(&app, &path.ok_or_else(|| AppError::new(Code::NotFound, "ders dosyasi"))?, true)
+}
+
+/// Ders dosyasını alır. `path` yoksa dosya penceresi açılır; vazgeçildiyse `None`.
+#[tauri::command]
+pub async fn import_course(
+    app: AppHandle,
+    path: Option<PathBuf>,
+) -> Result<Option<share::Imported>> {
+    spawn_blocking(move || {
+        let state = app.state::<State>();
+        let chosen = path.or_else(|| {
+            let dialog = file_dialog(&app)?;
+            let file = dialog
+                .add_filter("Path of 50cr4735", &[share::EXTENSION])
+                .blocking_pick_file()?
+                .into_path()
+                .ok()?;
+            remember_folder(&app, &file);
+            Some(file)
+        });
+        let Some(path) = chosen else { return Ok(None) };
+        // Eski kopyanın çizilmekte olan filmi ve sohbetten beklenen cevabı bırakılır.
+        let release = |id: &str| {
+            let mut upload = lock(&state.upload);
+            if upload.as_ref().is_some_and(|upload| upload.journey == id) {
+                *upload = None;
+            }
+            state.desk.close(Some(id));
+        };
+        share::import(&state.store, &path, state.role() == Role::Teacher, release).map(Some)
+    })
+    .await?
+}
+
+/// Çift tıklanarak açılan ders dosyası; bir kez verilir.
+#[tauri::command]
+pub async fn opened_course(state: Shared<'_>) -> Result<Option<PathBuf>> {
+    Ok(lock(&state.opened).take())
 }
 
 // ---- Video ---------------------------------------------------------------------------

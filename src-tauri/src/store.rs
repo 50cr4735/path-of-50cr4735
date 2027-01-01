@@ -17,7 +17,7 @@ use serde::Serialize;
 use serde::de::DeserializeOwned;
 
 use crate::error::{AppError, Code, Result};
-use crate::model::{Activity, Journey, LOOK, Profile, Settings};
+use crate::model::{Activity, Journey, LOOK, Profile, Settings, Voice};
 use crate::state::Piece;
 
 pub struct Store {
@@ -125,7 +125,12 @@ impl Store {
             for index in 0..journey.stages.len() {
                 let Ok(dir) = self.stage_dir(&journey.id, index) else { continue };
                 let has = |piece: Piece| dir.join(piece.file()).is_file();
-                if has(Piece::Script) && has(Piece::Voice) {
+                // Dosyadan gelen dersin sesi yalnızca filmin içinde olabilir.
+                let heard = read_json::<Voice>(&dir.join(Piece::Voice.file())).is_ok_and(|voice| {
+                    let there = |file: &str| !file.is_empty() && dir.join(file).is_file();
+                    voice.engine == "off" || voice.clips.iter().all(|clip| there(&clip.file))
+                });
+                if has(Piece::Script) && heard {
                     let _ = fs::remove_file(dir.join(crate::video::FILE));
                 }
                 if has(Piece::Notes) {
@@ -223,6 +228,9 @@ mod tests {
             xp: 0,
             completed_at: None,
             look: LOOK,
+            audience: None,
+            open: false,
+            origin: None,
         }
     }
 

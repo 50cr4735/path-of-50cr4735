@@ -11,6 +11,7 @@ import { Companion } from '../companion.js';
 import { PARTS } from '../parts.js';
 import { factory } from '../video/factory.js';
 import { installVoice, speaks } from '../settings.js';
+import { isStudent } from '../roles.js';
 import { remake, rewritable, rewrite } from '../remake.js';
 import { asking, openChat } from '../chat.js';
 import { dayRange } from './path.js';
@@ -67,9 +68,11 @@ export async function stage({ id, stage: index, gained = 0 }) {
       if (missing?.state === 'working' || missing?.state === 'failed') return { state: missing.state, text: missing.state === 'failed' ? t('terminal.failed') : doing('game'), error: missing.error };
       return { state: 'done', text: t(renewing ? 'terminal.remaking' : 'terminal.done') };
     }
-    if (part === 'game' && !(info.video_done && info.notes_done)) return { state: 'locked', text: t('terminal.after.both') };
-    if (part === 'quiz' && !info.game_done) return { state: 'locked', text: t('terminal.after.game') };
-    if (part === 'task' && !info.quiz_done) return { state: 'locked', text: t('terminal.after.quiz') };
+    // Öğretmen derslerine istediği sırayla göz atar.
+    const closed = !journey.open;
+    if (closed && part === 'game' && !(info.video_done && info.notes_done)) return { state: 'locked', text: t('terminal.after.both') };
+    if (closed && part === 'quiz' && !info.game_done) return { state: 'locked', text: t('terminal.after.game') };
+    if (closed && part === 'task' && !info.quiz_done) return { state: 'locked', text: t('terminal.after.quiz') };
     if (made) return { state: 'ready', text: renewing ? t('terminal.remaking') : t(part === 'video' ? 'terminal.watch' : 'terminal.go.game') };
     const broken = PIECES[part].map((piece) => view.pieces[piece]).find((piece) => piece.state === 'failed');
     if (broken) return { state: 'failed', text: t('terminal.failed'), error: broken.error };
@@ -121,7 +124,7 @@ export async function stage({ id, stage: index, gained = 0 }) {
   }
 
   // Ders seslendirilemediyse nedeni ve çözümü üst çubuktaki düğmededir.
-  const silent = view.voice?.engine === 'off' && app.settings.voice_engine !== 'off';
+  const silent = !isStudent() && view.voice?.engine === 'off' && app.settings.voice_engine !== 'off';
   const revoice = () => remake(id, index, 'voice');
   const mute = silent && button(t('stage.silent'), {
     icon: 'sound', kind: 'ghost',

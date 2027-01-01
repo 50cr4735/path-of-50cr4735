@@ -3,10 +3,11 @@ import { explain, t } from './i18n.js';
 import { app, go } from './app.js';
 import { confirm, report, toast } from './ui.js';
 import { call, on } from './api.js';
+import { isStudent } from './roles.js';
 import { factory } from './video/factory.js';
 
-/** Deneme modunun dersleri hazırdır, yeniden yapılınca değişmez. */
-export const rewritable = () => app.settings.provider !== 'demo';
+/** Deneme modunun dersleri hazırdır, yeniden yapılınca değişmez; öğrenci modunda yapay zeka yoktur. */
+export const rewritable = () => app.settings.provider !== 'demo' && !isStudent();
 
 /** `piece`: script (sesiyle birlikte), voice, game */
 export async function remake(id, stage, piece) {

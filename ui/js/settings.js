@@ -1,12 +1,13 @@
 // Sağdan açılan ayarlar: dil, model, seslendirme, ses düzeyleri, veri.
-import { h } from './dom.js';
+import { h, icon } from './dom.js';
 import { t, language } from './i18n.js';
-import { app, saveSettings } from './app.js';
+import { app, go, saveSettings } from './app.js';
 import { button, busy, choices, dialog, field, report, select, toast } from './ui.js';
 import { call } from './api.js';
 import { setVolumes, sfx } from './audio.js';
 import { languagePicker, sourceBar } from './screens/gate.js';
 import { modelPicker } from './picker.js';
+import { ROLE_ICONS, isStudent } from './roles.js';
 
 const GEMINI_VOICES = ['Charon', 'Kore', 'Puck', 'Aoede', 'Fenrir', 'Leda', 'Orus', 'Zephyr'];
 export const speaks = (voice, lang) => voice.lang.toLowerCase().startsWith(lang);
@@ -87,7 +88,8 @@ export async function openSettings() {
   const before = language();
   const section = (title, ...content) => h('section', null, h('h3', null, title), content);
   await dialog((close) => {
-    const picker = modelPicker(), lessons = lessonsSection();
+    const student = isStudent(), { role = 'normal' } = app.profile ?? {};
+    const picker = !student && modelPicker(), lessons = !student && lessonsSection();
     const keep = button(t('settings.model.save'), {
       onclick: () => busy(keep, async () => {
         try { if (await picker.save()) { toast(t('settings.saved'), 'good'); lessons.show(); } } catch (error) { report(error); }
@@ -105,9 +107,11 @@ export async function openSettings() {
       h('div', { class: 'row' }, h('h2', { class: 'grow' }, t('settings.title')), button('', { kind: 'ghost', icon: 'close', title: t('common.close'), onclick: () => close() })),
       h('div', { class: 'settings-body' },
         section(t('common.language'), languages),
-        section(t('gate.model'), picker.node, h('div', { class: 'row end' }, keep)),
-        section(t('settings.lessons'), lessons),
-        section(t('settings.voice'), voiceSection()),
+        section(t('mode.label'), h('div', { class: 'role-line' }, icon(ROLE_ICONS[role], 22), h('b', { class: 'grow' }, t(`mode.${role}`)),
+          button(t('mode.change'), { kind: 'ghost', onclick: () => { close(); go('mode'); } }))),
+        !student && section(t('gate.model'), picker.node, h('div', { class: 'row end' }, keep)),
+        !student && section(t('settings.lessons'), lessons),
+        !student && section(t('settings.voice'), voiceSection()),
         section(t('settings.sound'), h('div', { class: 'grid two' }, volume(t('settings.sfx'), 'sfx_volume'), volume(t('settings.music'), 'music_volume'))),
         section(t('settings.motion'), h('label', { class: 'switch' }, motion, t('settings.motion.less'))),
         section(t('settings.data'), h('p', { class: 'small muted selectable' }, app.data_dir),

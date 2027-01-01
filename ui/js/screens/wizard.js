@@ -1,6 +1,7 @@
 // Yeni yolculuk: konu → belgeler → düzey → süre → özet. Soruları 50cr4735 sorar.
 import { h, s, icon, clamp } from '../dom.js';
-import { t, explain, fileSize } from '../i18n.js';
+import { t as _t, explain, fileSize, has } from '../i18n.js';
+import { isTeacher } from '../roles.js';
 import { app, calm, go } from '../app.js';
 import { button, busy, choices, field, report, toast, trouble } from '../ui.js';
 import { call, on, onDrop } from '../api.js';
@@ -9,6 +10,9 @@ import { burst } from '../fx.js';
 import { Companion } from '../companion.js';
 import { meter } from '../meter.js';
 import { modelName } from '../picker.js';
+
+/** Öğretmene kendisi değil, öğrencileri sorulur. */
+const t = (key, values) => (isTeacher() && has(`class.${key}`) ? _t(`class.${key}`, values) : _t(key, values));
 
 const DAYS = [3, 7, 14, 30, 90, 180, 365];
 const MINUTES = [15, 30, 45, 60, 90, 120];
@@ -209,9 +213,11 @@ export function wizard({ draft, step = 0 } = {}) {
       h('dt', null, label), h('dd', { class: 'selectable' }, value),
       button(t('common.change'), { kind: 'ghost', onclick: () => show(target) }),
     ];
-    const demo = app.settings.provider === 'demo';
+    const demo = app.settings.provider === 'demo', group = app.profile?.audience;
+    const who = isTeacher() && [t(`class.level.${group.level}`), group.group, group.age_from && `${group.age_from}–${group.age_to ?? group.age_from}`].filter(Boolean).join(' · ');
     return [
       h('dl', { class: 'summary' },
+        who && [h('dt', null, t('gate.class')), h('dd', { class: 'selectable' }, who), button(t('common.change'), { kind: 'ghost', onclick: () => go('gate', { edit: true }) })],
         line(t('wizard.topic'), [request.topic, request.goal && h('small', null, request.goal)], 0),
         line(t('wizard.files'), request.files.length ? [request.files.map((f) => f.name).join(', '), h('small', null, t(`source.${request.source_mode}`))] : t('wizard.files.none'), 1),
         line(t('wizard.level'), `${t(`level.${request.from_level}`)} → ${t(`level.${request.to_level}`)}`, 2),

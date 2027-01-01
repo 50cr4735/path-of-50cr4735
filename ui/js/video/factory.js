@@ -34,7 +34,7 @@ class Factory extends EventTarget {
   async ensure(journey, stage, view) {
     const key = keyOf(journey, stage);
     if (this.jobs.has(key)) return;
-    const found = view ?? await call('open_stage', { id: journey, stage, prepare: false });
+    const found = view ?? await call('workshop', { id: journey, stage, prepare: false });
     // Senaryo ya da ses yeniden yapılıyorsa eldekiler eskiyecek: çizim yenilerini bekler.
     if ((found.video && !found.stale) || ['script', 'voice'].some((piece) => found.pieces[piece].state !== 'ready') || this.jobs.has(key)) return;
     this.jobs.set(key, { journey, stage, progress: 0, preview: null, error: null });
@@ -99,7 +99,7 @@ class Factory extends EventTarget {
   async render(key, job) {
     const { journey, stage } = job;
     const [view, info] = await Promise.all([
-      call('open_stage', { id: journey, stage, prepare: false }), call('get_journey', { id: journey }),
+      call('workshop', { id: journey, stage, prepare: false }), call('get_journey', { id: journey }),
     ]);
     const clips = await Promise.all(view.voice.clips.map(async (clip) => {
       if (!clip.file) return null;

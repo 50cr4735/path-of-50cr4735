@@ -100,3 +100,7 @@
 .parts .on { color: var(--ok); }
 .parts .on .icon { border-color: currentcolor; }
 .parts .on + .on::before { background: var(--ok); }
+/* Öğretmenin yolculuğunda bütün basamaklar açıktır; yalnızca sıradaki titreşir. */
+.step.open.quiet .platform { filter: none; }
+.step.open.quiet .halo { animation: none; stroke: none; }
+.step.open.quiet .top { fill: #0f8f9c; stroke: #58dfe8; }

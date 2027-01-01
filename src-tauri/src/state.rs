@@ -8,8 +8,8 @@ use serde::{Deserialize, Serialize};
 
 use crate::ai::Client;
 use crate::ai::chat::Desk;
-use crate::error::{AppError, Result};
-use crate::model::{ProviderId, Settings};
+use crate::error::{AppError, Code, Result};
+use crate::model::{ProviderId, Role, Settings};
 use crate::quiz::QuizSession;
 use crate::rehearsal::Trials;
 use crate::secrets;
@@ -83,6 +83,10 @@ pub struct State {
     pub desk: Arc<Desk>,
     /// Dosya pencerelerinde en son kullanılan klasör.
     pub folder: Mutex<Option<PathBuf>>,
+    /// Çift tıklanarak açılan ve henüz alınmamış ders dosyası.
+    pub opened: Mutex<Option<PathBuf>>,
+    /// En son dışa aktarılan dosya.
+    pub exported: Mutex<Option<PathBuf>>,
 }
 
 /// Bir iş parçacığı paniklese bile uygulama kilitli kalmasın.
@@ -103,11 +107,17 @@ impl State {
             cancel_creating: Default::default(),
             trials: Default::default(),
             folder: Default::default(),
+            opened: Default::default(),
+            exported: Default::default(),
         }
     }
 
     pub fn settings(&self) -> Settings {
         self.store.settings().unwrap_or_default()
+    }
+
+    pub fn role(&self) -> Role {
+        self.store.profile().unwrap_or_default().role
     }
 
     /// Basamağı hazırlama işini üstlenir ve eski hatalarını unutur; zaten hazırlanıyorsa `false`.
@@ -146,6 +156,9 @@ impl State {
 
     /// Seçili sağlayıcının istemcisi; anahtar ya da model eksikse hata.
     pub fn client(&self) -> Result<Client> {
+        if self.role() == Role::Student {
+            return Err(AppError::new(Code::NotInFile, "ogrenci modu"));
+        }
         let settings = self.settings();
         let mut client = client(&settings, settings.provider, settings.model(), None)?;
         client.desk = self.desk.clone();

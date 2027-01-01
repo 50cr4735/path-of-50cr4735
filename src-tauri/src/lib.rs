@@ -18,6 +18,7 @@ mod reading;
 mod recovery;
 mod rehearsal;
 mod secrets;
+mod share;
 mod source;
 mod state;
 mod store;
@@ -44,7 +45,11 @@ pub fn run() {
     {
         // İkinci kez açılırsa var olan pencere öne gelir.
         builder = builder
-            .plugin(tauri_plugin_single_instance::init(|app, _, _| {
+            .plugin(tauri_plugin_single_instance::init(|app, arguments, _| {
+                if let Some(file) = share::in_arguments(arguments) {
+                    *state::lock(&app.state::<state::State>().opened) = Some(file);
+                    let _ = app.emit("course", ());
+                }
                 if let Some(window) = app.get_webview_window("main") {
                     let _ = window.unminimize();
                     let _ = window.set_focus();
@@ -65,6 +70,7 @@ pub fn run() {
             state.desk.listen(move |asks| {
                 let _ = handle.emit("asks", asks);
             });
+            *state::lock(&state.opened) = share::in_arguments(std::env::args_os());
             app.manage(state);
             #[cfg(windows)]
             if let Some(window) = app.get_webview_window("main") {
@@ -87,10 +93,17 @@ pub fn run() {
             commands::get_journey,
             commands::delete_journey,
             commands::open_stage,
+            commands::workshop,
+            commands::share_overview,
+            commands::export_course,
+            commands::reveal_export,
+            commands::import_course,
+            commands::opened_course,
             commands::complete_part,
             commands::quiz_start,
             commands::quiz_answer,
             commands::submit_task,
+            commands::finish_task,
             commands::video_begin,
             commands::video_samples,
             commands::video_finish,

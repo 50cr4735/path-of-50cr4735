@@ -26,7 +26,7 @@ use crate::attach::ReadsPdf;
 use crate::error::{AppError, Code, Result};
 use crate::model::{
     Attachment, Clip, Game, Journey, JourneyRequest, LOOK, Lab, Lang, MAX_LEVEL, Notes, Profile,
-    ProviderId, Script, SourceMode, Stage, Unit, Voice, VoiceEngine,
+    ProviderId, Role, Script, SourceMode, Stage, Unit, Voice, VoiceEngine,
 };
 use crate::rehearsal;
 use crate::source::{self, Passage};
@@ -107,6 +107,9 @@ async fn build_journey(
         request.source_mode = SourceMode::Reference;
     }
     let strict = request.source_mode == SourceMode::Strict;
+    if profile.role == Role::Teacher {
+        request.audience = Some(profile.audience.clone());
+    }
 
     step("files")?;
     let dir = state.store.journey_dir(id)?;
@@ -262,6 +265,9 @@ fn assemble(
         xp: 0,
         completed_at: None,
         look: LOOK,
+        open: request.audience.is_some(),
+        audience: request.audience,
+        origin: None,
     }
 }
 
@@ -352,10 +358,13 @@ async fn run(app: &AppHandle, id: &str, index: usize, again: Option<Piece>) -> R
     let job = Job {
         app,
         state: &state,
-        client: state.client().map(|mut client| {
+        client: state.client().and_then(|mut client| {
+            if journey.sealed() {
+                return Err(AppError::new(Code::NotInFile, "kaynak dosyada yok"));
+            }
             let title = journey.stages[index].title.clone();
             client.place = Some(Place { journey: id.into(), stage: index, title });
-            client
+            Ok(client)
         }),
         profile: state.store.profile().unwrap_or_default(),
         dir: state.store.stage_dir(id, index)?,
@@ -839,6 +848,7 @@ mod tests {
             to_level: 2,
             days: 10,
             minutes_per_day: 30,
+            audience: None,
         }
     }
 

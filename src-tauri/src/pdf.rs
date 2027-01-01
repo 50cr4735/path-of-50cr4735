@@ -488,6 +488,9 @@ mod tests {
             xp: 0,
             completed_at: None,
             look: 0,
+            audience: None,
+            open: false,
+            origin: None,
         };
         let section = Section {
             heading: title.into(),

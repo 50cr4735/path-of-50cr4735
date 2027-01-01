@@ -29,6 +29,10 @@ pub enum Code {
     Locked,
     Secret,
     Closed,
+    /// Ders, alınan dosyada yok ve bu cihazda hazırlanamaz.
+    NotInFile,
+    BadCourse,
+    NewerFile,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, thiserror::Error)]

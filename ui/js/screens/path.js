@@ -4,6 +4,8 @@ import { h, s, icon, clamp, lerp, wait } from '../dom.js';
 import { t } from '../i18n.js';
 import { calm, go } from '../app.js';
 import { button } from '../ui.js';
+import { isStudent } from '../roles.js';
+import { openShare } from '../share.js';
 import { call } from '../api.js';
 import { sfx } from '../audio.js';
 import { burst, leaves } from '../fx.js';
@@ -34,17 +36,22 @@ const CARD_TOP = 64, CARD_GAP = 24;
 
 const remSize = () => parseFloat(getComputedStyle(document.documentElement).fontSize);
 
-const symbolOf = (stage, last) => (stage.completed ? 'check' : !stage.unlocked ? 'lock' : last ? 'star' : 'play');
-const stateOf = (stage) => (stage.completed ? 'done' : stage.unlocked ? 'open' : 'locked');
+const symbolOf = (stage, last) => (stage.lit ? 'check' : !stage.unlocked ? 'lock' : last ? 'star' : 'play');
+const stateOf = (stage) => (stage.lit ? 'done' : stage.unlocked ? 'open' : 'locked');
 
 export async function path({ id, fresh = false, completed }) {
   const journey = await call('get_journey', { id });
   const { stages, units } = journey;
-  const current = stages.findIndex((stage) => !stage.completed);
+  const student = isStudent();
+  // Öğretmenin yolculuğunda yanan basamak, dersi hazır olandır; öğrencininkinde bitirilen.
+  for (const stage of stages) stage.lit = journey.open ? stage.ready : stage.completed;
+  // Dosyayla gelmeyen ve bu cihazda hazırlanamayan ders.
+  const absent = (stage) => !stage.ready && (student || (journey.imported && journey.source_mode === 'strict'));
+  const current = stages.findIndex((stage) => !stage.lit);
   const focus = current < 0 ? stages.length - 1 : current;
-  const done = stages.filter((stage) => stage.completed).length;
+  const done = stages.filter((stage) => stage.lit).length;
   // Yeni bitirilen basamak önce eski haliyle çizilir, sonra gözün önünde tamamlanır.
-  const celebrate = completed !== undefined && stages[completed]?.completed;
+  const celebrate = completed !== undefined && !journey.open && stages[completed]?.completed;
 
   const world = h('div', { class: 'world' });
   const climb = h('div', { class: 'climb', tabindex: '-1' }, world);
@@ -102,9 +109,9 @@ export async function path({ id, fresh = false, completed }) {
 
     nodes = stages.map((stage, i) => {
       const place = places[i], side = place.x > width / 2 ? 'left' : 'right';
-      const shown = celebrate && i === completed ? { ...stage, completed: false } : celebrate && i === completed + 1 ? { ...stage, unlocked: false } : stage;
+      const shown = celebrate && i === completed ? { ...stage, lit: false } : celebrate && i === completed + 1 ? { ...stage, unlocked: false } : stage;
       const node = h('button', {
-        type: 'button', class: `step ${stateOf(shown)} label-${side}`, style: { left: `${place.x}px`, top: `${place.y}px` },
+        type: 'button', class: `step ${stateOf(shown)} label-${side}${journey.open && i !== focus ? ' quiet' : ''}`, style: { left: `${place.x}px`, top: `${place.y}px` },
         'aria-label': `${i + 1}. ${stage.title}, ${t(`path.state.${stateOf(stage)}`)}`,
         onclick: () => open(i),
       }, platform(symbolOf(shown, i === stages.length - 1)),
@@ -116,7 +123,7 @@ export async function path({ id, fresh = false, completed }) {
     world.replaceChildren(
       circuit({ width, height, top: summit - 6 * rem, middle: Math.min(21 * rem, width * 0.29), seed: stages.length * 97 + 5 }),
       h('div', { class: 'summit', style: { top: `${summit}px` } }, laurel(), h('b', null, icon('star', 46)),
-        h('p', null, journey.completed ? t('path.arrived') : t('path.goal', { level: t(`level.${journey.to_level}`) }))),
+        h('p', null, (journey.open ? current < 0 : journey.completed) ? t(journey.open ? 'path.all' : 'path.arrived') : t('path.goal', { level: t(`level.${journey.to_level}`) }))),
       trails,
       h('div', { class: 'launch', style: { left: `${places[0].x}px`, top: `${base}px` } }, h('i'), h('i'), h('i')),
       ...banners.map(({ unit, up }, i) => h('div', { class: 'unit', style: { top: `${height - up}px` } },
@@ -206,9 +213,9 @@ export async function path({ id, fresh = false, completed }) {
     // Ekrandan uzun metin kartın içinde kayar, düğme yerinde kalır.
     h('div', { class: 'step-text' }, h('p', null, stage.summary),
       stage.objectives.length > 0 && h('ul', { class: 'objectives' }, stage.objectives.map((goal) => h('li', null, goal)))),
-    stage.unlocked && h('ul', { class: 'parts' }, parts),
-    stage.unlocked
-      ? button(stage.completed ? t('path.review') : started ? t('path.continue') : t('path.start'), { kind: stage.completed ? 'glass' : 'primary big', icon: 'next', onclick: () => go('stage', { id, stage: index }) })
+    stage.unlocked && !absent(stage) && h('ul', { class: 'parts' }, parts),
+    stage.unlocked && absent(stage) ? h('p', { class: 'row muted small' }, icon('file', 18), t('path.absent'))
+      : stage.unlocked ? button(journey.open ? t(stage.ready ? 'path.look' : 'path.make') : stage.completed ? t('path.review') : started ? t('path.continue') : t('path.start'), { kind: stage.lit ? 'glass' : 'primary big', icon: 'next', onclick: () => go('stage', { id, stage: index }) })
       : h('p', { class: 'row muted small' }, icon('lock', 18), t('path.locked', { stage: stages.findIndex((s2) => !s2.completed) + 1 })));
   }
 
@@ -260,7 +267,7 @@ export async function path({ id, fresh = false, completed }) {
     return sage.say(t('path.sage.next', { stage: stages[completed + 1].title }), { mood: 'happy' });
   }
 
-  const mark = (node) => node.append(h('span', { class: 'start-tag' }, t(PARTS.some((part) => stages[focus][part.done]) ? 'path.tag.continue' : 'path.tag.start')));
+  const mark = (node) => node.append(h('span', { class: 'start-tag' }, t(journey.open ? 'path.tag.make' : PARTS.some((part) => stages[focus][part.done]) ? 'path.tag.continue' : 'path.tag.start')));
 
   async function enter() {
     layout();
@@ -282,9 +289,10 @@ export async function path({ id, fresh = false, completed }) {
       await wait(1100);
       await glide(places[0].y, Math.min(4200, 1600 + height * 0.35));
       world.classList.remove('revealing');
-      return sage.say(t('path.sage.first'));
+      return sage.say(t(journey.open ? 'path.sage.open' : 'path.sage.first'));
     }
     await wait(600);
+    if (journey.open) return sage.say(t(current < 0 ? 'path.sage.ready' : 'path.sage.open'), { mood: current < 0 ? 'proud' : 'calm' });
     if (current < 0) return sage.say(t('path.sage.arrived'), { mood: 'proud' });
     return sage.say(t('path.sage.today', { stage: stages[focus].title }));
   }
@@ -302,11 +310,18 @@ export async function path({ id, fresh = false, completed }) {
   const resized = () => { clearTimeout(timer); timer = setTimeout(relayout, 200); };
   addEventListener('resize', resized);
 
+  // Pencere açıkken hazırlanan dersler haritada da yansın.
+  const share = async () => {
+    await openShare(id);
+    if (world.isConnected && journey.open) go('path', { id });
+  };
+
   const bar = h('header', { class: 'topbar path-bar' },
     button('', { kind: 'ghost', icon: 'back', title: t('gate.home'), onclick: () => go('home') }),
-    h('div', { class: 'path-title' }, h('b', null, journey.title), h('small', null, `${t('path.count', { done, n: stages.length })} · ${t('path.today', { day: Math.min(journey.today, journey.days), n: journey.days })}`,
+    h('div', { class: 'path-title' }, h('b', null, journey.title), h('small', null, journey.open ? t('path.ready', { done, n: stages.length }) : `${t('path.count', { done, n: stages.length })} · ${t('path.today', { day: Math.min(journey.today, journey.days), n: journey.days })}`,
       journey.source_mode === 'strict' && h('span', { class: 'strict', title: t('source.strict.about') }, icon('shield', 15), t('source.strict')))),
-    h('div', { class: 'grow' }, progress), streak(), purse(journey.xp),
+    h('div', { class: 'grow' }, progress),
+    !student && button(t('share.open'), { kind: journey.open ? 'primary' : 'glass', icon: 'share', onclick: () => share() }), !journey.open && streak(), !journey.open && purse(journey.xp),
     button('', { kind: 'ghost', icon: 'gear', title: t('settings.title'), onclick: openSettings }));
 
   return {

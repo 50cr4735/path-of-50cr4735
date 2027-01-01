@@ -54,6 +54,16 @@
     ],
     "publisher": "50cr4735",
     "category": "Education",
+    "fileAssociations": [
+      {
+        "ext": [
+          "pos"
+        ],
+        "name": "PathOf50cr4735.Lesson",
+        "description": "Path of 50cr4735",
+        "role": "Viewer"
+      }
+    ],
     "resources": {
       "okur/NOTICE": "lisanslar/okur-NOTICE.txt",
       "okur/LICENSE": "lisanslar/okur-LICENSE.txt",

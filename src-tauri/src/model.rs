@@ -68,16 +68,48 @@ impl Lang {
     }
 }
 
+/// Uygulamanın nasıl kullanıldığı; açılışta seçilir.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Role {
+    /// Kendisi için ders hazırlatır.
+    #[default]
+    Normal,
+    /// Öğrencileri için ders hazırlatır ve dosya olarak paylaşır.
+    Teacher,
+    /// Hazır ders dosyalarını açar; yapay zeka kullanmaz.
+    Student,
+}
+
+/// Öğretmenin derslerini hazırlattığı öğrenciler.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Audience {
+    /// preschool, primary, middle, high, university, adult, mixed
+    pub level: String,
+    pub age_from: Option<u8>,
+    pub age_to: Option<u8>,
+    /// Sınıf ya da grup, öğretmenin sözleriyle.
+    pub group: String,
+    pub interests: String,
+    /// Dersler hazırlanırken gözetilecekler.
+    pub needs: String,
+}
+
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct Profile {
+    pub role: Role,
     pub first_name: String,
     pub last_name: String,
     pub age: Option<u8>,
     /// none, primary, middle, high, bachelor, master, doctorate, other
     pub education: String,
+    /// Meslek; öğretmende verdiği ders.
     pub occupation: String,
     pub interests: String,
+    /// Yalnızca öğretmene sorulur; mod değişince silinmez.
+    pub audience: Audience,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize, Hash)]
@@ -233,6 +265,9 @@ pub struct JourneyRequest {
     pub to_level: u8,
     pub days: u32,
     pub minutes_per_day: u32,
+    /// Öğretmen hazırlıyorsa profildeki sınıf; arayüzden gelmez.
+    #[serde(skip)]
+    pub audience: Option<Audience>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -290,12 +325,28 @@ pub struct Journey {
     /// Derslerin hangi görünümle çizildiği; geride kalanlar yeniden çizilir (bkz. store.rs).
     #[serde(default)]
     pub look: u32,
+    /// Öğretmenin bu yolculuğu hazırlattığı öğrenciler.
+    #[serde(default)]
+    pub audience: Option<Audience>,
+    /// Basamaklar ve bölümler sırayla yapılmadan açılabilir: öğretmen derslerine göz atar.
+    #[serde(default)]
+    pub open: bool,
+    /// Dosyadan alındıysa yolculuğun ilk hazırlandığı cihazdaki kimliği.
+    #[serde(default)]
+    pub origin: Option<String>,
 }
 
 impl Journey {
     /// İlk basamak hep açıktır; sonrakiler bir önceki tamamlanınca açılır.
     pub fn unlocked(&self, stage: usize) -> bool {
-        stage == 0 || self.stages.get(stage - 1).is_some_and(|s| s.progress.completed_at.is_some())
+        self.open
+            || stage == 0
+            || self.stages.get(stage - 1).is_some_and(|s| s.progress.completed_at.is_some())
+    }
+
+    /// Eksik dersleri yalnızca ilk hazırlayan tamamlayabilir: bağlı kalınacak kaynak dosyayla gelmez.
+    pub fn sealed(&self) -> bool {
+        self.origin.is_some() && self.source_mode == SourceMode::Strict
     }
 
     pub fn done(&self) -> usize {

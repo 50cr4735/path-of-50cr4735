@@ -3,6 +3,7 @@ import { app, go, loadBoot, register } from './app.js';
 import { report } from './ui.js';
 import { sfx, unlock } from './audio.js';
 import { backdrop } from './backdrop.js';
+import { mode } from './screens/mode.js';
 import { gate } from './screens/gate.js';
 import { home } from './screens/home.js';
 import { wizard } from './screens/wizard.js';
@@ -17,8 +18,10 @@ import { startRehearsals } from './lab/lab.js';
 import { startRemakes } from './remake.js';
 import { startFactory } from './video/factory.js';
 import { startChat } from './chat.js';
+import { startCourses } from './course.js';
+import { startMaker } from './share.js';
 
-for (const [name, make] of Object.entries({ gate, home, wizard, path, stage, video, notes, game, quiz, task })) register(name, make);
+for (const [name, make] of Object.entries({ mode, gate, home, wizard, path, stage, video, notes, game, quiz, task })) register(name, make);
 
 // Tarayıcı motoru sese ancak ilk dokunuştan sonra izin verir.
 addEventListener('pointerdown', unlock);
@@ -54,8 +57,10 @@ try {
   startRehearsals();
   startFactory();
   startRemakes();
+  startMaker();
   await startChat();
-  await go('gate');
+  await startCourses();
+  await go(app.profile ? 'gate' : 'mode');
 } catch (error) {
   report(error);
 }

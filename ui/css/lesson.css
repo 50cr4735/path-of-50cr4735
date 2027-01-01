@@ -167,6 +167,7 @@ input.typed { font: 600 1.5rem var(--display) !important; padding: .9rem 1.1rem 
 .light small { display: block; color: var(--muted); font-weight: 400; }
 .light.testing i { border-color: var(--cyan); } .light.testing i::after { background: var(--cyan); animation: flicker 1s infinite; }
 .light.met i { border-color: var(--ok); box-shadow: 0 0 14px rgb(61 214 140 / .55); animation: bump .5s var(--spring); } .light.met i::after { background: var(--ok); }
+.light.own { cursor: pointer; padding: .45rem .6rem; margin: -.2rem -.6rem; border-radius: 10px; } .light.own:hover { background: rgb(0 240 255 / .07); }
 .light.unmet i { border-color: var(--danger); box-shadow: 0 0 14px rgb(255 95 109 / .45); animation: bump .5s var(--spring); } .light.unmet i::after { background: var(--danger); }
 .task-answer { padding: 1.4rem 1.5rem; display: flex; flex-direction: column; gap: .9rem; min-height: 0; overflow: auto; }
 .task-answer.over { border-color: var(--cyan); box-shadow: inset 0 0 50px rgb(0 240 255 / .12); }

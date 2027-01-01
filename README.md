@@ -42,6 +42,28 @@ gelir, bu yüzden başka bir şey kurman gerekmez.
 - Bu yöntem daha çok yapay zeka kullanır. Ayarlardaki **Her derse özel canlandırma ve oyun yazılsın** seçeneğini
   kapatırsan hazır sahneler ve oyunlar kullanılır. Ollama'da bu seçenek kapalı gelir.
 
+## Öğrenci, öğretmen ve normal mod
+
+Uygulama ilk açıldığında nasıl kullanılacağı sorulur. Seçim sonradan bilgiler ekranından ya da ayarlardan değiştirilebilir.
+
+![Mod seçimi](docs/modlar.jpg)
+
+| Mod | Ne sorulur | Ne yapılır |
+|---|---|---|
+| **Öğrenci** | Yalnızca ad ve soyad | Öğretmenin verdiği ders dosyası eklenir ve izlenir. Yapay zeka hesabı ve internet gerekmez. Görevin ölçütlerini öğrenci kendisi işaretler. |
+| **Öğretmen** | Ad, soyad, branş; öğrencilerin düzeyi, yaş aralığı, sınıfı, ilgi alanları, dikkat edilecekler; model | Dersler sınıfa göre yazılır, bütün basamaklara istenen sırayla bakılır, hazır dersler dosya olarak paylaşılır. |
+| **Normal** | Ad, soyad, yaş, eğitim, ilgi alanları; model | Kendi yolculuğunda ilerlersin. Dersler yine dışa ve içe aktarılabilir. |
+
+### Ders dosyası (`.pos`)
+
+Yolculuk kartındaki ya da haritadaki **Paylaş** düğmesi hazır dersleri tek dosyaya koyar. Eksik dersler aynı pencereden
+sırayla hazırlatılabilir. Dosya iki boyda kaydedilir: videolar içinde (büyük, hemen izlenir) ya da küçük dosya (videoları
+alan bilgisayar çizer).
+
+- Alan kişi **Ders dosyası ekle** düğmesini kullanır, dosyayı ana ekrana sürükler ya da dosyaya çift tıklar.
+- Aynı yolculuğun yeni dosyası eklenince dersler güncellenir, öğrencinin ilerlemesi durur.
+- İlerlemen, hedefin, sınıf bilgilerin ve eklediğin belgeler dosyaya girmez.
+
 ## Kendi belgenle öğrenmek
 
 Yolculuğu başlatırken PDF, Word, PowerPoint, Excel, metin ya da görsel ekleyebilirsin. Belge eklediğinde
@@ -183,6 +205,11 @@ programs made for that lesson; your computer tries them in a sandbox without acc
 draws the video itself. If a program cannot be repaired, built-in scenes and games take its place. Add your own documents and choose whether the
 lessons teach only what is in them, and all of it, or use them as a reference and add related knowledge. The interface
 and the lessons are available in English, Turkish, German, Russian and Chinese.
+
+On first launch you choose how to use the app. **Student** asks only for a name and opens lesson files from a teacher,
+without any AI account. **Teacher** asks about the class (level, ages, interests), writes the lessons for it and shares them.
+**Personal** is your own learning path. **Share** puts finished lessons into one `.pos` file, with the videos or as a small
+file whose videos are drawn on the receiving computer. Your progress, goal, class details and documents stay out of it.
 
 Download the installer from the [latest release](https://github.com/50cr4735/path-of-50cr4735/releases/latest). It is
 signed with a self-signed certificate, so Windows SmartScreen may warn you (**More info → Run anyway**). Use your own Gemini,

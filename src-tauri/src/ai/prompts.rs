@@ -11,8 +11,8 @@ use serde_json::{Map, Value, json};
 use super::{Part, Request};
 use crate::game;
 use crate::model::{
-    Game, Journey, JourneyRequest, Lang, Notes, Profile, Script, SourceMode, Task, Verdict,
-    level_name,
+    Audience, Game, Journey, JourneyRequest, Lang, Notes, Profile, Script, SourceMode, Task,
+    Verdict, level_name,
 };
 use crate::quiz::{self, RawQuestion};
 use crate::source::{self, Passage, Span};
@@ -102,6 +102,8 @@ offer, give fewer.
 
 pub struct Course<'a> {
     pub(super) material: Material,
+    /// Öğretmenin hazırladığı derste kullanıcı değil, bu öğrenciler öğrenir.
+    audience: Option<&'a Audience>,
     pub topic: &'a str,
     pub goal: &'a str,
     pub from_level: u8,
@@ -114,6 +116,7 @@ impl<'a> From<&'a JourneyRequest> for Course<'a> {
     fn from(r: &'a JourneyRequest) -> Self {
         Course {
             material: Material::new(!r.files.is_empty(), r.source_mode),
+            audience: r.audience.as_ref(),
             topic: &r.topic,
             goal: &r.goal,
             from_level: r.from_level,
@@ -128,6 +131,7 @@ impl<'a> From<&'a Journey> for Course<'a> {
     fn from(j: &'a Journey) -> Self {
         Course {
             material: Material::new(!j.attachments.is_empty(), j.source_mode),
+            audience: j.audience.as_ref(),
             topic: &j.topic,
             goal: &j.goal,
             from_level: j.from_level,
@@ -142,7 +146,7 @@ fn or_unknown(text: &str) -> &str {
     if text.trim().is_empty() { "not given" } else { text.trim() }
 }
 
-fn system(profile: &Profile, course: &Course, lang: Lang) -> String {
+fn learner(profile: &Profile) -> String {
     let age = profile.age.map_or("not given".to_string(), |age| age.to_string());
     let education = match profile.education.as_str() {
         "none" => "no formal schooling",
@@ -153,6 +157,60 @@ fn system(profile: &Profile, course: &Course, lang: Lang) -> String {
         "master" => "master's degree",
         "doctorate" => "doctorate",
         _ => "not given",
+    };
+    format!(
+        "The learner
+- First name: {name}
+- Age: {age}
+- Education: {education}
+- Occupation or field: {occupation}
+- Interests: {interests}",
+        name = or_unknown(&profile.first_name),
+        occupation = or_unknown(&profile.occupation),
+        interests = or_unknown(&profile.interests),
+    )
+}
+
+/// Öğretmenin sınıfı. Öğretmenin adı modele gitmez, dersler öğrencilerine seslenir.
+fn class(profile: &Profile, audience: &Audience) -> String {
+    let level = match audience.level.as_str() {
+        "preschool" => "preschool (most cannot read yet)",
+        "primary" => "primary school",
+        "middle" => "middle school",
+        "high" => "high school",
+        "university" => "university",
+        "adult" => "adult education",
+        "mixed" => "mixed levels",
+        _ => "not given",
+    };
+    let ages = match (audience.age_from, audience.age_to) {
+        (Some(from), Some(to)) if from != to => format!("{from} to {to}"),
+        (Some(age), _) | (_, Some(age)) => age.to_string(),
+        _ => "not given".into(),
+    };
+    format!(
+        "The learner is any student of this class. Their teacher prepares the course and gives it to \
+them as a file.
+- School level: {level}
+- Ages: {ages}
+- Class or group: {group}
+- Interests: {interests}
+- What the teacher teaches: {subject}
+- What the teacher asks you to mind: {needs}
+Speak to one student at a time. Use no names, and do not speak to the teacher or about the \
+teacher's wishes. Every student works alone on a computer, so nothing may depend on a classroom \
+or a partner.",
+        group = or_unknown(&audience.group),
+        interests = or_unknown(&audience.interests),
+        subject = or_unknown(&profile.occupation),
+        needs = or_unknown(&audience.needs),
+    )
+}
+
+fn system(profile: &Profile, course: &Course, lang: Lang) -> String {
+    let learner = match course.audience {
+        Some(audience) => class(profile, audience),
+        None => learner(profile),
     };
     let examples = if course.material == Material::Strict {
         "Match vocabulary and tone to the learner's age and education."
@@ -167,12 +225,7 @@ in a few words."
 learner's goal into a path of short stages. Every stage has an animated lecture video, printable \
 lesson notes, a mini game, a quiz and one hands-on task.
 
-The learner
-- First name: {name}
-- Age: {age}
-- Education: {education}
-- Occupation or field: {occupation}
-- Interests: {interests}
+{learner}
 
 The journey
 - Subject: {topic}
@@ -185,9 +238,6 @@ practitioners use untranslated as they are.
 - {examples}
 - Write formulas in plain Unicode (x², √2, ∑, →). Never use LaTeX or HTML.{material}",
         material = course.material.rule(),
-        name = or_unknown(&profile.first_name),
-        occupation = or_unknown(&profile.occupation),
-        interests = or_unknown(&profile.interests),
         topic = course.topic.trim(),
         goal = or_unknown(course.goal),
         from = level_name(course.from_level),
@@ -1119,6 +1169,9 @@ pub(super) mod tests {
             xp: 0,
             completed_at: None,
             look: 0,
+            audience: None,
+            open: false,
+            origin: None,
         }
     }
 
@@ -1152,6 +1205,7 @@ pub(super) mod tests {
             to_level: 2,
             days: 7,
             minutes_per_day: 30,
+            audience: None,
         };
         let passages = [Passage { file: "a.pdf".into(), text: "Metin".into() }];
         vec![
@@ -1175,6 +1229,28 @@ pub(super) mod tests {
         for request in all_requests() {
             walk(&request.schema, 1);
         }
+    }
+
+    #[test]
+    fn a_class_is_taught_instead_of_its_teacher() {
+        let profile = Profile {
+            first_name: "Ada".into(),
+            occupation: "Fen bilgisi".into(),
+            ..Default::default()
+        };
+        let audience = Audience {
+            level: "middle".into(),
+            age_from: Some(10),
+            age_to: Some(11),
+            needs: "Kisa cumleler".into(),
+            ..Default::default()
+        };
+        let journey = Journey { audience: Some(audience), ..journey() };
+        let system = super::notes(&profile, &journey, 1, "").system;
+        for part in ["middle school", "10 to 11", "Kisa cumleler", "Fen bilgisi"] {
+            assert!(system.contains(part), "{part}");
+        }
+        assert!(!system.contains("Ada") && !system.contains("First name"), "ogretmenin adi gitmez");
     }
 
     #[test]
@@ -1244,6 +1320,7 @@ pub(super) mod tests {
             to_level: 2,
             days: 7,
             minutes_per_day: 30,
+            audience: None,
         };
         let passages: Vec<Passage> = ["Bir", "Iki", "Uc", "Dort"]
             .map(|text| Passage { file: "a.pdf".into(), text: text.into() })

@@ -100,9 +100,9 @@ fn the_interface_uses_only_texts_that_exist_and_every_text_is_used() {
         .split_once('}')
         .unwrap()
         .0
-        .split(',')
-        .map(str::trim)
-        .filter(|variant| !variant.is_empty())
+        .lines()
+        .map(|line| line.trim().trim_end_matches(','))
+        .filter(|variant| !variant.is_empty() && !variant.starts_with("//"))
         .map(|variant| {
             let mut key = String::from("error.");
             for (i, letter) in variant.char_indices() {

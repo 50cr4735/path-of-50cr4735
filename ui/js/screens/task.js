@@ -7,6 +7,7 @@ import { call, onDrop } from '../api.js';
 import { sfx } from '../audio.js';
 import { burst } from '../fx.js';
 import { Companion } from '../companion.js';
+import { isStudent } from '../roles.js';
 import { celebrateStage } from '../celebrate.js';
 
 const MAX_FILES = 10;
@@ -19,27 +20,42 @@ export async function task({ id, stage }) {
   const attempts = [...view.attempts];
   let files = [];
   let stopDrop;
+  // Öğrenci modunda yapay zeka yoktur: ölçütleri öğrenci kendisi işaretler.
+  const own = isStudent();
   const sage = new Companion(Math.min(190, innerHeight * 0.23));
 
   // ---- Ölçütler: her birinin bir ışığı var ----
-  const lights = work.criteria.map((text) => h('li', { class: 'light' }, h('i', { 'aria-hidden': 'true' }), h('div', null, h('span', null, rich(text)), h('small'))));
+  const lights = work.criteria.map((text) => {
+    const light = h('li', { class: 'light' }, h('i', { 'aria-hidden': 'true' }), h('div', null, h('span', null, rich(text)), h('small')));
+    if (!own) return light;
+    const turn = () => {
+      light.setAttribute('aria-checked', light.classList.toggle('met'));
+      sfx(light.classList.contains('met') ? 'correct' : 'tap');
+      ready();
+    };
+    Object.assign(light, { tabIndex: 0, onclick: turn, onkeydown: (event) => { if ([' ', 'Enter'].includes(event.key)) { event.preventDefault(); turn(); } } });
+    light.setAttribute('role', 'checkbox');
+    light.setAttribute('aria-checked', 'false');
+    light.classList.add('own');
+    return light;
+  });
   const brief = h('section', { class: 'task-brief' },
     h('small', null, t('task.label')), h('h2', null, rich(work.title)), h('p', { class: 'lead' }, rich(work.brief)),
     work.steps.length > 0 && h('ol', null, work.steps.map((step) => h('li', null, rich(step)))),
-    h('h3', null, t('task.criteria')), h('ul', { class: 'lights' }, lights),
+    h('h3', null, t(own ? 'task.own.criteria' : 'task.criteria')), h('ul', { class: 'lights' }, lights),
     h('div', { class: 'brief-sage' }, sage.node));
 
   // ---- Yanıt ----
   const text = h('textarea', {
-    class: 'answer', placeholder: t(`task.write.${['text', 'file', 'image'].includes(work.deliverable) ? work.deliverable : 'any'}`),
+    class: 'answer', placeholder: own ? t('task.own.write') : t(`task.write.${['text', 'file', 'image'].includes(work.deliverable) ? work.deliverable : 'any'}`),
     'aria-label': t('task.answer'), value: localStorage.getItem(draftKey) ?? '', maxlength: 60_000,
     oninput: () => { localStorage.setItem(draftKey, text.value); ready(); },
   });
   const list = h('ul', { class: 'file-list' });
   const pick = button(t('task.files'), { icon: 'plus', onclick: async () => { try { add(await call('pick_files')); } catch (error) { report(error); } } });
-  const send = button(t('task.send'), { kind: 'primary big', icon: 'next', onclick: () => busy(send, submit) });
+  const send = button(t(own ? 'task.own.finish' : 'task.send'), { kind: 'primary big', icon: own ? 'check' : 'next', onclick: () => busy(send, own ? close : submit) });
   const answer = h('section', { class: 'task-answer panel' });
-  const ready = () => send.classList.toggle('waiting', !text.value.trim() && !files.length);
+  const ready = () => send.classList.toggle('waiting', own ? lights.some((light) => !light.classList.contains('met')) : !text.value.trim() && !files.length);
 
   function add(checked) {
     for (const file of checked) {
@@ -58,7 +74,26 @@ export async function task({ id, stage }) {
     ready();
   }
 
+  async function close() {
+    if (lights.some((light) => !light.classList.contains('met'))) {
+      sfx('wrong');
+      sage.say(t('task.own.sage.check'), { mood: 'think' });
+      return;
+    }
+    try {
+      const reward = await earn('finish_task', { id, stage, text: text.value });
+      localStorage.removeItem(draftKey);
+      await finish(reward);
+    } catch (error) { report(error); }
+  }
+
   function showForm() {
+    if (own) {
+      if (info.task_done && !text.value) text.value = attempts.at(-1)?.text ?? '';
+      answer.replaceChildren(h('p', { class: 'demo-note' }, t('task.own.about')), text, h('div', { class: 'row end' }, send));
+      ready();
+      return;
+    }
     const last = attempts.at(-1);
     answer.classList.remove('judged');
     lights.forEach((light) => { light.className = 'light'; light.querySelector('small').textContent = ''; });
@@ -137,8 +172,8 @@ export async function task({ id, stage }) {
 
   showForm();
   onDrop(async (event) => {
-    answer.classList.toggle('over', event.type === 'enter' || event.type === 'over');
-    if (event.type !== 'drop' || !text.isConnected) return;
+    answer.classList.toggle('over', !own && ['enter', 'over'].includes(event.type));
+    if (own || event.type !== 'drop' || !text.isConnected) return;
     try { add(await call('inspect_files', { paths: event.paths })); } catch (error) { report(error); }
   }).then((stop) => { stopDrop = stop; });
 
@@ -148,7 +183,7 @@ export async function task({ id, stage }) {
       h('div', { class: 'task-main' }, brief, answer)),
     scene: { x: 0.28, y: 0.8, r: 0.2, glow: 0.8, grid: 0.6, rain: 0.35, smoke: 0.35 },
     keep: () => ({ id, stage }),
-    enter: async () => { await wait(600); sage.say(t(info.task_done ? 'task.sage.done' : 'task.sage.start')); },
+    enter: async () => { await wait(600); sage.say(t(own ? 'task.own.sage' : info.task_done ? 'task.sage.done' : 'task.sage.start')); },
     leave: () => stopDrop?.(),
   };
 }
