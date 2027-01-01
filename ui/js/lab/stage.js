@@ -282,7 +282,7 @@ export class Stage {
     if (!this.glass) this.prepare();
     const { density: d, pen, camera, light, time } = this, { zoom } = camera;
     ctx.setTransform(d, 0, 0, d, 0, 0);
-    this.ground.draw(ctx, time, this.host.light());
+    this.ground.draw(ctx, this.host.light());
     const dim = Math.max(1 - unit(light.power), 0.62 * unit((zoom - 2) / 5));
     if (dim > 0) {
       ctx.globalAlpha = dim;

@@ -44,6 +44,29 @@ let kept = null;
 
 export const bundled = () => (kept ??= gather({ inside: new URL('./inside.js', import.meta.url).href, kit: new URL('./kit.js', import.meta.url).href }).catch((error) => { kept = null; throw error; }));
 
+/** Üç boyutlu çizim kitaplığı 2 MB'tır; betiğe yalnızca program onu kullanıyorsa girer. */
+export const spatial = (code) => /\b(?:Space|THREE)\b/.test(code);
+
+/** Three.js'in iki modülünü, dosyalarına dokunmadan, `THREE` adlı tek nesnede toplar. */
+async function gatherThree() {
+  const [core, main] = await Promise.all(['core', 'module'].map(async (name) => {
+    const reply = await fetch(new URL(`../vendor/three/three.${name}.js`, import.meta.url));
+    if (!reply.ok) throw new Error(`three.${name}.js: ${reply.status}`);
+    return reply.text();
+  }));
+  const pairs = (list, way) => list.split(',').map((name) => name.trim()).filter(Boolean).map((name) => name.replace(/^(\w+) as (\w+)$/, way)).join(', ');
+  const wrap = (source) => source
+    .replace(/^import \{([^}]*)\} from [^;]*;$/gm, (_, list) => `const { ${pairs(list, '$1: $2')} } = CORE;`)
+    .replace(/^export \{([^}]*)\}( from [^;]*)?;$/gm, (_, list, from) => (from ? '' : `return { ${pairs(list, '$2: $1')} };`));
+  const made = `const THREE = (() => {\nconst CORE = (() => {\n${wrap(core)}\n})();\nreturn { ...CORE, ...(() => {\n${wrap(main)}\n})() };\n})();\n`;
+  if (/^(?:import|export)\b/m.test(made)) throw new Error('three.js: beklenmeyen modul bicimi');
+  return made;
+}
+
+let three = null;
+
+export const library = () => (three ??= gatherThree().catch((error) => { three = null; throw error; }));
+
 /** Programda işe yaramayan ya da zamanı bozan tarayıcı işlevleri: kullanılırsa nedeni söylenir. */
 const REFUSED = {
   setTimeout: 'use yield* wait(seconds)', setInterval: 'use stage.run(forever(...))', requestAnimationFrame: 'everything moves inside generator flows with yield*',
@@ -58,11 +81,11 @@ export const tidy = (code) => String(code).replaceAll('\r\n', '\n')
   .replace(/^[ \t]*import\b[^\n]*$/gm, '')
   .replace(/^([ \t]*)export\s+default\s+/gm, '$1').replace(/^([ \t]*)export\s+(?=(?:async\s+)?(?:function|const|let|class)\b)/gm, '$1');
 
-/** Bütün betik ve hata satırlarını programın satırına çeviren harita. */
-export function program({ source, exported, inside }, code) {
+/** Bütün betik ve hata satırlarını programın satırına çeviren harita. `extra`: takımlardan önce yüklenen kitaplık. */
+export function program({ source, exported, inside }, code, extra = '') {
   const text = tidy(code), refused = Object.keys(REFUSED);
   const head = [
-    source,
+    extra + source,
     `const $refuse = ${JSON.stringify(REFUSED)};`,
     'const $no = (name) => function () { throw new Error(`${name} is not available: ${$refuse[name]}`); };',
     `${inside}.serve(({${exported.join(', ')}}) => ((${[...refused, ...HIDDEN].join(', ')}) => (() => {`, '',

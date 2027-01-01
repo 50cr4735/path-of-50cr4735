@@ -339,6 +339,21 @@ mod tests {
     }
 
     #[test]
+    fn every_piece_of_the_kit_is_introduced() {
+        let exports = include_str!("../../../ui/js/lab/kit.js");
+        let names = exports
+            .lines()
+            .filter_map(|line| line.strip_prefix("export {")?.split_once('}'))
+            .flat_map(|(list, _)| list.split(','))
+            .map(|name| name.rsplit(" as ").next().unwrap_or_default().trim())
+            .filter(|name| !name.is_empty() && *name != "skin");
+        let films = Kind::Film.guide() + &Kind::Game.guide();
+        for name in names {
+            assert!(films.contains(name), "{name} tanitilmamis");
+        }
+    }
+
+    #[test]
     fn a_film_grows_only_when_nothing_may_be_left_out() {
         assert_eq!(length(&journey(), &notes(9)), (80, 130));
         assert_eq!(length(&with_material(SourceMode::Reference), &notes(9)), (80, 130));

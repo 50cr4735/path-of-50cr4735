@@ -1,7 +1,7 @@
 // Yapay zekânın yazdığı film ve oyun kodunu uygulamadan yalıtılmış bir alanda çalıştırır.
 // Kod ile çizim takımları tek betikte toplanır; dışarıya yalnızca resim ve düz veri çıkar.
 import { call, on } from '../api.js';
-import { bundled, program } from './bundle.js';
+import { bundled, library, program, spatial } from './bundle.js';
 
 /** Alandan bu kadar saniye ses çıkmazsa kod sonsuz döngüye girmiş sayılır. */
 const SILENCE = 15_000;
@@ -38,7 +38,7 @@ export class Cell {
 
 /** Alanı açar ve programı başlatır. `port`: içeridekiyle konuşulacak kanalın öteki ucu. */
 export async function open(code, order, port) {
-  const [kit, { images, face }] = await Promise.all([bundled(), supplies()]), { script, map } = program(kit, code);
+  const [kit, { images, face }, extra] = await Promise.all([bundled(), supplies(), spatial(code) ? library() : '']), { script, map } = program(kit, code, extra);
   const frame = document.createElement('iframe');
   frame.sandbox = 'allow-scripts';
   frame.inert = true;

@@ -42,6 +42,7 @@ It opens row by row with next(), and `recap.close('A last short sentence.')` wri
 2. The picture explains; the voice only guides the eye. For every sentence ask: what could the viewer see here that makes it obvious? Then let exactly that happen on the word that says it. A sentence during which nothing meaningful moves is a wasted one.
 3. Build the thing itself and let it work: a model that obeys the rules of the subject, whose numbers change before the viewer's eyes. Choose by subject:
    - nature and technology: a Drawing, Particles, Streams, forces as Arrows, a Graph that grows while the model runs
+   - space, molecules, solids, machines and everything whose depth matters: a Space; let the viewer walk around it while something happens in it
    - mathematics: shapes made with Path that move, split and morph, Cells, a Graph, a Formula whose symbols come from the picture
    - programming: Code whose lines light up while Boxes, Cells or a Table show what happens in memory
    - languages: a scene with Bubbles, a Phrase whose words change form

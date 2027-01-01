@@ -1,11 +1,8 @@
-// Filmin zemini: lacivert boşluk, ince ızgara, ufka uzanan neon zemin, akan 0 ve 1'ler.
-// Uygulamadaki arka planın sakin bir eşi; sahneler arasındaki sayısal yırtılma da burada.
+// Filmin zemini: düz lacivert boşluk ve 50cr4735'in arkasındaki ışık. Üstünde hiçbir şey kımıldamaz,
+// göz yalnızca anlatılana gitsin. Sahneler arasındaki sayısal yırtılma da burada.
 import { randomFrom } from '../random.js';
-import { FLOOR, H, STRIP, W, sheet, swing } from './look.js';
+import { H, STRIP, W, sheet, swing } from './look.js';
 
-/** Akan rakamların satır yüksekliği ve bir sütundaki rakam sayısı. */
-const CELL = 18, LONG = 17;
-const HORIZON = 540;
 /** Geçişte ekranı bölen satırların yüksekliği. */
 const BAND = 24;
 
@@ -23,28 +20,6 @@ function paintBase(c) {
   c.fillStyle = light;
   c.fillRect(0, 0, W, STRIP);
 
-  c.strokeStyle = 'rgba(96, 214, 232, .042)';
-  c.lineWidth = 1;
-  c.beginPath();
-  for (let x = 32.5; x < W; x += 64) { c.moveTo(x, 0); c.lineTo(x, HORIZON); }
-  for (let y = 28.5; y < HORIZON; y += 64) { c.moveTo(0, y); c.lineTo(W, y); }
-  c.stroke();
-
-  // Zemin: kaçış noktasından açılan çizgiler ve ufuk ışığı.
-  const fade = c.createLinearGradient(0, HORIZON, 0, STRIP);
-  fade.addColorStop(0, 'rgba(0, 226, 236, 0)');
-  fade.addColorStop(1, 'rgba(0, 226, 236, .2)');
-  c.strokeStyle = fade;
-  c.beginPath();
-  for (let i = -16; i <= 16; i++) { c.moveTo(W / 2 + i * 46, HORIZON); c.lineTo(W / 2 + i * 190, STRIP); }
-  c.stroke();
-  const glow = c.createLinearGradient(0, HORIZON - 70, 0, HORIZON + 46);
-  glow.addColorStop(0, 'rgba(0, 200, 214, 0)');
-  glow.addColorStop(0.6, 'rgba(0, 200, 214, .1)');
-  glow.addColorStop(1, 'rgba(0, 200, 214, 0)');
-  c.fillStyle = glow;
-  c.fillRect(0, HORIZON - 70, W, 116);
-
   const dark = c.createRadialGradient(W / 2, 300, 420, W / 2, 300, 860);
   dark.addColorStop(0, 'rgba(2, 5, 10, 0)');
   dark.addColorStop(1, 'rgba(2, 5, 10, .62)');
@@ -60,21 +35,8 @@ function paintBase(c) {
   c.putImageData(image, 0, 0);
 }
 
-/** Aşağı indikçe parlayan bir rakam sütunu. */
-const strip = (random) => sheet(14, LONG * CELL, (c) => {
-  c.font = '600 14px "Cascadia Mono", Consolas, "Noto Sans Mono", monospace';
-  c.textAlign = 'center';
-  for (let i = 0; i < LONG; i++) {
-    const head = i === LONG - 1;
-    c.fillStyle = head ? '#c8fbff' : '#16d2de';
-    c.globalAlpha = head ? 1 : ((i + 1) / LONG) ** 1.7 * 0.8;
-    c.fillText(random() < 0.5 ? '0' : '1', 7, i * CELL + 14);
-  }
-});
-
 export class Ground {
   constructor() {
-    const random = randomFrom(4735);
     this.base = sheet(W, H, paintBase);
     this.halo = sheet(512, 512, (c) => {
       const light = c.createRadialGradient(256, 256, 0, 256, 256, 256);
@@ -92,50 +54,16 @@ export class Ground {
       c.fillStyle = light;
       c.fillRect(0, 0, 260, 8);
     });
-    this.strips = Array.from({ length: 7 }, () => strip(random));
-    // Kenarlardaki sütunlar belirgin, yazının arkasındakiler soluktur.
-    this.rain = Array.from({ length: 17 }, (_, i) => {
-      const x = Math.round((i + 0.2 + random() * 0.6) * (W / 17));
-      return { x, speed: 46 + random() * 74, phase: random() * 2000, level: x > 90 && x < W - 90 ? 0.11 + random() * 0.07 : 0.34 };
-    });
-    this.motes = Array.from({ length: 22 }, () => ({ x: random() * W, phase: random(), speed: 7 + random() * 15, size: 1.4 + random() * 1.8 }));
   }
 
   /** `light`: 50cr4735'in arkasındaki ışık { x, y, r, power }. */
-  draw(ctx, time, light) {
+  draw(ctx, light) {
     ctx.drawImage(this.base, 0, 0);
+    if (light.power <= 0) return;
     ctx.save();
     ctx.globalCompositeOperation = 'lighter';
-    if (light.power > 0) {
-      ctx.globalAlpha = light.power;
-      ctx.drawImage(this.halo, light.x - light.r, light.y - light.r, light.r * 2, light.r * 2);
-    }
-    const high = LONG * CELL;
-    this.rain.forEach((drop, i) => {
-      // Sütun satır satır iner; rakamlar kaymaz, ışık yer değiştirir.
-      const y = Math.floor(((time * drop.speed + drop.phase) % (FLOOR + high + 260)) / CELL) * CELL - high;
-      // Köşelerdeki yazıların üstünden geçmez.
-      const cut = drop.x < 140 || drop.x > W - 110 ? Math.max(0, 3 * CELL - y) : 0;
-      if (cut >= high) return;
-      ctx.globalAlpha = drop.level;
-      ctx.drawImage(this.strips[(i + Math.floor(time * 1.6 + drop.phase)) % this.strips.length], 0, cut, 14, high - cut, drop.x, y + cut, 14, high - cut);
-    });
-    ctx.strokeStyle = '#00e2ec';
-    ctx.lineWidth = 1;
-    for (let i = 0; i < 6; i++) {
-      const z = (i + ((time * 0.35) % 1)) / 6;
-      ctx.globalAlpha = 0.2 * z;
-      ctx.beginPath();
-      ctx.moveTo(0, HORIZON + (STRIP - HORIZON) * z * z);
-      ctx.lineTo(W, HORIZON + (STRIP - HORIZON) * z * z);
-      ctx.stroke();
-    }
-    ctx.fillStyle = '#6ff3f4';
-    for (const { x, phase, speed, size } of this.motes) {
-      const way = (phase + (time * speed) / FLOOR) % 1;
-      ctx.globalAlpha = Math.sin(way * Math.PI) * 0.4;
-      ctx.fillRect(x + Math.sin(time * 0.4 + phase * 9) * 8, FLOOR * (1 - way), size, size);
-    }
+    ctx.globalAlpha = light.power;
+    ctx.drawImage(this.halo, light.x - light.r, light.y - light.r, light.r * 2, light.r * 2);
     ctx.restore();
   }
 

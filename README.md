@@ -33,6 +33,8 @@ Arayüz ve dersler Türkçe, İngilizce, Almanca, Rusça ve Çince kullanılabil
 Yapay zeka, videonun canlandırmasını ve oyunu küçük birer program olarak yazar. Çizim takımı uygulamayla birlikte
 gelir, bu yüzden başka bir şey kurman gerekmez.
 
+- Derinliğin önemli olduğu konularda (gezegenler, moleküller, geometrik cisimler, makineler) sahne üç boyutlu kurulur;
+  kamera çevresinde dolaşır.
 - Program, dosyalarına ve internete erişemeyen kilitli bir alanda çalışır.
 - Önce baştan sona denenir. Hata çıkarsa yapay zekaya en çok iki kez düzelttirilir; yine olmazsa hazır sahneler ve
   hazır oyunlar kullanılır, ders yarım kalmaz.
@@ -132,6 +134,7 @@ src-tauri/demo/     demo derslerinin metinleri, filmleri ve oyunları
 src-tauri/okur/     Okur'un metin bölümü ve ses dosyaları
 ui/js/screens/      ekranlar
 ui/js/lab/          yapay zekanın yazdığı programları kilitli alanda çalıştıran çizim takımı
+ui/js/vendor/       üç boyutlu sahneleri çizen Three.js; yalnızca onu kullanan programlara yüklenir
 ui/js/games/        derse özel oyunun ekranı ve üç hazır oyun
 ui/js/video/        hazır video sahneleri, müzik ve kodlama
 ui/i18n/            beş dilin metinleri
@@ -160,7 +163,8 @@ bir daha güncelleme gönderilemez; yedeği alınmalıdır.
 
 Kod [MIT lisansı](LICENSE) ile açıktır. Uygulama [Tauri](https://tauri.app) ve [Typst](https://typst.app) üzerine
 kuruludur; [Libertinus](https://github.com/alerque/libertinus) yazı tipi kendi lisansıyla
-([SIL Open Font License](ui/assets/fonts/LICENSE-Libertinus.txt)) dağıtılır.
+([SIL Open Font License](ui/assets/fonts/LICENSE-Libertinus.txt)) dağıtılır. Üç boyutlu sahneleri
+[Three.js](https://threejs.org) 0.188.0 çizer ([MIT](ui/js/vendor/three/LICENSE)); dosyaları değiştirilmeden durur.
 
 Türkçe ses [Okur](https://huggingface.co/ahakan/okur-tts) v1.0'dır, © 2026 Ahmet Hakan Beşel. Yapay bir sestir; ses
 dosyaları [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/deed.tr), metin bölümü

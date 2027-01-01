@@ -56,7 +56,8 @@
     "category": "Education",
     "resources": {
       "okur/NOTICE": "lisanslar/okur-NOTICE.txt",
-      "okur/LICENSE": "lisanslar/okur-LICENSE.txt"
+      "okur/LICENSE": "lisanslar/okur-LICENSE.txt",
+      "../ui/js/vendor/three/LICENSE": "lisanslar/three-LICENSE.txt"
     },
     "shortDescription": "Path of 50cr4735",
     "homepage": "https://github.com/50cr4735/path-of-50cr4735",

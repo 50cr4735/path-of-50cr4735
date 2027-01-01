@@ -121,6 +121,35 @@ tagged(g, text, x, y, { size 22, color, align 'center' })         the same, read
 number(value, digits), amount(value, unit, digits)                numbers as the learner's language writes them
 ```
 
+## Three dimensions
+
+`Space` is a window into a 3D scene. Use it when depth is the point: planets and seasons, molecules and crystals, solids and their volume, cross-sections, a machine or an organ seen from several sides, vectors, a surface y = f(x, z). A flat drawing is clearer for everything else. 3D pieces live inside a Space, all other pieces stay in front of it as usual.
+```
+const space = new Space({ distance 9, turn 25, lift 18, light: { x, y, z }, sun: piece, floor: -1.5, stars: true })
+    it fills the picture, and its point of interest sits in the middle of the free area. z is -1, so that other pieces are in front.
+    turn and lift (degrees) are where the viewer stands, turn 0 is the front. sun makes a piece the source of light. floor is the height of a faint floor.
+const ball = space.add(new Solid('sphere', { r: 1, label: 'top' }))      add returns the piece; space.show() shows every piece one by one
+space.view({ turn, lift, distance, at: piece | { x, y, z } }, seconds)   a flow: walks around the scene, comes closer, and follows the piece it looks at
+```
+Inside it x runs to the right, y runs UP, z comes towards the viewer, and 1 is about the size of a hand. From distance 9 the picture shows 5.6 units in height and 11 in width (7 beside 50cr4735); this grows with the distance. Use space.view, not stage.look, to come closer.
+
+Every 3D piece has x, y, z (without them 0), scale, spin, tilt, lean (degrees: around its own axis, sideways, forwards), alpha, tint, label, side 'below' | 'above' | 'left' | 'right' | 'middle' (where the label stands), and the flows show, hide, to, pulse, shake: `yield* cube.to({ x: 2, spin: 90 }, 1)`. A piece of the picture can point at it: `new Arrow({ x: 1100, y: 120 }, ball)`.
+```
+Solid(shape, { r 1, tall 2, size 2 | [wide, high, deep], sides, thick 0.12, glass 0..1, edges })
+    shape is 'box', 'sphere', 'cylinder', 'cone', 'pyramid', 'prism', 'ring', or [[x, y], ...]: an outline that gets the thickness `deep` 0.5,
+    or with turned: true a profile that is turned around the y axis (vase, lens, nozzle). y is its middle. r, tall, deep and thick can be tweened. glass makes it see-through.
+Rod(from, to, { thick 0.05, tip, lines 1..3 })        a bar between two 3D pieces or [x, y, z]; tip: true makes it an arrow (force, vector, axis). It follows its ends.
+Track(radius | [[x, y, z], ...], { closed, smooth true, thick })       an orbit lying flat, or a path. Flow: ride(piece, seconds, { from 0, to 1 }). at(0..1) -> { x, y, z }
+Globe('earth' | 'sun' | 'moon' | 'mercury' | 'venus' | 'mars' | 'jupiter' | 'saturn' | 'uranus' | 'neptune', { r 1, axis 0..1 })
+    with its real tilt (earth leans to the right, 23.4); day and night follow the light. const city = earth.pin('Ankara', 39.9, 32.9); yield* city.show()
+    a place is turned to the viewer when earth.spin = turn - 90 - longitude, seen from that turn
+Molecule('H2O', { names true })      real angles; also H2 O2 N2 HCl NaCl CO CO2 SO2 NH3 CH4 C2H2 C2H4 C2H6 C6H6, or { atoms: [['O', x, y, z], ...], bonds: [[0, 1, lines], ...] } in ångström
+    it is 3 to 8 units wide. molecule.atoms[i] and molecule.links[i] are pieces of their own.
+Surface((x, z, me) => y, { from -3, to 3, tint, low: 'violet' })        its own number fields can be tweened; the height is calculated again in every frame
+Axes({ size 3, names: ['x', 'y', 'z'] })      Mark('text', { x, y, z, dot 0.06 })      a name at a place      Cluster([pieces], { x, y, z })      moves and turns them as one
+```
+For a shape the pieces do not have, the library three.js is in scope as THREE: `new Solid(new THREE.TorusKnotGeometry(1, 0.3, 128, 24), { tint })`. Nothing can be loaded, and the Space does the lights, the camera and the drawing.
+
 ## The stage
 
 ```

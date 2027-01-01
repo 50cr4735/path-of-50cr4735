@@ -6,7 +6,6 @@ import { button, countUp, report, select, toast, trouble } from '../ui.js';
 import { asset, call } from '../api.js';
 import { duck, sfx } from '../audio.js';
 import { burst } from '../fx.js';
-import { backdrop } from '../backdrop.js';
 import { meter } from '../meter.js';
 import { PARTS } from '../parts.js';
 import { rewritable, rewrite } from '../remake.js';
@@ -14,7 +13,8 @@ import { factory } from '../video/factory.js';
 import { timeline } from '../video/timeline.js';
 
 const SPEEDS = [0.75, 1, 1.25, 1.5, 2];
-const LIGHTS = { x: 0.44, y: 0.45, r: 0.4, glow: 0.85, floor: 0.9, horizon: 0.84, grid: 0.4, rain: 0.35, smoke: 0.3 };
+/** Filmin çevresi düz ve kımıltısızdır: göz filmden kaymasın. */
+const LIGHTS = { glow: 0.3, grid: 0, rain: 0, smoke: 0, dim: 1 };
 
 const clock = (seconds) => `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, '0')}`;
 
@@ -119,8 +119,6 @@ export async function video({ id, stage }) {
       toggle.title = playing ? t('theater.pause') : t('theater.play');
       toggle.setAttribute('aria-label', toggle.title);
       player.classList.toggle('playing', playing);
-      // Film başlayınca çevre kararır.
-      backdrop.to({ ...LIGHTS, dim: playing ? 0.9 : 0 });
       duck(playing);
     };
     film.addEventListener('play', () => swap(true));
@@ -210,7 +208,6 @@ export async function video({ id, stage }) {
           : button(t('common.back'), { kind: 'primary big', onclick: () => go('stage', { id, stage }) })),
     ].filter(Boolean));
     curtain.hidden = false;
-    backdrop.pulse(0.44, 0.45);
     sfx('fanfare');
     if (prize) {
       burst(prize, 'spark', 26, 380);

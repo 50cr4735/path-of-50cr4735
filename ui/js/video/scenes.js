@@ -310,7 +310,7 @@ export class Film {
     const entry = entries[i], before = entries[i - 1];
     const turn = before ? unit((time - entry.start + TURN / 2) / TURN) : 1;
     const stand = sage.stand(time, before, entry, turn);
-    ground.draw(ctx, time, sage.light(stand));
+    ground.draw(ctx, sage.light(stand));
     sage.draw(ctx, time, entry, stand, this.target);
     this.target = null;
     if (turn < 1) ground.tear(ctx, turn, time, () => this.scene(before, time), () => this.scene(entry, time));

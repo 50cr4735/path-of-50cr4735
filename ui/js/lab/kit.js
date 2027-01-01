@@ -8,5 +8,7 @@ export { Bars, Graph } from './graph.js';
 export { Formula, over, root, sub, sup } from './formula.js';
 export { Code } from './code.js';
 export { Circuit } from './circuit.js';
+export { Axes, Cluster, Mark, Rod, Solid, Space, Surface, Track, skin } from './space.js';
+export { Globe, Molecule } from './worlds.js';
 export { choice, match, order, slider, spot, toggle } from './controls.js';
 export { ease, lerp, unit as clamp } from '../video/look.js';

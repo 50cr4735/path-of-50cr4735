@@ -259,7 +259,7 @@ pub struct Attachment {
 }
 
 /// Ders videosu ile ders notunun şu anki görünümü. Çizimler değişince bir artırılır.
-pub const LOOK: u32 = 2;
+pub const LOOK: u32 = 3;
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct Journey {

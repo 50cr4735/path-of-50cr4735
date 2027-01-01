@@ -93,6 +93,8 @@ const area = (a) => Math.max(1, (a.x2 - a.x1) * (a.y2 - a.y1));
 /** Alanı dolu parçalar: üstlerine denk gelen yazı okunmaz. */
 const SOLID = new Set(['Box', 'Bubble', 'Table', 'Code', 'Steps', 'Graph', 'Bars', 'Meter', 'Cells', 'Recap', 'Change']);
 const PICTURE = new Set(['Icon', 'Ball', 'Counter', 'Title', 'Formula', 'Phrase', 'Label']);
+/** Kadrajdan taşması kusur sayılan üç boyutlu parçalar; yollar, çubuklar ve yüzeyler taşabilir. */
+const CUT = new Set(['Solid', 'Globe', 'Molecule', 'Cluster']);
 
 /** Çizilen yazıların ve parçaların ekrandaki yerlerini kaydeder, üst üste binenleri ve taşanları bulur. */
 class Eye {
@@ -169,6 +171,12 @@ class Eye {
         if (part > 0.14 && part < 0.86) this.fault(`x${id(node)}/${id(word.owner)}`, `the text "${word.text.slice(0, 28)}" of ${named(word.owner)} crosses the edge of ${named(node)}`);
         else if (part >= 0.86 && place > (order.get(word.owner) ?? 0)) this.fault(`b${id(node)}/${id(word.owner)}`, `the text "${word.text.slice(0, 28)}" of ${named(word.owner)} is hidden behind ${named(node)}`);
       }
+    }
+    // Bakış bir cisme yaklaşmışken ötekilerin kadrajdan çıkması olağandır.
+    for (const space of shown) if (space.bodies && calm && !space.goal.parent) for (const body of space.bodies) {
+      if (!CUT.has(body.constructor.name) || !(body.shown > 0.6 && body.alpha > 0.5)) continue;
+      const { x, y } = body.spot(), r = body.width * 0.35, box = { x1: x - r, x2: x + r, y1: y - r, y2: y + r };
+      if (meet(box, { x1: 0, x2: W, y1: 0, y2: STRIP }) < area(box) * 0.85) this.fault(`d${id(body)}`, `${named(body)} is cut off by the edge of the picture (its centre is at x ${Math.round(x)}, y ${Math.round(y)}): move it, or let space.view go further away`);
     }
     const bodies = shown.filter((node) => node.width > 0 && node.height > 0 && (SOLID.has(node.constructor.name) || PICTURE.has(node.constructor.name))).map((node) => ({ node, box: this.box(node) }));
     for (let i = 0; i < bodies.length; i++) for (let j = i + 1; j < bodies.length; j++) {
