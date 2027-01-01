@@ -17,26 +17,28 @@ use crate::error::{AppError, Code, Result};
 use crate::model::{Journey, Lang, Notes};
 
 pub struct Lesson {
+    /// Yazdırılabilir, açık zeminli belge.
     pub pdf: Vec<u8>,
-    /// Sayfaların PNG görüntüleri.
+    /// Uygulamada okunan koyu sayfaların PNG görüntüleri.
     pub pages: Vec<Vec<u8>>,
 }
 
 /// Uzun sürebilir; ayrı bir iş parçacığında çağrılmalıdır.
 pub fn lesson(journey: &Journey, index: usize, notes: &Notes) -> Result<Lesson> {
-    let data = document_data(journey, index, notes);
-    let text = data.to_string();
-    let world = Sheet::new(&text);
+    let mut data = document_data(journey, index, notes);
     let failed =
         |errors: Vec<String>| AppError::new(Code::Io, format!("PDF: {}", errors.join("; ")));
+    let mut typeset = |dark: bool| -> Result<PagedDocument> {
+        data["dark"] = dark.into();
+        typst::compile(&Sheet::new(&data.to_string()))
+            .output
+            .map_err(|errors| failed(errors.iter().map(|e| e.message.to_string()).collect()))
+    };
 
-    let document: PagedDocument = typst::compile(&world)
-        .output
-        .map_err(|errors| failed(errors.iter().map(|e| e.message.to_string()).collect()))?;
-    let pdf = typst_pdf::pdf(&document, &typst_pdf::PdfOptions::default())
+    let pdf = typst_pdf::pdf(&typeset(false)?, &typst_pdf::PdfOptions::default())
         .map_err(|errors| failed(errors.iter().map(|e| e.message.to_string()).collect()))?;
     let options = typst_render::RenderOptions { pixel_per_pt: 2.0.into(), ..Default::default() };
-    let pages = document
+    let pages = typeset(true)?
         .pages()
         .iter()
         .map(|page| {
@@ -282,9 +284,22 @@ static LIBRARY: LazyLock<LazyHash<Library>> = LazyLock::new(|| LazyHash::new(Lib
 static EMBEDDED: LazyLock<Vec<Font>> =
     LazyLock::new(|| typst_assets::fonts().flat_map(|data| Font::iter(Bytes::new(data))).collect());
 
-/// Gömülü yazı tiplerinin kapsamadığı yazılar için sistemden yüklenen dosyalar.
+/// Sistemden yüklenen yazı tipleri: metin yazı tipi her zaman, ötekiler o yazı geçiyorsa.
 type Script = (fn(char) -> bool, &'static [&'static str]);
 const SYSTEM_FONTS: &[Script] = &[
+    (
+        |_| true,
+        &[
+            "C:/Windows/Fonts/segoeui.ttf",
+            "C:/Windows/Fonts/segoeuib.ttf",
+            "C:/Windows/Fonts/segoeuii.ttf",
+            "C:/Windows/Fonts/segoeuiz.ttf",
+            "/usr/share/fonts/truetype/noto/NotoSans-Regular.ttf",
+            "/usr/share/fonts/truetype/noto/NotoSans-Bold.ttf",
+            "/usr/share/fonts/truetype/noto/NotoSans-Italic.ttf",
+            "/system/fonts/Roboto-Regular.ttf",
+        ],
+    ),
     (
         |c| matches!(c, '\u{2e80}'..='\u{9fff}' | '\u{f900}'..='\u{faff}' | '\u{ff00}'..='\u{ffef}'),
         &[
@@ -303,10 +318,6 @@ const SYSTEM_FONTS: &[Script] = &[
             "/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc",
             "/system/fonts/NotoSansCJK-Regular.ttc",
         ],
-    ),
-    (
-        |c| matches!(c, '\u{0530}'..='\u{08ff}' | '\u{10a0}'..='\u{10ff}' | '\u{fb1d}'..='\u{feff}'),
-        &["C:/Windows/Fonts/segoeui.ttf", "C:/Windows/Fonts/segoeuib.ttf"],
     ),
     (|c| matches!(c, '\u{0900}'..='\u{0dff}'), &["C:/Windows/Fonts/Nirmala.ttc"]),
     (|c| matches!(c, '\u{0e00}'..='\u{0eff}'), &["C:/Windows/Fonts/LeelawUI.ttf"]),
@@ -341,11 +352,10 @@ fn fonts_for(text: &str) -> Vec<Font> {
     fonts
 }
 
-/// Tek belgelik Typst dünyası: şablon, veri ve yazı tipleri. Diske erişmez.
+/// Tek belgelik Typst dünyası: şablon, yanındaki dosyalar ve yazı tipleri. Diske erişmez.
 struct Sheet {
     main: Source,
-    data_id: FileId,
-    data: Bytes,
+    files: HashMap<FileId, Bytes>,
     fonts: Vec<Font>,
     book: LazyHash<FontBook>,
 }
@@ -359,8 +369,11 @@ impl Sheet {
         let fonts = fonts_for(data);
         Self {
             main: Source::new(id("/main.typ"), include_str!("lesson.typ").into()),
-            data_id: id("/lesson.json"),
-            data: Bytes::from_string(data.to_string()),
+            files: HashMap::from([
+                (id("/lesson.json"), Bytes::from_string(data.to_string())),
+                (id("/cover.jpg"), Bytes::new(include_bytes!("cover.jpg"))),
+                (id("/code.tmTheme"), Bytes::new(include_bytes!("code.tmTheme"))),
+            ]),
             book: LazyHash::new(FontBook::from_fonts(&fonts)),
             fonts,
         }
@@ -385,7 +398,7 @@ impl World for Sheet {
     }
 
     fn file(&self, id: FileId) -> FileResult<Bytes> {
-        if id == self.data_id { Ok(self.data.clone()) } else { Err(FileError::AccessDenied) }
+        self.files.get(&id).cloned().ok_or(FileError::AccessDenied)
     }
 
     fn font(&self, index: usize) -> Option<Font> {
@@ -469,10 +482,12 @@ mod tests {
             minutes_per_day: 30,
             created_at: String::new(),
             attachments: vec![],
+            source_mode: Default::default(),
             units: vec![Unit { title: "1".into(), stage_count: 1, ..Default::default() }],
             stages: vec![Stage { objectives: vec!["a".into()], ..Default::default() }],
             xp: 0,
             completed_at: None,
+            look: 0,
         };
         let section = Section {
             heading: title.into(),
@@ -505,7 +520,11 @@ mod tests {
             assert!(!lesson.pages.is_empty());
             let page = image::load_from_memory(&lesson.pages[0]).unwrap();
             assert_eq!((page.width(), page.height()), (1191, 1684));
-            let text = pdf_extract::extract_text_from_mem(&lesson.pdf).unwrap();
+            let corner = page.to_rgb8().get_pixel(4, 1600).0;
+            assert!(corner.iter().all(|value| *value < 60), "sayfa koyu degil: {corner:?}");
+            let sheets = pdf_extract::extract_text_from_mem_by_pages(&lesson.pdf).unwrap();
+            assert_eq!(sheets.len(), lesson.pages.len(), "iki hal ayni sayfalara bolunmeli");
+            let text = sheets.join("\n");
             assert!(text.contains(title), "{lang:?}: {text}");
         }
     }
@@ -516,14 +535,7 @@ mod tests {
     fn samples() {
         let dir = std::path::PathBuf::from(std::env::var("POS_SAMPLES").unwrap());
         for (lang, title) in [(Lang::Tr, "Öğrenmeyi Öğrenmek"), (Lang::Zh, "学会学习")] {
-            let request = crate::ai::Request {
-                system: String::new(),
-                parts: vec![],
-                name: "notes",
-                schema: Value::Null,
-                lang,
-                stage: 0,
-            };
+            let request = crate::ai::Request { name: "notes", lang, ..Default::default() };
             let runtime =
                 tokio::runtime::Builder::new_current_thread().enable_all().build().unwrap();
             let text = runtime.block_on(crate::ai::demo::complete(&request)).unwrap();

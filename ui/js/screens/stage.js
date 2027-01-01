@@ -1,82 +1,89 @@
-// Basamak: dört kapılı bir tapınak. Video ve ders notu baştan açıktır; quiz ikisi
-// bitince, görev de quiz geçilince açılır.
+// Basamak: birbirine bağlı beş terminal. Video ve ders notu baştan açıktır; oyun ikisi
+// bitince, quiz oyun bitince, görev de quiz geçilince açılır.
 import { h, s, icon, wait } from '../dom.js';
 import { t, explain } from '../i18n.js';
 import { app, earn, go } from '../app.js';
 import { button, busy, countUp, dialog, report, trouble } from '../ui.js';
 import { call, on } from '../api.js';
 import { sfx } from '../audio.js';
-import { burst, coins } from '../fx.js';
+import { burst, cores } from '../fx.js';
 import { Companion } from '../companion.js';
+import { PARTS } from '../parts.js';
 import { factory } from '../video/factory.js';
-import { installVoice } from '../settings.js';
+import { installVoice, speaks } from '../settings.js';
+import { remake, rewritable, rewrite } from '../remake.js';
+import { asking, openChat } from '../chat.js';
 import { dayRange } from './path.js';
-import { lamp, purse } from './home.js';
+import { purse, streak } from './home.js';
 
-const PARTS = ['video', 'notes', 'quiz', 'task'];
-const PIECES = { video: ['notes', 'script', 'voice'], notes: ['notes', 'pdf'], quiz: ['notes', 'quiz'], task: ['notes', 'quiz'] };
-
-const ART = {
-  video: () => [
-    s('path', { class: 'ink', d: 'M22 34C40 20 80 20 98 34 104 84 90 118 60 130 30 118 16 84 22 34Z' }),
-    s('g', { class: 'ink' }, [24, 38, 53, 67, 82, 96].map((cx, i) => s('circle', { cx, cy: 30 - Math.sin((i / 5) * Math.PI) * 10, r: 10 }))),
-    s('path', { class: 'bone', d: 'M34 86Q60 124 86 86 60 98 34 86ZM34 62Q44 48 54 62 44 70 34 62ZM66 62Q76 48 86 62 76 70 66 62Z' }),
-    s('path', { class: 'line', d: 'M31 50Q43 38 55 48M65 48Q77 38 89 50M60 62V80' }),
-  ],
-  notes: () => [
-    s('path', { class: 'bone', d: 'M30 30H90V122H30Z' }),
-    s('path', { class: 'ink', d: 'M20 20H100V34H20ZM20 116H100V130H20ZM14 17H22V37H14ZM98 17H106V37H98ZM14 113H22V133H14ZM98 113H106V133H98Z' }),
-    s('path', { class: 'stroke', d: 'M40 48H80M40 60H74M40 72H80M40 84H68M40 96H77' }),
-  ],
-  quiz: () => [
-    s('path', { class: 'ink', d: 'M16 46L46 18 102 26 108 78 78 128 30 118Z' }),
-    s('path', { class: 'line', d: 'M23 49L49 25 95 32 100 77 74 120 35 112Z' }),
-    s('path', { class: 'mark', d: 'M43 58C43 34 82 36 81 58 80 74 62 72 62 90M62 104V106' }),
-  ],
-  task: () => [
-    s('path', { class: 'ink', d: 'M24 104H96V132H24ZM74 24L90 40 62 82 52 94 42 98 44 88 50 76Z' }),
-    s('path', { class: 'ink', d: 'M14 36L40 16 52 32 46 38 62 60 54 66 38 44 26 52Z' }),
-    s('path', { class: 'line', d: 'M32 112H60M68 120H88M56 78L78 46' }),
-    s('path', { class: 'spark', d: 'M40 84L28 76M36 94H22M60 100L66 90' }),
-  ],
+/** Her bölümün hazır olması gereken dosyaları. */
+const PIECES = {
+  video: ['notes', 'script', 'voice'], notes: ['notes', 'pdf'], game: ['notes', 'game'], quiz: ['notes', 'quiz'], task: ['notes', 'quiz'],
 };
 
-const column = () => s('svg', { class: 'column', viewBox: '0 0 60 400', preserveAspectRatio: 'none', 'aria-hidden': 'true' },
-  s('path', { class: 'shaft', d: 'M8 400L12 34H48L52 400Z' }),
-  s('path', { class: 'cap', d: 'M12 34C6 30 2 22 0 12V0H60V12C58 22 54 30 48 34Z' }),
-  s('path', { class: 'grooves', d: 'M17 392L20 42M26 392L27.5 42M34 392L32.5 42M43 392L40 42M3 12H57' }));
+// Terminallerin hologramları: [çizgiler, vurgular, dolgular]
+const ART = {
+  video: ['M20 28h80a6 6 0 016 6v48a6 6 0 01-6 6H20a6 6 0 01-6-6V34a6 6 0 016-6zM46 104h28M60 88v16', 'M24 78h12M24 70h7M86 38h10', 'M51 43v30l27-15z'],
+  notes: ['M34 14h38l18 18v72a5 5 0 01-5 5H35a5 5 0 01-5-5V19a5 5 0 014-5zM72 14v18h18', 'M42 48h36M42 60h36M42 72h22M42 84h30M42 96h16', ''],
+  game: ['M38 42h44a24 24 0 0123 30l-4 14a11 11 0 01-19 4L72 78H48L38 90a11 11 0 01-19-4l-4-14a24 24 0 0123-30zM60 42V27h16', 'M39 52v16M31 60h16', 'M81 51a4 4 0 100 8 4 4 0 000-8zM90 61a4 4 0 100 8 4 4 0 000-8z'],
+  quiz: ['M60 16a44 44 0 100 88 44 44 0 000-88zM60 4v8M60 108v8M4 60h8M108 60h8', 'M46 49a14 14 0 1127 5c-2 7-13 8-13 17M60 83v1', ''],
+  task: ['M60 14l40 23v46L60 106 20 83V37zM20 37l40 23 40-23M60 60v46', 'M40 25.5l40 23M30 54v14M40 60v14', 'M60 60l40-23v46L60 106z'],
+};
+const art = (part) => s('svg', { class: 'hologram', viewBox: '0 0 120 120', 'aria-hidden': 'true' },
+  ['lines', 'accent', 'fill'].map((cls, i) => ART[part][i] && s('path', { class: cls, d: ART[part][i] })));
 
 export async function stage({ id, stage: index, gained = 0 }) {
   const load = (prepare) => call('open_stage', { id, stage: index, prepare });
   const [journey, opened] = await Promise.all([call('get_journey', { id }), load(true)]);
   const info = journey.stages[index];
   let view = opened;
-  const doors = {};
+  const terminals = {};
   const stops = [];
   let told;
-  const sage = new Companion(Math.min(210, innerHeight * 0.25), { above: true });
+  const sage = new Companion(Math.min(240, innerHeight * 0.27));
   const money = purse(journey.xp - gained);
   factory.ensure(id, index, view);
 
+  /** Parça kullanıcının sohbetinden cevap mı bekliyor? */
+  const awaited = (piece) => asking(id, index).some(({ name }) => (name === 'repair'
+    ? view.pieces[piece].step === 'polishing'
+    : ({ lesson: 'notes', film: 'script', play: 'game', assessment: 'quiz' }[name] ?? name) === piece));
+
+  /** Hazırlanan parçanın o anki işi. */
+  const doing = (piece) => {
+    const { step } = view.pieces[piece];
+    if (awaited(piece)) return t('step.asking');
+    return step && step !== 'making' ? t(`step.${step}`) : t(`piece.${piece}`);
+  };
+
   function status(part) {
-    const done = { video: info.video_done, notes: info.notes_done, quiz: info.quiz_done, task: info.task_done }[part];
-    if (done) return { state: 'done', text: t('door.done') };
-    if (part === 'quiz' && !(info.video_done && info.notes_done)) return { state: 'locked', text: t('door.after.both') };
-    if (part === 'task' && !info.quiz_done) return { state: 'locked', text: t('door.after.quiz') };
-    if (part === 'video' && view.video) return { state: 'ready', text: t('door.watch') };
+    const { done } = PARTS.find(({ id: name }) => name === part);
+    // Yeniden yapılan video ya da oyunun eskisi, yenisi bitene kadar kullanılır.
+    const made = { video: view.video, game: view.game }[part];
+    const renewing = made && ((part === 'video' && view.stale) || PIECES[part].some((piece) => view.pieces[piece].state === 'working'));
+    if (info[done]) {
+      // Oyun bölümü gelmeden önce bitirilmiş basamağın oyunu sonradan hazırlanır.
+      const missing = part === 'game' && !made && view.pieces.game;
+      if (missing?.state === 'working' || missing?.state === 'failed') return { state: missing.state, text: missing.state === 'failed' ? t('terminal.failed') : doing('game'), error: missing.error };
+      return { state: 'done', text: t(renewing ? 'terminal.remaking' : 'terminal.done') };
+    }
+    if (part === 'game' && !(info.video_done && info.notes_done)) return { state: 'locked', text: t('terminal.after.both') };
+    if (part === 'quiz' && !info.game_done) return { state: 'locked', text: t('terminal.after.game') };
+    if (part === 'task' && !info.quiz_done) return { state: 'locked', text: t('terminal.after.quiz') };
+    if (made) return { state: 'ready', text: renewing ? t('terminal.remaking') : t(part === 'video' ? 'terminal.watch' : 'terminal.go.game') };
     const broken = PIECES[part].map((piece) => view.pieces[piece]).find((piece) => piece.state === 'failed');
-    if (broken) return { state: 'failed', text: t('door.failed'), error: broken.error };
+    if (broken) return { state: 'failed', text: t('terminal.failed'), error: broken.error };
     const waiting = PIECES[part].find((piece) => view.pieces[piece].state !== 'ready');
-    if (waiting) return { state: 'working', text: t(`piece.${waiting}`) };
+    if (waiting) return { state: 'working', text: doing(waiting), chat: awaited(waiting) };
     if (part === 'video') {
       const drawing = factory.state(id, index);
-      if (drawing?.error) return { state: 'failed', text: t('door.failed'), error: drawing.error };
+      if (drawing?.error) return { state: 'failed', text: t('terminal.failed'), error: drawing.error };
       return { state: 'working', text: t('piece.draw', { n: Math.floor((drawing?.progress ?? 0) * 100) }), peek: Boolean(drawing) };
     }
-    return { state: 'ready', text: t(`door.go.${part}`) };
+    return { state: 'ready', text: t(`terminal.go.${part}`) };
   }
 
-  /** Hazırlanamayan parça: nedeni, yeniden deneme ve video için atlama. */
+  /** Hazırlanamayan parça: nedeni, yeniden deneme; video ve oyun atlanabilir. */
   const fix = (part, error) => dialog((close) => [
     h('div', { class: 'row title' }, h('h2', { class: 'grow' }, t(`part.${part}`)),
       button('', { kind: 'ghost', icon: 'close', title: t('common.close'), onclick: () => close() })),
@@ -87,48 +94,72 @@ export async function stage({ id, stage: index, gained = 0 }) {
         view = await load(true);
         draw();
       },
-      extra: part === 'video' && button(t('door.skip.video'), {
-        kind: 'ghost',
-        onclick: async () => {
-          close();
-          try { await earn('complete_part', { id, stage: index, part }); go('stage', { id, stage: index }); } catch (e) { report(e); }
-        },
-      }),
+      extra: [
+        // Derse özel film çizilemiyorsa yeniden denemek yetmeyebilir; o zaman yeniden yazdırılır.
+        error.code === 'video' && view.script?.program && rewritable() && button(t('remake.video'), {
+          kind: 'ghost', icon: 'retry', onclick: () => { close(); rewrite(id, index, 'video'); },
+        }),
+        ['video', 'game'].includes(part) && button(t(`terminal.skip.${part}`), {
+          kind: 'ghost',
+          onclick: async () => {
+            close();
+            try { await earn('complete_part', { id, stage: index, part }); go('stage', { id, stage: index }); } catch (e) { report(e); }
+          },
+        }),
+      ],
     }),
   ]);
 
   function enter(part) {
-    const { state, error, peek } = status(part);
+    const { state, error, peek, chat } = status(part);
     if (state === 'failed') return fix(part, error);
-    if (state === 'locked') { sfx('heart'); sage.say(t(`door.locked.${part}`), { pose: 'think', stay: 7000 }); return undefined; }
-    if (state === 'working' && !peek) { sfx('hover'); sage.say(t('stage.sage.working'), { pose: 'think', stay: 7000 }); return undefined; }
+    if (state === 'locked') { sfx('cell'); sage.say(t(`terminal.locked.${part}`), { mood: 'stern', stay: 7000 }); return undefined; }
+    if (chat) return openChat();
+    if (state === 'working' && !peek) { sfx('hover'); sage.say(t('stage.sage.working'), { mood: 'think', stay: 7000 }); return undefined; }
     sfx('open');
     return go(part, { id, stage: index });
   }
 
+  // Ders seslendirilemediyse nedeni ve çözümü üst çubuktaki düğmededir.
+  const silent = view.voice?.engine === 'off' && app.settings.voice_engine !== 'off';
+  const revoice = () => remake(id, index, 'voice');
+  const mute = silent && button(t('stage.silent'), {
+    icon: 'sound', kind: 'ghost',
+    onclick: () => busy(mute, async () => {
+      const { problem } = view.voice, lang = journey.language;
+      // Ders hazırlanırken olmayan ses sonradan gelmiş olabilir.
+      const found = !problem && app.settings.voice_engine !== 'gemini' && (await call('voices').catch(() => [])).some((voice) => speaks(voice, lang));
+      await dialog((close) => silence(close, problem, found, lang));
+    }),
+  });
+
   function draw() {
-    for (const part of PARTS) {
+    if (mute) mute.hidden = view.voice?.engine !== 'off' || view.pieces.voice.state === 'working';
+    let reached = true;
+    for (const { id: part, done } of PARTS) {
       const { state, text } = status(part);
-      const door = doors[part];
-      const before = door.dataset.state;
-      door.className = `door ${state}`;
-      door.dataset.state = state;
-      door.querySelector('.door-state').textContent = text;
-      door.setAttribute('aria-label', `${t(`part.${part}`)}: ${text}`);
-      if (before && before !== state && state === 'ready') { sfx('step'); burst(door, 'dust', 16, 220); }
+      const node = terminals[part];
+      const before = node.dataset.state;
+      // Enerji hattı, bitirilen bölümlerin ardından bir sonraki terminale kadar yanar.
+      node.className = `terminal ${state}${reached ? ' reached' : ''}`;
+      reached &&= info[done];
+      node.dataset.state = state;
+      node.querySelector('.terminal-state').textContent = text;
+      node.setAttribute('aria-label', `${t(`part.${part}`)}: ${text}`);
+      if (before && before !== state && state === 'ready') { sfx('step'); burst(node, 'bit', 22, 260); }
     }
     if (told) guide();
   }
 
-  for (const part of PARTS) {
-    doors[part] = h('button', { type: 'button', data: { silent: '' }, onclick: () => enter(part) },
-      h('span', { class: 'doorway' },
-        h('span', { class: 'glow' }, s('svg', { class: 'door-art', viewBox: '0 0 120 150', 'aria-hidden': 'true' }, ART[part]())),
-        h('span', { class: 'leaf left' }), h('span', { class: 'leaf right' }),
-        h('span', { class: 'door-lock' }, icon('lock', 30)), h('span', { class: 'door-check' }, icon('check', 30))),
-      h('span', { class: 'door-name' }, t(`part.${part}`)),
-      h('span', { class: 'door-state' }));
-  }
+  PARTS.forEach(({ id: part }, i) => {
+    terminals[part] = h('button', { type: 'button', data: { silent: '' }, onclick: () => enter(part) },
+      h('span', { class: 'plug', 'aria-hidden': 'true' }, i + 1),
+      h('span', { class: 'terminal-screen' }, art(part),
+        h('i', { class: 'shutter left' }), h('i', { class: 'shutter right' }),
+        h('span', { class: 'badge lock' }, icon('lock', 28)), h('span', { class: 'badge check' }, icon('check', 24))),
+      h('b', { class: 'terminal-name' }, t(`part.${part}`)),
+      h('span', { class: 'terminal-state' }));
+  });
   draw();
 
   let reload;
@@ -141,74 +172,55 @@ export async function stage({ id, stage: index, gained = 0 }) {
   stops.push(await on('stage', (event) => { if (event.journey === id && event.stage === index) refresh(); }));
   // Dinlemeye başlayana kadar olup biten kaçmasın.
   refresh();
+  document.addEventListener('asks', draw);
+  stops.push(() => document.removeEventListener('asks', draw));
   const drawing = ({ detail }) => { if (detail.journey === id && detail.stage === index) (detail.done ? refresh() : draw()); };
   factory.addEventListener('change', drawing);
   stops.push(() => factory.removeEventListener('change', drawing));
 
   function advice() {
-    const next = PARTS.find((part) => status(part).state !== 'done');
+    const next = PARTS.map(({ id: part }) => part).find((part) => status(part).state !== 'done');
     if (!next) return t('stage.sage.done');
     const { state } = status(next);
-    if (state === 'working') return t('stage.sage.preparing');
+    if (state === 'working') return t(asking(id, index).length ? 'stage.sage.asking' : 'stage.sage.preparing');
     if (state === 'failed') return `${explain(status(next).error)} ${t('stage.sage.failed')}`;
     return t(`stage.sage.${next}`);
   }
 
-  /** Sokrates sıradaki işi söyler; kapılar değiştikçe sözünü yeniler. */
+  /** 50cr4735 sıradaki işi söyler; terminaller değiştikçe sözünü yeniler. */
   function guide() {
     const text = advice();
     if (text === told) return;
     told = text;
-    sage.say(text, { mood: { smile: 0.8 }, stay: 9000 });
+    sage.say(text, { mood: text === t('stage.sage.done') ? 'happy' : 'calm', stay: 9000 });
   }
 
-  // Ders seslendirilemediyse nedeni ve çözümü üst çubuktaki düğmededir.
-  const silent = view.voice?.engine === 'off' && app.settings.voice_engine !== 'off';
-  const remake = async () => {
-    try {
-      await factory.forget(id, index);
-      await call('remake_voice', { id, stage: index });
-      await go('stage', { id, stage: index });
-    } catch (error) {
-      report(error);
-      factory.ensure(id, index).catch(console.error);
-    }
-  };
-  const mute = silent && button(t('stage.silent'), {
-    icon: 'sound', kind: 'ghost',
-    onclick: () => dialog((close) => {
-      const again = button(t('stage.voice.again'), { kind: 'primary', icon: 'retry', onclick: () => busy(again, async () => { await remake(); close(); }) });
-      return [
-        h('h2', null, t('stage.silent')),
-        h('p', null, view.voice.problem ? explain(view.voice.problem) : t('stage.silent.text', { language: t(`language.${journey.language}`) })),
-        h('div', { class: 'row end' }, button(t('common.close'), { kind: 'ghost', onclick: () => close() }),
-          view.voice.problem ? again : installVoice(journey.language, async () => { close(); await remake(); })),
-      ];
-    }),
-  });
+  function silence(close, problem, found, lang) {
+    const again = button(t(found ? 'stage.voice.make' : 'stage.voice.again'), { kind: 'primary', icon: found ? 'sound' : 'retry', onclick: () => busy(again, async () => { await revoice(); close(); }) });
+    return [
+      h('h2', null, t('stage.silent')),
+      h('p', null, problem ? explain(problem) : t(found ? 'stage.silent.now' : 'stage.silent.text', { language: t(`language.${lang}`) })),
+      h('div', { class: 'row end' }, button(t('common.close'), { kind: 'ghost', onclick: () => close() }),
+        problem || found ? again : installVoice(lang, async () => { close(); await revoice(); })),
+    ];
+  }
 
   return {
     node: h('div', { class: 'stage-view' },
       h('header', { class: 'topbar' },
         button(journey.title, { kind: 'ghost', icon: 'back', onclick: () => go('path', { id }) }),
-        h('span', { class: 'grow' }), mute, lamp(), money),
-      h('div', { class: 'facade' },
-        s('svg', { class: 'pediment', viewBox: '0 0 1000 150', preserveAspectRatio: 'none', 'aria-hidden': 'true' },
-          s('path', { class: 'ink', d: 'M0 150L500 0 1000 150Z' }), s('path', { class: 'cut', d: 'M70 138L500 14 930 138Z', 'vector-effect': 'non-scaling-stroke' })),
-        h('span', { class: 'stage-number', 'aria-hidden': 'true' }, index + 1),
-        h('div', { class: 'entablature' },
-          h('small', null, `${t('path.step', { n: index + 1 })} · ${dayRange(info)}`), h('h1', null, info.title)),
-        h('div', { class: 'portico' }, column(), PARTS.flatMap((part) => [doors[part], column()])),
-        h('div', { class: 'steps-base', 'aria-hidden': 'true' }, h('i'), h('i'), h('i'))),
+        h('span', { class: 'grow' }), mute, streak(), money),
+      h('div', { class: 'stage-head' },
+        h('small', null, `${t('path.step', { n: index + 1 })} · ${dayRange(info)}`), h('h1', null, info.title)),
+      h('div', { class: 'terminals' }, Object.values(terminals)),
       h('div', { class: 'stage-side' }, sage.node)),
-    sky: { day: 0.72, sea: 0.88, sunX: 0.5, sunY: 0.3, sunR: 0.3, dim: 0.05, lift: 0 },
-    land: { sea: 0.88, hills: true },
+    scene: { x: 0.5, y: 0.46, r: 0.36, glow: 0.85, floor: 1, horizon: 0.74, grid: 0.5, rain: 0.45, smoke: 0.35 },
     keep: () => ({ id, stage: index }),
     enter: async () => {
       if (gained) {
         await wait(450);
-        coins(sage.node, money, Math.min(16, 6 + gained / 4));
-        sfx('coin');
+        cores(sage.node, money, Math.min(16, 6 + gained / 4));
+        sfx('core');
         await wait(850);
         countUp(money.querySelector('b'), journey.xp, { from: journey.xp - gained });
         money.classList.add('bump');

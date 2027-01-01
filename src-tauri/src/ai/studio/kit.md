@@ -1,0 +1,134 @@
+# The kit
+
+You write plain modern JavaScript. Besides the language itself only the names below exist, and they are already in scope. There is no import, no timer, no document, no internet and no file; emoji, your own drawing code and the pieces below are all the pictures you have.
+
+## The picture
+
+It is 1280 × 720 units: x runs to the right, y runs down. Everything below y = 630 is taken by the app, so keep every piece and every text inside x 24 to 1256 and y 24 to 610.
+
+## Flows: everything that moves
+
+A flow is what a generator function (`function*`) or a method of a piece returns. It advances 60 times a second. Calling `ball.show()` alone does nothing; a flow has to be run in one of three ways:
+- `yield* flow` runs it and waits for its end,
+- a helper such as `all(...)` runs it as part of something bigger,
+- `stage.run(flow)` lets it run in the background while the code goes on.
+
+Wherever a flow is expected you may also give a function that returns one: `() => ball.to({ x: ball.x + 100 })`. Do so whenever it starts later than the line is read, because its values are then read at the right moment. One flow runs only once. Never use async or await.
+
+```
+wait(seconds)
+tween(target, { field: number, ... }, seconds = 0.8, curve = curves.smooth)   moves number fields of a piece or of any object of yours
+curves.linear | smooth | out (arrives slowly) | in (starts slowly, falls) | spring (overshoots a little)
+all(flow, ...)                together, ends with the last one
+chain(flow, ...)              one after another
+after(seconds, flow)
+stagger(gap, flow, ...)       each starts `gap` seconds after the one before
+forever(function* () { ...; yield; })   repeats without end, only inside stage.run: a simulation that advances one step per frame
+clamp(value) -> 0..1, lerp(a, b, part), ease(part)
+```
+
+## What every piece has
+
+The last argument of every piece is an object of options. All of them take x and y (the centre of the piece; without them the centre of the free area), scale, angle (degrees), alpha, tint, z (higher is drawn in front) and hud: true (the camera does not move it).
+
+tint is one of cyan (the default), amber, violet, teal, rose, green, blue, orange, white, grey, or a CSS colour.
+
+A piece cannot be seen before its `show()`. These are flows:
+```
+show(seconds)   hide(seconds)   to({ x, y, scale, angle, alpha, ... }, seconds, curve)
+pulse()   lights up for a moment         shake()   for something wrong
+```
+These are plain: `piece.x = 300`, `piece.tint = 'rose'`, `piece.spot(dx, dy)` -> { x, y } of its centre or of a point inside it, `piece.width`, `piece.height` (a Box, Label or Steps finds its height from its text).
+
+`**word**` inside a text is written in the tint. Texts shrink when they do not fit, so keep them short.
+
+## Pieces
+
+```
+Label(text, { size 34, width 0, align 'center' | 'left', color 'white' })
+    width makes it wrap; with align 'left' x is its left edge. Flow: write(newText), also for a Box and a Bubble
+Title(text, { over })                 the big title with a line of light, centred at (640, 540); over is a small line above it
+Counter({ value, unit, digits 0, size 60, label })                 a number; tween its value
+Icon('🌍', { size 100, label, natural false })                     an emoji as a hologram in the tint; natural: true keeps its own colours
+Ball(text, { r 40, sign, label })                                   a lit sphere: atom, planet, particle, node. sign is '+' or '−'
+Box(text, { width 280, height, icon, note, size 28 })              a plate: an emoji at the left, a text, a smaller note below it
+Bubble(text, { width 340, side 'left' | 'right' | 'bottom', who }) speech; side is where its tail points
+Arrow(from, to, { thick 4, bend 0, label, dashed, both, gap 12, tip true })
+    from and to are pieces or { x, y }, and the arrow follows them when they move. bend -1..1 curves it.
+    Flow: send(count, seconds, tint) lets pulses of light travel along it. tween(arrow, { stream: 1 }) keeps light flowing.
+Path([[x, y], ...], { thick 4, smooth, closed, fill, dashed, tip })
+    a line or shape that draws itself. Without x and y its points are places in the picture; with x and y they are measured from there.
+    fill is true or a colour. Flows: morph(newPoints, seconds), ride(piece, seconds, { from 0, to 1, turn }) moves a piece along it. at(0..1) -> { x, y }
+Stream(path | arrow | points, { count 12, speed 120, r 7, sign, natural: '🚗' })     particles that flow along it: current, blood, traffic, data
+Particles({ width 320, height 220, count 30, speed 90, spread 1, r 8, wall, sign, other: 'rose', share 0..1 })
+    particles in a space: gas, crowd, solution. wall draws the vessel; share is the part that has the tint `other`.
+Wave({ width 520, length 130, tall 50, speed 120 })                a travelling wave
+Meter({ kind 'dial' | 'bar' | 'tank', value, min 0, max 100, unit, digits 0, label, width, height })
+    the texts of a bar stand above it, the label of a tank below it
+```
+All numbers of Stream, Particles, Wave and Meter can be tweened while they run.
+
+Pieces that open row by row. Flows: next() brings the next row, show() all that are left, mark(i) lights row i (the first is 0, -1 is none). at(i) is the place of a row.
+```
+Steps(['text' or { text, note, icon, tint }, ...], { width 620, numbers true })       steps or points, one below the other
+Timeline([{ when, what, icon, tint }, ...], { width 780 })                            2 to 5 events; it is 440 high
+Table([['head', 'head'], ['cell', 'cell'], ...], { width 760, head true })           mark(row, column) lights one cell
+Change([{ name, from, to, note, icon, tint }, ...], { width 560 })                    what changes: name  from → to  note
+Bars([{ label, value, tint, icon }, ...], { width 640, height 360, unit, max, digits 1 })        also the flow set(i, value)
+Phrase('a sentence', { size 46, width 780, notes: ['below word 0', ...] })            a sentence word by word, for languages. Flows: mark('word' or index, { tint, note }), swap(index, 'new word')
+Cells({ columns 5, rows 3, size 58, gap 7 })                                          a grid: memory, calendar, fraction, chance. Flows: fill(index or [indexes], { tint, text, gap }), empty(indexes)
+Code('source', { width 760, size 25, language })                                      a code window. Flows: type(seconds) writes it, next() one line, mark(2) or mark([1, 3]) lights lines (the first is 1), mark() all, run('output') shows the result below it
+```
+
+```
+Graph({ width 480, height 360, across: { name, unit, min 0, max 10, step, tint }, up: { the same } })       leave 70 free at its left and below it
+    step: 0 leaves the numbers of an axis out, for a graph that shows only the shape of something
+    graph.curve((x) => y, { from, to, tint, label, dashed }).show(seconds)
+    graph.dot(x, y, { label, tint, guide }).show()          guide: true draws lines to both axes
+    graph.area((x) => y, from, to, { tint }).show()
+    graph.trace(() => [x, y], { tint, label })              a line that follows changing values from now on; end it with the flow finish()
+    graph.leap([x1, y1], [x2, y2], 'text across', 'text up')    a flow: arrows on the axes that compare two points
+    graph.at(x, y) -> { x, y } in the picture
+Formula({ size 84, tints: { m: 'amber', a: 'cyan' } })      it needs no show()
+    a spec is a string of symbols with spaces, 'F = m × a', or an array with over(top, bottom), sup(base, power), sub(base, index) and root(inside): ['v', '=', over('s', 't')]
+    Flows: write(spec); morph(spec) lets equal symbols glide to their new places; bring(spec, 'F', piece) lets one symbol of the spec fly in from a piece; mark('F')
+    { key: 'm', text: '2 kg' } in place of 'm' lets morph put a number where the symbol was.
+Circuit({ volts 3, ohms 300, width 560, height 316, names: { V, I, R } })
+    battery, ammeter, resistor and electrons that flow by I = V / R. Tween volts and ohms; circuit.amps is the current; tween(circuit.tags, { V: 1, I: 1, R: 1 }) shows the values.
+    lab: 0 turns it into a lamp with a switch: tween closed and lamp between 0 and 1. circuit.spot('V' | 'I' | 'R' | 'top')
+```
+
+Together:
+```
+Group([pieces], { x, y })       moves, turns and scales them as one; their x and y count from the centre of the group
+row(pieces, { x, y, gap 28 })   column(pieces, { x, y, gap 20 })   grid(pieces, { x, y, columns 3, gap 28 })   ring(pieces, { x, y, r 190, from -90 })
+    put the pieces in place and return them: stagger(0.15, ...row([a, b, c]).map((piece) => piece.show()))
+```
+
+## Your own drawings
+
+`Drawing` is for everything the pieces cannot show: a heart, a lever, a map, a cell, an orbit, the sea. It is often the best piece of a lesson.
+```
+const pendulum = new Drawing((g, me, stage) => { ... }, { x: 820, y: 120, width: 300, height: 320, swing: 0.5 })
+```
+`g` is a CanvasRenderingContext2D whose (0, 0) is the x and y of the piece. The function draws one frame, so it reads only `me` and `stage.time`. Your own number fields can be tweened: `tween(pendulum, { swing: 0 }, 2)`. Helpers:
+```
+TINT.cyan, TINT.amber, ...  (me.tint is such a colour already)      fade(tint, 0..1) -> the colour, see-through      blend(tintA, tintB, 0..1)
+glow(g, x, y, radius, tint, power)      sphere(g, x, y, radius, tint, sign)
+panel(g, left, top, width, height, { tint })                      a plate, measured from its top left corner
+word(g, text, x, y, { size 24, weight 600, color, align })        one line of text on its baseline
+tagged(g, text, x, y, { size 22, color, align 'center' })         the same, readable on top of anything
+number(value, digits), amount(value, unit, digits)                numbers as the learner's language writes them
+```
+
+## The stage
+
+```
+stage.add(piece)  puts it there without showing it       stage.remove(piece)
+stage.run(flow, ...)                        in the background
+stage.clear(keep)                           a flow that hides and removes everything except `keep` (a piece or an array)
+stage.look(piece | { x, y }, zoom, seconds) a flow that moves the camera; stage.home(seconds) brings it back
+stage.flash(power, tint)                    a flow: light for an important moment
+stage.sound(name, power 0..1)               tick, switch, drop, draw, rise, fall, press, dive, fly, chime, think, beat, bloom, wrong, win
+stage.time                                  seconds since the start
+```

@@ -114,7 +114,8 @@ fn the_interface_uses_only_texts_that_exist_and_every_text_is_used() {
             key
         })
         .collect();
-    codes.insert("error.unknown".into());
+    // Arayüzün kendi hataları.
+    codes.extend(["error.unknown", "error.video"].map(String::from));
     let explained: BTreeSet<String> =
         turkish.keys().filter(|key| key.starts_with("error.")).cloned().collect();
     assert_eq!(codes, explained);
@@ -125,10 +126,11 @@ fn the_interface_uses_only_texts_that_exist_and_every_text_is_used() {
         }
     }
 
-    // t(`level.${…}`) gibi kullanımlarda anahtarın başı bilinir.
-    let prefixes: Vec<&str> = between(&source, "t(`", '`')
-        .into_iter()
-        .filter_map(|template| template.split_once("${"))
+    // t(`level.${…}`) gibi kullanımlarda anahtarın başı bilinir; `fault(` gibi adlar sayılmaz.
+    let prefixes: Vec<&str> = source
+        .match_indices("t(`")
+        .filter(|(at, _)| !source[..*at].ends_with(char::is_alphanumeric))
+        .filter_map(|(at, _)| source[at + 3..].split('`').next()?.split_once("${"))
         .map(|(start, _)| start)
         .collect();
     for prefix in &prefixes {

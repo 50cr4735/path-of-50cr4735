@@ -18,8 +18,9 @@
         "minHeight": 680,
         "center": true,
         "theme": "Dark",
-        "backgroundColor": "#1b1512",
-        "dragDropEnabled": true
+        "backgroundColor": "#060a13",
+        "dragDropEnabled": true,
+        "additionalBrowserArgs": "--disable-features=msWebOOUI,msPdfOOUI,msSmartScreenProtection --autoplay-policy=no-user-gesture-required --js-flags=--max-old-space-size=1024"
       }
     ],
     "security": {
@@ -53,6 +54,10 @@
     ],
     "publisher": "50cr4735",
     "category": "Education",
+    "resources": {
+      "okur/NOTICE": "lisanslar/okur-NOTICE.txt",
+      "okur/LICENSE": "lisanslar/okur-LICENSE.txt"
+    },
     "shortDescription": "Path of 50cr4735",
     "homepage": "https://github.com/50cr4735/path-of-50cr4735",
     "longDescription": "Kişiye özel, yapay zeka destekli öğrenme yolculuğu.",
@@ -67,7 +72,10 @@
           "Russian",
           "SimpChinese"
         ],
-        "installerIcon": "icons/icon.ico"
+        "installerIcon": "icons/icon.ico",
+        "headerImage": "icons/installer-top.bmp",
+        "sidebarImage": "icons/installer-side.bmp",
+        "installerHooks": "installer.nsh"
       }
     }
   },

@@ -29,7 +29,8 @@ fn body(client: &Client, request: &Request) -> Value {
     }
     // Varsayılan bağlam penceresi küçüktür ve taşan kısım sessizce kesilir.
     let prompt_tokens = (prompt.chars().count() + request.system.chars().count()) / 3;
-    let context = (prompt_tokens + 8_000).next_power_of_two().clamp(16_384, 131_072);
+    let answer = if matches!(request.name, "film" | "play" | "repair") { 20_000 } else { 8_000 };
+    let context = (prompt_tokens + answer).next_power_of_two().clamp(16_384, 131_072);
     json!({
         "model": client.model,
         "messages": [{"role": "system", "content": request.system}, message],

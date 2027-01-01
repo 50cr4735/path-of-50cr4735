@@ -4,7 +4,8 @@
 //! profile.json  settings.json  activity.json
 //! journeys/<id>/journey.json
 //! journeys/<id>/files/<ek>
-//! journeys/<id>/stages/<n>/{notes,script,voice,quiz,task}.json  lesson.pdf  lesson.mp4
+//! journeys/<id>/source.json  (yalnızca kaynağa bağlı yolculukta: belgenin bölümleri)
+//! journeys/<id>/stages/<n>/{notes,script,voice,game,quiz,task}.json  lesson.pdf  lesson.mp4
 //! ```
 
 use std::fs;
@@ -16,7 +17,8 @@ use serde::Serialize;
 use serde::de::DeserializeOwned;
 
 use crate::error::{AppError, Code, Result};
-use crate::model::{Activity, Journey, Profile, Settings};
+use crate::model::{Activity, Journey, LOOK, Profile, Settings};
+use crate::state::Piece;
 
 pub struct Store {
     root: PathBuf,
@@ -27,7 +29,9 @@ pub struct Store {
 impl Store {
     pub fn open(root: PathBuf) -> Result<Self> {
         fs::create_dir_all(root.join("journeys"))?;
-        Ok(Self { root, write_lock: Mutex::new(()) })
+        let store = Self { root, write_lock: Mutex::new(()) };
+        store.refresh_looks();
+        Ok(store)
     }
 
     pub fn root(&self) -> &Path {
@@ -76,7 +80,7 @@ impl Store {
     }
 
     pub fn journey(&self, id: &str) -> Result<Journey> {
-        read_json(&self.journey_dir(id)?.join("journey.json"))
+        read_json(&self.journey_dir(id)?.join("journey.json")).map(Journey::upgraded)
     }
 
     pub fn save_journey(&self, journey: &Journey) -> Result<()> {
@@ -105,9 +109,33 @@ impl Store {
         let mut journeys: Vec<Journey> = entries
             .flatten()
             .filter_map(|entry| read_json(&entry.path().join("journey.json")).ok())
+            .map(Journey::upgraded)
             .collect();
         journeys.sort_by(|a, b| b.created_at.cmp(&a.created_at));
         journeys
+    }
+
+    /// Eski görünümle çizilmiş videolar ve ders notları silinir. Dersin metni ve sesi durduğu
+    /// için basamak açılınca yapay zekaya sorulmadan yeni görünümle yeniden çizilirler.
+    fn refresh_looks(&self) {
+        for mut journey in self.journeys() {
+            if journey.look >= LOOK {
+                continue;
+            }
+            for index in 0..journey.stages.len() {
+                let Ok(dir) = self.stage_dir(&journey.id, index) else { continue };
+                let has = |piece: Piece| dir.join(piece.file()).is_file();
+                if has(Piece::Script) && has(Piece::Voice) {
+                    let _ = fs::remove_file(dir.join(crate::video::FILE));
+                }
+                if has(Piece::Notes) {
+                    let _ = fs::remove_file(dir.join(Piece::Pdf.file()));
+                    let _ = fs::remove_dir_all(dir.join("pages"));
+                }
+            }
+            journey.look = LOOK;
+            let _ = self.save_journey(&journey);
+        }
     }
 
     pub fn delete_journey(&self, id: &str) -> Result<()> {
@@ -189,10 +217,12 @@ mod tests {
             minutes_per_day: 30,
             created_at: created_at.into(),
             attachments: vec![],
+            source_mode: Default::default(),
             units: vec![],
             stages: vec![Stage::default(); 3],
             xp: 0,
             completed_at: None,
+            look: LOOK,
         }
     }
 
@@ -216,6 +246,40 @@ mod tests {
 
         temp.0.delete_journey("eski").unwrap();
         assert_eq!(temp.0.journeys().len(), 1);
+    }
+
+    #[test]
+    fn lessons_drawn_with_an_old_look_are_cleared_once() {
+        let temp = TempStore::new();
+        let old = Journey { look: 1, ..journey("eski", "2026-01-01T00:00:00Z") };
+        temp.0.save_journey(&old).unwrap();
+        temp.0.save_journey(&journey("yeni", "2026-02-01T00:00:00Z")).unwrap();
+        let drawn = ["lesson.mp4", "lesson.pdf", "pages/01.png"];
+        let kept = ["notes.json", "script.json", "voice.json", "voice/01.wav", "quiz.json"];
+        let fill = |id: &str, stage: usize, names: &[&str]| {
+            let dir = temp.0.stage_dir(id, stage).unwrap();
+            names.iter().for_each(|name| write_file(&dir.join(name), b"{}").unwrap());
+        };
+        for id in ["eski", "yeni"] {
+            fill(id, 0, &[&drawn[..], &kept[..]].concat());
+        }
+        // Yeniden çizilemeyecek olan olduğu gibi kalır.
+        fill("eski", 1, &["lesson.mp4", "lesson.pdf"]);
+
+        let again = Store::open(temp.0.root().to_path_buf()).unwrap();
+        let there = |id: &str, stage: usize, name: &str| {
+            again.stage_dir(id, stage).unwrap().join(name).exists()
+        };
+        assert!(drawn.iter().all(|name| !there("eski", 0, name)));
+        assert!(kept.iter().all(|name| there("eski", 0, name)));
+        assert!(there("eski", 1, "lesson.mp4") && there("eski", 1, "lesson.pdf"));
+        assert!(drawn.iter().all(|name| there("yeni", 0, name)));
+        assert_eq!(again.journey("eski").unwrap().look, LOOK);
+
+        // Yenilenen ders sonraki açılışta silinmez.
+        write_file(&again.stage_dir("eski", 0).unwrap().join("lesson.mp4"), b"yeni").unwrap();
+        let later = Store::open(temp.0.root().to_path_buf()).unwrap();
+        assert!(later.stage_dir("eski", 0).unwrap().join("lesson.mp4").is_file());
     }
 
     #[test]

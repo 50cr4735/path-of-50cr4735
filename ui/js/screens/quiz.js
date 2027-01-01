@@ -1,4 +1,4 @@
-// Quiz: beş kalp, artan seri ve yanlışların geri geldiği soru kuyruğu.
+// Quiz: beş enerji hücresi, artan seri ve yanlışların geri geldiği soru kuyruğu.
 // Yanıtlar Rust tarafında denetlenir; doğru yanıt buraya ancak denetimden sonra gelir.
 import { h, icon, rich, wait } from '../dom.js';
 import { t } from '../i18n.js';
@@ -8,14 +8,14 @@ import { call } from '../api.js';
 import { sfx } from '../audio.js';
 import { burst, leaves } from '../fx.js';
 import { Companion } from '../companion.js';
-import { sky } from '../sky.js';
-import { meanderBar } from '../meander.js';
+import { backdrop } from '../backdrop.js';
+import { meter } from '../meter.js';
 
-const HEARTS = 5;
+const CELLS = 5;
 const PRAISE = 5;
 
-/** Gece başlar; her doğru yanıtla şafak biraz daha yaklaşır. */
-const dawn = (part) => ({ day: 0.98 - part * 0.44, sea: 0.79, sunX: 0.87, sunY: 0.92 - part * 0.64, sunR: 0.1, dim: 0.26, lift: 0 });
+/** Karanlıkta başlar; her doğru yanıtla arkadaki çekirdek biraz daha parlar. */
+const power = (part) => ({ x: 0.5, y: 0.36, r: 0.3, glow: 0.35 + part * 1.1, ring: part * 0.8, grid: 0.5, rain: 0.35 + part * 0.2, smoke: 0.3, dim: 0.12 });
 
 /** Öğeler yeni yerlerine süzülür (FLIP). */
 function moveSmoothly(nodes, change) {
@@ -61,7 +61,7 @@ const KINDS = {
     return { node: h('div', { class: 'slabs duo', role: 'radiogroup' }, slabs), answers: () => (value ? [value] : null), keys: slabs, mark: marker(slabs, ['true', 'false']) };
   },
   blank(question, changed) {
-    const slots = Array.from({ length: question.blanks }, () => h('span', { class: 'slot' }));
+    const slots = Array.from({ length: question.blanks }, () => h('span', { class: 'gap' }));
     const bank = h('div', { class: 'bank' });
     const tiles = question.options.map((word, i) => {
       const home = h('span', { class: 'tile-home' });
@@ -122,7 +122,7 @@ const KINDS = {
         const [left, right] = side === 'left' ? [i, active.i] : [active.i, i];
         pairs.set(left, right);
         active = null;
-        sfx('coin');
+        sfx('core');
       } else active = active?.side === side && active.i === i ? null : { side, i };
       paint();
       changed();
@@ -149,22 +149,23 @@ const KINDS = {
 };
 
 export async function quiz({ id, stage }) {
-  const journey = await call('get_journey', { id });
+  const [journey, view] = await Promise.all([call('get_journey', { id }), call('open_stage', { id, stage, prepare: false })]);
+  if (view.pieces.quiz.state !== 'ready') return go('stage', { id, stage });
   const info = journey.stages[stage];
   let state = await call('quiz_start', { id, stage });
   let current = null, phase = 'answer', finish;
-  const progress = meanderBar(18, t('quiz.progress'));
-  const hearts = h('div', { class: 'hearts', role: 'img' }, Array.from({ length: HEARTS }, () => icon('heart', 26)));
+  const progress = meter(state.total, t('quiz.progress'));
+  const cells = h('div', { class: 'cells', role: 'img' }, Array.from({ length: CELLS }, () => icon('cell', 26)));
   const combo = h('span', { class: 'combo', hidden: true });
   const body = h('div', { class: 'quiz-body' });
   const verdict = h('div', { class: 'quiz-verdict', role: 'status' });
   const check = button(t('quiz.check'), { kind: 'primary big', onclick: () => ({ answer: submit, next: ask, over: finish })[phase]() });
   const foot = h('footer', { class: 'quiz-foot' }, verdict, check);
-  const sage = new Companion(Math.min(200, innerHeight * 0.24), { above: true });
+  const sage = new Companion(Math.min(220, innerHeight * 0.26), { above: true });
 
-  const showHearts = (left) => {
-    [...hearts.children].forEach((heart, i) => heart.classList.toggle('lost', i >= left));
-    hearts.setAttribute('aria-label', t('quiz.hearts', { n: left }));
+  const showCells = (left) => {
+    [...cells.children].forEach((cell, i) => cell.classList.toggle('lost', i >= left));
+    cells.setAttribute('aria-label', t('quiz.cells', { n: left }));
   };
 
   function ask() {
@@ -181,7 +182,7 @@ export async function quiz({ id, stage }) {
       current.node);
     body.replaceChildren(card);
     body.scrollTop = 0;
-    sage.pose('rest');
+    sage.mood();
     sage.hush();
   }
 
@@ -199,7 +200,7 @@ export async function quiz({ id, stage }) {
     body.firstChild.inert = true;
     current.mark?.(result.solution);
     progress.set(result.solved / result.total);
-    sky.to(dawn(result.solved / result.total));
+    backdrop.to(power(result.solved / result.total));
     foot.className = `quiz-foot ${result.correct ? 'right' : 'wrong'}`;
     const praise = t(`quiz.praise.${Math.floor(Math.random() * PRAISE)}`);
     verdict.replaceChildren(...[
@@ -212,14 +213,17 @@ export async function quiz({ id, stage }) {
     if (result.correct) {
       if (result.combo > 1) { sfx('combo', result.combo); combo.classList.remove('hit'); void combo.offsetWidth; combo.classList.add('hit'); } else sfx('correct');
       burst(body.querySelector('[aria-checked=true], .tile, .typed') ?? body, 'spark', 14 + result.combo * 4, 300);
-      sage.pose(result.combo > 2 ? 'up' : 'open', { smile: 0.95, brow: 0.4 });
+      sage.mood(result.combo > 2 ? 'proud' : 'happy');
+      sage.react('good');
+      backdrop.pulse(0.5, 0.5, 0.7);
     } else {
       sfx('wrong');
-      const lost = hearts.children[result.hearts];
-      if (lost) { burst(lost, 'shard', 10, 200); setTimeout(() => sfx('heart'), 260); }
-      sage.pose('think', { smile: 0, brow: -0.7 });
+      const lost = cells.children[result.cells];
+      if (lost) { burst(lost, 'shard', 10, 200); setTimeout(() => sfx('cell'), 260); }
+      sage.mood('sad');
+      sage.react('bad');
     }
-    showHearts(result.hearts);
+    showCells(result.cells);
     phase = 'next';
     check.lastChild.textContent = t('common.next');
     check.className = `btn big ${result.correct ? 'good' : 'danger'}`;
@@ -243,15 +247,15 @@ export async function quiz({ id, stage }) {
       h('div', { class: 'tallies' },
         h('div', null, score, h('small', null, t('quiz.score'))),
         h('div', null, h('b', null, result.best_combo), h('small', null, t('quiz.best'))),
-        h('div', { class: 'gold' }, xp, h('small', null, t('stat.xp.short')))),
+        h('div', { class: 'gain' }, xp, h('small', null, t('stat.xp.short')))),
       h('div', { class: 'row center' },
         button(t('quiz.back'), { onclick: () => go('stage', { id, stage, gained: reward.gained }) }),
-        !info.task_done && button(t('quiz.task'), { kind: 'gold big', icon: 'next', onclick: () => go('task', { id, stage }) })));
+        !info.task_done && button(t('theater.next.task'), { kind: 'primary big', icon: 'next', onclick: () => go('task', { id, stage }) })));
     countUp(score, result.score, { format: (n) => t('quiz.percent', { n }) });
     countUp(xp, reward.gained, { format: (n) => `+${n}` });
     sfx('fanfare');
     leaves(result.score === 100 ? 90 : 45);
-    sage.say(t(result.score === 100 ? 'quiz.sage.perfect' : 'quiz.sage.passed'), { pose: 'up', mood: { smile: 1, laurel: 1 } });
+    sage.say(t(result.score === 100 ? 'quiz.sage.perfect' : 'quiz.sage.passed'), { mood: 'proud' });
   }
 
   function lostAll() {
@@ -260,7 +264,7 @@ export async function quiz({ id, stage }) {
       h('div', { class: 'row center' },
         button(t('quiz.notes'), { icon: 'file', onclick: () => go('notes', { id, stage }) }),
         button(t('quiz.restart'), { kind: 'primary big', icon: 'retry', onclick: () => go('quiz', { id, stage }) })));
-    sage.say(t('quiz.sage.failed'), { pose: 'open', mood: { smile: 0.3, brow: -0.4 } });
+    sage.say(t('quiz.sage.failed'), { mood: 'sad' });
   }
 
   function keys(event) {
@@ -279,11 +283,10 @@ export async function quiz({ id, stage }) {
     node: h('div', { class: 'quiz' },
       h('header', { class: 'topbar' },
         button('', { kind: 'ghost', icon: 'close', title: t('common.close'), onclick: leaveQuiz }),
-        h('div', { class: 'grow' }, progress), combo, hearts),
+        h('div', { class: 'grow' }, progress), combo, cells),
       body, h('div', { class: 'quiz-sage' }, sage.node), foot),
-    sky: dawn(0),
-    land: { sea: 0.79, hills: true },
-    enter: async () => { showHearts(HEARTS); ask(); await wait(300); sfx('open'); },
+    scene: power(0),
+    enter: async () => { showCells(CELLS); ask(); await wait(300); sfx('open'); },
     leave: () => removeEventListener('keydown', keys),
   };
 }

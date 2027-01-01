@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Koyu sayfadaki kod bloklarının renkleri. -->
+<plist version="1.0">
+<dict>
+  <key>name</key><string>50cr4735</string>
+  <key>settings</key>
+  <array>
+    <dict><key>settings</key><dict><key>background</key><string>#050c17</string><key>foreground</key><string>#dcebf2</string></dict></dict>
+    <dict><key>scope</key><string>comment</string><key>settings</key><dict><key>foreground</key><string>#8aa1b5</string></dict></dict>
+    <dict><key>scope</key><string>string, markup.raw</string><key>settings</key><dict><key>foreground</key><string>#8fe8b4</string></dict></dict>
+    <dict><key>scope</key><string>constant, constant.numeric, constant.language</string><key>settings</key><dict><key>foreground</key><string>#f2b84b</string></dict></dict>
+    <dict><key>scope</key><string>keyword, storage, storage.type, storage.modifier, keyword.operator.word</string><key>settings</key><dict><key>foreground</key><string>#6ff3f4</string></dict></dict>
+    <dict><key>scope</key><string>entity.name, support.function, variable.function, entity.other.attribute-name</string><key>settings</key><dict><key>foreground</key><string>#c6a8ff</string></dict></dict>
+  </array>
+</dict>
+</plist>

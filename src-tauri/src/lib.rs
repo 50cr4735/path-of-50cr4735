@@ -4,15 +4,21 @@ mod ai;
 mod attach;
 mod commands;
 mod error;
+mod game;
 mod jobs;
 mod model;
 mod mp4;
+mod narration;
+mod okur;
 mod pdf;
 mod plan;
 mod quiz;
+mod reading;
 #[cfg(windows)]
 mod recovery;
+mod rehearsal;
 mod secrets;
+mod source;
 mod state;
 mod store;
 #[cfg(test)]
@@ -21,7 +27,7 @@ mod tts;
 mod updater;
 mod video;
 
-use tauri::Manager;
+use tauri::{Emitter, Manager};
 
 /// Kayıtların klasörü. `POS_DATA_DIR` taşınabilir kullanım ve denemeler içindir.
 fn data_dir(app: &tauri::App) -> tauri::Result<std::path::PathBuf> {
@@ -47,13 +53,19 @@ pub fn run() {
             .plugin(tauri_plugin_updater::Builder::new().build());
     }
     builder
+        .plugin(tauri_plugin_clipboard_manager::init())
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_opener::init())
         .setup(|app| {
             let dir = data_dir(app)?;
             // Arayüz video ve sayfa görüntülerini yalnızca bu klasörden okuyabilir.
             app.asset_protocol_scope().allow_directory(&dir, true)?;
-            app.manage(state::State::new(store::Store::open(dir)?));
+            let state = state::State::new(store::Store::open(dir)?);
+            let handle = app.handle().clone();
+            state.desk.listen(move |asks| {
+                let _ = handle.emit("asks", asks);
+            });
+            app.manage(state);
             #[cfg(windows)]
             if let Some(window) = app.get_webview_window("main") {
                 recovery::watch(&window)?;
@@ -84,7 +96,14 @@ pub fn run() {
             commands::video_finish,
             commands::voices,
             commands::install_voice,
-            commands::remake_voice,
+            commands::remake,
+            commands::rehearsed,
+            commands::chat_asks,
+            commands::chat_copy,
+            commands::chat_paste,
+            commands::chat_skip,
+            commands::chat_files,
+            commands::chat_as_file,
             commands::lesson_action,
             commands::open_link,
             commands::check_update,

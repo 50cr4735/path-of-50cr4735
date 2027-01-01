@@ -1,12 +1,13 @@
-// Ekranın üstündeki parçacıklar: drahmiler, zeytin yaprakları, kıvılcım ve taş tozu.
+// Ekranın üstündeki parçacıklar: kıvılcım, ikili kod, cam kırığı, puan çekirdeği, defne yaprağı.
 import { $, raise } from './dom.js';
 
 const COLORS = {
-  leaf: ['#8fa03a', '#6f8128', '#b3c25a', '#d9743f'],
-  spark: ['#f6c453', '#f2e6cf', '#e98a56'],
-  dust: ['#8a7663', '#6b5a4b', '#a8937d'],
-  shard: ['#d96b3b', '#1b1512', '#96431f'],
+  spark: ['#00f0ff', '#bdf8ff', '#00d2b4', '#ffffff'],
+  bit: ['#6ff3f4', '#00d2b4', '#00c8dc'],
+  shard: ['#1f5f76', '#00b8c8', '#8af6fa', '#12384d'],
+  leaf: ['#4fe3dc', '#00c8b4', '#8af6f0', '#18a7b8'],
 };
+const CORE = '#6ff3f4', CORE_LOW = '#0b7f92';
 
 let canvas, ctx, last = 0, running = false;
 const bits = [];
@@ -22,44 +23,76 @@ function resize() {
   ctx.setTransform(scale, 0, 0, scale, 0, 0);
 }
 
+function hexagon(c, r) {
+  c.beginPath();
+  for (let i = 0; i < 6; i++) c.lineTo(Math.sin((i * Math.PI) / 3) * r, Math.cos((i * Math.PI) / 3) * r);
+  c.closePath();
+}
+
+// Çekirdek ve yaprak bir kez resme çizilir, her karede yalnızca resmi basılır. Dönerken basıklaşan bir
+// eğriyi her karede yeniden çizmek Intel sürücüsünü çökertiyor, bütün pencerenin grafiği düşüyordu.
+// Çizimler 1 birim yarıçaplıdır.
+const SHAPES = {
+  core(c) {
+    c.fillStyle = CORE_LOW;
+    hexagon(c, 1); c.fill();
+    c.strokeStyle = CORE;
+    c.lineWidth = 0.2;
+    c.stroke();
+    c.fillStyle = '#eaffff';
+    hexagon(c, 0.42); c.fill();
+  },
+  leaf(c, color) {
+    c.beginPath();
+    c.moveTo(-1, 0);
+    c.quadraticCurveTo(0, -0.66, 1, 0);
+    c.quadraticCurveTo(0, 0.66, -1, 0);
+    c.fillStyle = `${color}44`;
+    c.fill();
+    c.strokeStyle = color;
+    c.lineWidth = 0.14;
+    c.stroke();
+    c.beginPath(); c.moveTo(-1, 0); c.lineTo(0.7, 0); c.stroke();
+  },
+};
+const UNIT = 24, EDGE = 30;
+const stamps = {};
+
+/** Parçanın hazır resmi. İşlemcide çizilir, ekran kartı sıfırlansa da kaybolmaz. */
+function stamp(kind, color) {
+  const canvas = new OffscreenCanvas(EDGE * 2, EDGE * 2), c = canvas.getContext('2d', { willReadFrequently: true });
+  c.translate(EDGE, EDGE);
+  c.scale(UNIT, UNIT);
+  SHAPES[kind](c, color);
+  return canvas.transferToImageBitmap();
+}
+
+function press({ kind, color, size }) {
+  const r = (size * EDGE) / UNIT;
+  ctx.drawImage((stamps[kind + color] ??= stamp(kind, color)), -r, -r, r * 2, r * 2);
+}
+
 const DRAW = {
-  coin(bit) {
-    // Dönen sikke: yatay ölçek dönüşü verir.
-    const turn = Math.cos(bit.spin * 2);
-    ctx.scale(Math.max(0.12, Math.abs(turn)), 1);
-    ctx.fillStyle = '#b97f1f';
-    ctx.beginPath(); ctx.arc(0, 1.4, bit.size, 0, 7); ctx.fill();
-    ctx.fillStyle = turn > 0 ? '#f6c453' : '#e3ab38';
-    ctx.beginPath(); ctx.arc(0, 0, bit.size, 0, 7); ctx.fill();
-    ctx.strokeStyle = '#b97f1f';
-    ctx.lineWidth = bit.size * 0.14;
-    ctx.beginPath(); ctx.arc(0, 0, bit.size * 0.68, 0, 7); ctx.stroke();
-    ctx.fillStyle = '#b97f1f';
-    ctx.fillRect(-bit.size * 0.3, -bit.size * 0.3, bit.size * 0.6, bit.size * 0.14);
-    ctx.fillRect(-bit.size * 0.3, -bit.size * 0.3, bit.size * 0.14, bit.size * 0.6);
-    ctx.fillRect(-bit.size * 0.02, -bit.size * 0.02, bit.size * 0.32, bit.size * 0.14);
+  core(bit) {
+    // Yatay ölçek altıgene dönüş verir.
+    ctx.scale(Math.max(0.16, Math.abs(Math.cos(bit.spin * 2))), 1);
+    press(bit);
   },
   leaf(bit) {
     ctx.rotate(bit.spin);
-    ctx.scale(1, 0.35 + 0.65 * Math.abs(Math.cos(bit.spin * 1.7)));
-    ctx.fillStyle = bit.color;
-    ctx.beginPath();
-    ctx.moveTo(-bit.size, 0);
-    ctx.quadraticCurveTo(0, -bit.size * 0.62, bit.size, 0);
-    ctx.quadraticCurveTo(0, bit.size * 0.62, -bit.size, 0);
-    ctx.fill();
-    ctx.strokeStyle = 'rgba(27,21,18,.35)';
-    ctx.lineWidth = 1;
-    ctx.beginPath(); ctx.moveTo(-bit.size, 0); ctx.lineTo(bit.size * 0.8, 0); ctx.stroke();
+    ctx.scale(1, 0.3 + 0.7 * Math.abs(Math.cos(bit.spin * 1.7)));
+    press(bit);
   },
   spark(bit) {
     ctx.rotate(Math.atan2(bit.vy, bit.vx));
     ctx.fillStyle = bit.color;
-    ctx.fillRect(-bit.size * 1.6, -bit.size * 0.22, bit.size * 3.2, bit.size * 0.44);
+    ctx.fillRect(-bit.size * 1.8, -bit.size * 0.17, bit.size * 3.6, bit.size * 0.34);
   },
-  dust(bit) {
+  bit(bit) {
     ctx.fillStyle = bit.color;
-    ctx.beginPath(); ctx.arc(0, 0, bit.size, 0, 7); ctx.fill();
+    ctx.font = `600 ${bit.size * 2.6}px Consolas, monospace`;
+    ctx.textAlign = 'center';
+    ctx.fillText(bit.turn > 0 ? '1' : '0', 0, bit.size);
   },
   shard(bit) {
     ctx.rotate(bit.spin);
@@ -80,7 +113,7 @@ function frame(now) {
     if (bit.age < 0) continue;
     if (bit.age > bit.life || bit.y > innerHeight + 40) { bits.splice(i, 1); continue; }
     if (bit.target) {
-      // Sikkeler önce saçılır, sonra hedefe (puan sayacına) uçar.
+      // Çekirdekler önce saçılır, sonra hedefe (puan sayacına) uçar.
       const pull = Math.max(0, bit.age / bit.life - 0.35) / 0.65;
       bit.x += bit.vx * dt * (1 - pull);
       bit.y += bit.vy * dt * (1 - pull);
@@ -120,6 +153,8 @@ function start() {
     ctx = canvas.getContext('2d');
     resize();
     addEventListener('resize', resize);
+    // Ekran kartı sıfırlanınca tuvalin ölçeği de sıfırlanır.
+    canvas.addEventListener('contextrestored', resize);
   }
   raise(canvas);
   if (running) return;
@@ -133,42 +168,43 @@ const center = (node) => {
   return { x: box.left + box.width / 2, y: box.top + box.height / 2 };
 };
 
-/** Bir noktadan ya da öğenin ortasından her yöne saçılma. */
+/** Bir noktadan ya da öğenin ortasından her yöne saçılma. kind: spark, bit, shard */
 export function burst(from, kind = 'spark', count = 18, power = 320) {
   if (still()) return;
   const { x, y } = from instanceof Element ? center(from) : from;
+  const light = kind === 'bit';
   start();
   for (let i = 0; i < count; i++) {
     const angle = between(0, Math.PI * 2), speed = between(0.35, 1) * power;
     add(kind, x, y, {
-      vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed - power * 0.45,
-      life: between(0.5, 1.1), size: kind === 'dust' ? between(1.5, 5) : between(3, 8),
-      alpha: kind === 'dust' ? 0.6 : 1, drag: kind === 'dust' ? 3 : 0.8,
+      vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed - power * (light ? 0.2 : 0.45),
+      life: between(0.5, 1.1), size: light ? between(3.5, 6) : between(3, 8),
+      gravity: light ? 60 : 600, drag: light ? 2.4 : 0.8, alpha: light ? 0.85 : 1,
     });
   }
 }
 
-/** Sikkeler `from` öğesinden saçılıp `to` öğesine uçar. */
-export function coins(from, to, count = 12) {
+/** Puan çekirdekleri `from` öğesinden saçılıp `to` öğesine uçar. */
+export function cores(from, to, count = 12) {
   if (still()) return;
   const { x, y } = center(from);
   start();
   for (let i = 0; i < count; i++) {
-    add('coin', x + between(-20, 20), y, {
+    add('core', x + between(-20, 20), y, {
       vx: between(-240, 240), vy: between(-420, -160), age: -i * 0.035,
       life: between(0.95, 1.25), size: between(7, 11), target: center(to), turn: between(4, 9),
     });
   }
 }
 
-/** Yukarıdan süzülen zeytin yaprakları. */
+/** Yukarıdan süzülen neon defne yaprakları. */
 export function leaves(count = 70) {
   if (still()) return;
   start();
   for (let i = 0; i < count; i++) {
     add('leaf', between(0, innerWidth), between(-60, -20), {
       vy: between(60, 150), gravity: 24, drag: 0.1, sway: between(1.2, 2.6), drift: between(30, 90),
-      age: -between(0, 2.4), life: between(5, 8), size: between(6, 13), turn: between(-2.4, 2.4),
+      age: -between(0, 2.4), life: between(5, 8), size: between(7, 14), turn: between(-2.4, 2.4),
     });
   }
 }

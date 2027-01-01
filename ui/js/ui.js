@@ -3,8 +3,8 @@ import { h, $, icon, raise, wait } from './dom.js';
 import { t, explain } from './i18n.js';
 import { sfx } from './audio.js';
 
-/** kind: primary (kil), stone (koyu taş), ghost (yazı) */
-export function button(label, { kind = 'stone', icon: name, onclick, title, disabled, silent, ...rest } = {}) {
+/** kind: primary (neon), good, danger, glass (koyu cam), ghost (yalnızca yazı) */
+export function button(label, { kind = 'glass', icon: name, onclick, title, disabled, silent, ...rest } = {}) {
   return h('button', {
     type: 'button', class: `btn ${kind}${label ? '' : ' square'}`, onclick, disabled, title,
     'aria-label': label ? undefined : title, data: silent ? { silent: '' } : {}, ...rest,
@@ -90,8 +90,10 @@ export function trouble(error, { retry, label = t('common.retry'), extra } = {})
       extra));
 }
 
-/** Modal pencere. `body(close)` içeriği kurar; Esc ile de kapanır. */
-/** `closable` yanlışsa ya da yanlış döndürürse pencere Esc ile veya dışına tıklanarak kapanmaz. */
+/**
+ * Modal pencere. `body(close)` içeriği kurar; Esc ile ya da dışına tıklanınca da kapanır.
+ * `closable` yanlışsa ya da yanlış döndürürse yalnızca `close` kapatır.
+ */
 export function dialog(body, { cls = '', closable = true } = {}) {
   return new Promise((resolve) => {
     let value;

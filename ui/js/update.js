@@ -4,7 +4,7 @@ import { t, fileSize } from './i18n.js';
 import { app } from './app.js';
 import { button, busy, dialog, report, toast, trouble } from './ui.js';
 import { call, on } from './api.js';
-import { meanderBar } from './meander.js';
+import { meter } from './meter.js';
 
 export function updateButton() {
   const node = button(t('update.check'), { icon: 'update', onclick: () => busy(node, check) });
@@ -25,7 +25,7 @@ async function check() {
 let installing = false;
 
 const offer = (update) => dialog((close) => {
-  const bar = meanderBar(14, t('update.downloading'));
+  const bar = meter(14, t('update.downloading'));
   const status = h('p', { class: 'small muted' }, t('update.signed'));
   const actions = h('div', { class: 'row end' });
   const install = async () => {

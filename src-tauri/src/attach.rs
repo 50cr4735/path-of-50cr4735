@@ -126,7 +126,8 @@ fn read_text(path: &Path, kind: FileKind, extension: &str) -> Result<(String, u3
             })
             .map_err(|_| AppError::new(Code::UnsupportedFile, "PDF okunamadi"))?
             .map_err(|e| AppError::new(Code::UnsupportedFile, e))?;
-            (pages.join("\n\n"), pages.len() as u32)
+            let text = pages.join("\n\n");
+            (if garbled(&text) { String::new() } else { text }, pages.len() as u32)
         }
         FileKind::Text => (
             match extension {
@@ -137,6 +138,13 @@ fn read_text(path: &Path, kind: FileKind, extension: &str) -> Result<(String, u3
         ),
     };
     Ok((tidy(&text), pages))
+}
+
+/// Yazı tipinin karakter tablosu eksik PDF'lerden anlamsız işaretler çıkar. Böyle belge,
+/// taranmış gibi, modele dosya olarak gider.
+fn garbled(text: &str) -> bool {
+    let strange = |c: &char| matches!(c, '\u{fffd}' | '\u{e000}'..='\u{f8ff}');
+    text.chars().filter(strange).count() * 20 > text.chars().filter(|c| !c.is_whitespace()).count()
 }
 
 /// Boş satır yığınlarını sadeleştirir ve denetim karakterlerini atar.
@@ -357,9 +365,53 @@ pub fn text_of(dir: &Path, attachment: &Attachment) -> String {
     fs::read_to_string(dir.join(format!("{}.txt", attachment.id))).unwrap_or_default()
 }
 
+/// İçeriği metin olarak çıkarılamayan ek: görsel ya da taranmış belge.
+pub fn is_picture(attachment: &Attachment) -> bool {
+    match attachment.kind {
+        FileKind::Image => true,
+        FileKind::Pdf => attachment.chars < 60 * attachment.pages.max(1) as usize,
+        FileKind::Text => false,
+    }
+}
+
+/// Modelin okuyup yazıya döktüğü içeriği, çıkarılmış metin gibi saklar.
+pub fn set_text(dir: &Path, attachment: &mut Attachment, text: &str) -> Result<()> {
+    let text = tidy(text);
+    attachment.chars = text.chars().count();
+    fs::write(dir.join(format!("{}.txt", attachment.id)), text)?;
+    Ok(())
+}
+
+/// Belgenin saklanan metni üst sınırda kesilmiş mi?
+pub fn is_cut(text: &str) -> bool {
+    text.len() > MAX_CHARS
+}
+
+/// Seçili model PDF dosyasının kendisini okuyabiliyor mu?
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum ReadsPdf {
+    Never,
+    /// Dosyayı sohbete kullanıcı ekler; metni çıkarılabilen belge için buna gerek yoktur.
+    Scanned,
+    Always,
+}
+
+/// Çizim ve tabloları da görülebilsin diye dosya olarak gönderilebilen PDF.
+pub fn goes_as_file(attachment: &Attachment, reads_pdf: ReadsPdf) -> bool {
+    let wanted = match reads_pdf {
+        ReadsPdf::Never => false,
+        ReadsPdf::Scanned => is_picture(attachment),
+        ReadsPdf::Always => true,
+    };
+    wanted
+        && attachment.kind == FileKind::Pdf
+        && attachment.pages <= NATIVE_PDF_PAGES
+        && attachment.bytes <= NATIVE_PDF_BYTES
+}
+
 /// Ekleri modele gönderilecek hale getirir. Bütçeyi aşan metinden, belgenin
 /// geneline yayılmış kesitler alınır; belgenin tamamı `passages` ile derslerde kullanılır.
-pub fn parts(dir: &Path, attachments: &[Attachment], reads_pdf: bool) -> Result<Vec<Part>> {
+pub fn parts(dir: &Path, attachments: &[Attachment], reads_pdf: ReadsPdf) -> Result<Vec<Part>> {
     let texts = attachments.iter().filter(|a| a.chars > 0).count().max(1);
     let share = PLAN_CHARS / texts;
     let mut parts = Vec::new();
@@ -367,11 +419,7 @@ pub fn parts(dir: &Path, attachments: &[Attachment], reads_pdf: bool) -> Result<
         let path = dir.join(&attachment.id);
         match attachment.kind {
             FileKind::Image => parts.push(image_part(fs::read(path)?, &attachment.mime)?),
-            FileKind::Pdf
-                if reads_pdf
-                    && attachment.pages <= NATIVE_PDF_PAGES
-                    && attachment.bytes <= NATIVE_PDF_BYTES =>
-            {
+            FileKind::Pdf if goes_as_file(attachment, reads_pdf) => {
                 parts.push(Part::Pdf { name: attachment.name.clone(), data: fs::read(path)? });
             }
             _ => {
@@ -391,7 +439,7 @@ fn sample(text: &str, budget: usize) -> String {
     if text.chars().count() <= budget {
         return text.to_string();
     }
-    let pieces = chunks(text);
+    let pieces = chunks(text, CHUNK_CHARS);
     let keep = (budget / CHUNK_CHARS).clamp(1, pieces.len());
     let mut out = String::from("[Long document: evenly spaced excerpts]\n");
     for i in 0..keep {
@@ -406,29 +454,44 @@ fn sample(text: &str, budget: usize) -> String {
 
 const CHUNK_CHARS: usize = 900;
 
-/// Metni paragraf sınırlarından, yaklaşık eşit parçalara böler.
-fn chunks(text: &str) -> Vec<&str> {
+/// Metni en çok `size` karakterlik parçalara böler; boşluk dışında hiçbir şey kaybolmaz.
+/// Önce boş satırdan, olmazsa cümle sonundan, satır sonundan ya da sözcük arasından keser.
+pub fn chunks(text: &str, size: usize) -> Vec<&str> {
     let mut out = Vec::new();
-    let (mut start, mut count, mut last_break) = (0, 0, None);
-    for (at, c) in text.char_indices() {
-        count += 1;
-        if c == '\n' {
-            last_break = Some(at + 1);
-        }
-        if count >= CHUNK_CHARS {
-            let end = last_break.filter(|b| *b > start).unwrap_or(at + c.len_utf8());
-            out.push(text[start..end].trim());
-            start = end;
-            count = text[start..at + c.len_utf8()].chars().count();
-            last_break = None;
-        }
+    let mut rest = text;
+    while let Some((limit, _)) = rest.char_indices().nth(size) {
+        let head = &rest[..limit];
+        let half = rest.char_indices().nth(size / 2).map_or(0, |(at, _)| at);
+        let blank = head.rfind("\n\n");
+        let cut = [blank, sentence_end(head), head.rfind('\n'), head.rfind(char::is_whitespace)]
+            .into_iter()
+            .flatten()
+            .find(|at| *at > half)
+            .unwrap_or(limit);
+        out.push(rest[..cut].trim());
+        rest = &rest[cut..];
     }
-    out.push(text[start..].trim());
+    out.push(rest.trim());
     out.retain(|piece| !piece.is_empty());
     out
 }
 
-fn is_cjk(c: char) -> bool {
+/// Metindeki son cümlenin bittiği yer.
+fn sentence_end(text: &str) -> Option<usize> {
+    let mut end = None;
+    let mut previous = ' ';
+    for (at, c) in text.char_indices() {
+        if matches!(previous, '。' | '！' | '？')
+            || c.is_whitespace() && matches!(previous, '.' | '!' | '?' | '…')
+        {
+            end = Some(at);
+        }
+        previous = c;
+    }
+    end
+}
+
+pub fn is_cjk(c: char) -> bool {
     matches!(c, '\u{3400}'..='\u{9fff}' | '\u{f900}'..='\u{faff}')
 }
 
@@ -468,7 +531,9 @@ pub fn passages(dir: &Path, attachments: &[Attachment], query: &str, budget: usi
         .collect();
     let pieces: Vec<(&str, &str)> = texts
         .iter()
-        .flat_map(|(name, text)| chunks(text).into_iter().map(move |piece| (*name, piece)))
+        .flat_map(|(name, text)| {
+            chunks(text, CHUNK_CHARS).into_iter().map(move |piece| (*name, piece))
+        })
         .collect();
     select(&pieces, query, budget)
 }
@@ -629,9 +694,9 @@ mod tests {
         // Okunamayan PDF taranmış belge sayılır, dosya olarak saklanır.
         let pdf = import(&temp.file("tarama.pdf", b"%PDF-1.4 bozuk"), &store).unwrap();
         assert_eq!((pdf.chars, pdf.pages), (0, 0));
-        assert!(parts(&store, std::slice::from_ref(&pdf), true).is_ok());
+        assert!(parts(&store, std::slice::from_ref(&pdf), ReadsPdf::Always).is_ok());
         assert_eq!(
-            parts(&store, &[pdf], false).err().map(|e| e.code),
+            parts(&store, &[pdf], ReadsPdf::Never).err().map(|e| e.code),
             Some(Code::UnsupportedFile),
             "PDF okuyamayan saglayicida acik hata verilmeli"
         );
@@ -655,9 +720,26 @@ mod tests {
         assert!(short.contains("satir 0 ") && short.contains("satir 3999 "));
         assert_eq!(sample("kisa", 100), "kisa");
 
-        let pieces = chunks(&text);
+        let pieces = chunks(&text, CHUNK_CHARS);
         assert!(pieces.iter().all(|p| p.chars().count() <= CHUNK_CHARS));
         assert_eq!(pieces.join("\n").lines().count(), 4000, "hicbir satir kaybolmamali");
+    }
+
+    #[test]
+    fn text_is_cut_at_paragraphs_then_sentences_then_words() {
+        assert_eq!(chunks("bir iki.\n\nuc dort bes", 14), ["bir iki.", "uc dort bes"]);
+        assert_eq!(chunks("Ilk cumle. Ikinci cumle.", 14), ["Ilk cumle.", "Ikinci cumle."]);
+        assert_eq!(chunks("第一句话。第二句话。第三句", 8), ["第一句话。", "第二句话。第三句"]);
+        assert_eq!(chunks("kelime kelime kelime", 9), ["kelime", "kelime", "kelime"]);
+        assert_eq!(chunks("aaaaaaaaaaaa", 5), ["aaaaa", "aaaaa", "aa"]);
+        assert!(chunks(" \n ", 5).is_empty());
+    }
+
+    #[test]
+    fn unreadable_pdf_text_is_not_trusted() {
+        assert!(garbled("\u{f0b7}\u{e001}\u{fffd}\u{e002} ab"));
+        assert!(!garbled("\u{f0b7} Madde imi kullanan düz bir metin, okunabilir durumda."));
+        assert!(!garbled(""));
     }
 
     #[test]

@@ -3,7 +3,7 @@
 /// Bir basamağın aldığı yaklaşık çalışma süresi: video, not, quiz ve görev.
 const MINUTES_PER_STAGE: u32 = 40;
 const MIN_STAGES: u32 = 3;
-const MAX_STAGES: u32 = 40;
+pub const MAX_STAGES: u32 = 40;
 /// Bir ünitede hedeflenen basamak sayısı.
 const STAGES_PER_UNIT: usize = 5;
 

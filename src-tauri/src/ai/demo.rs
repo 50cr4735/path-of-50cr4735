@@ -23,6 +23,31 @@ fn course(lang: Lang) -> Result<Value> {
     Ok(serde_json::from_str(text)?)
 }
 
+/// Örnek derslerin filmi ve oyunu: her dilin metni aynı programın başına eklenir.
+fn program(lang: Lang, stage: usize, name: &str) -> Result<Value> {
+    const PARTS: &str = include_str!("../../demo/studio/parts.js");
+    const FILMS: [&str; 3] = [
+        include_str!("../../demo/studio/film1.js"),
+        include_str!("../../demo/studio/film2.js"),
+        include_str!("../../demo/studio/film3.js"),
+    ];
+    const PLAYS: [&str; 3] = [
+        include_str!("../../demo/studio/game1.js"),
+        include_str!("../../demo/studio/game2.js"),
+        include_str!("../../demo/studio/game3.js"),
+    ];
+    let text = match lang {
+        Lang::En => include_str!("../../demo/studio/en.json"),
+        Lang::Tr => include_str!("../../demo/studio/tr.json"),
+        Lang::De => include_str!("../../demo/studio/de.json"),
+        Lang::Ru => include_str!("../../demo/studio/ru.json"),
+        Lang::Zh => include_str!("../../demo/studio/zh.json"),
+    };
+    let texts: Value = serde_json::from_str(text)?;
+    let (at, source) = (stage % 3, if name == "film" { FILMS } else { PLAYS });
+    Ok(json!({ "code": format!("const T = {};\n{PARTS}{}", texts[at][name], source[at]) }))
+}
+
 pub async fn complete(request: &Request) -> Result<String> {
     // Yükleme ekranı gerçek kullanımdaki gibi görünsün diye kısa bir bekleme.
     tokio::time::sleep(std::time::Duration::from_millis(900)).await;
@@ -36,6 +61,8 @@ fn reply(request: &Request) -> Result<String> {
         "plan" => course["plan"].clone(),
         "notes" => stage["notes"].clone(),
         "script" => stage["script"].clone(),
+        "game" => stage["game"].clone(),
+        "film" | "play" => program(request.lang, request.stage, request.name)?,
         "assessment" => json!({"questions": stage["questions"], "task": stage["task"]}),
         "review" => review(&course["review"], &stage["task"]["criteria"], &request.parts),
         other => return Err(AppError::new(Code::Provider, other)),
@@ -76,7 +103,8 @@ mod tests {
     use crate::ai::prompts::{
         Assessment, Plan, SCENE_KINDS, check_assessment, check_notes, check_plan, check_script,
     };
-    use crate::model::{Notes, Script, Verdict};
+    use crate::game;
+    use crate::model::{Game, Notes, Script, Verdict};
     use crate::quiz;
 
     const LANGS: [Lang; 5] = [Lang::En, Lang::Tr, Lang::De, Lang::Ru, Lang::Zh];
@@ -87,8 +115,7 @@ mod tests {
         name: &'static str,
         parts: Vec<Part>,
     ) -> T {
-        let request =
-            Request { system: String::new(), parts, name, schema: Value::Null, lang, stage };
+        let request = Request { parts, name, lang, stage, ..Default::default() };
         serde_json::from_str(&reply(&request).unwrap()).unwrap()
     }
 
@@ -96,7 +123,7 @@ mod tests {
     fn the_sample_course_is_complete_in_every_language() {
         for lang in LANGS {
             let mut plan: Plan = ask(lang, 0, "plan", vec![]);
-            check_plan(&mut plan).unwrap();
+            check_plan(&mut plan, 3).unwrap();
             for stage in 0..3 {
                 let place = format!("{lang:?} {stage}");
                 let mut notes: Notes = ask(lang, stage, "notes", vec![]);
@@ -110,6 +137,20 @@ mod tests {
                 assert_eq!(before, after, "{place}: her sahne cizilebilmeli");
                 assert_eq!(after.len(), 7, "{place}");
                 assert!(after.iter().all(|kind| SCENE_KINDS.contains(&kind.as_str())));
+
+                for (name, entry) in [("film", "function* film("), ("play", "function game(")] {
+                    let made: Value = ask(lang, stage, name, vec![]);
+                    let code = made["code"].as_str().unwrap();
+                    assert!(code.starts_with("const T = {"), "{place}: {name} metni eksik");
+                    assert!(code.contains(entry), "{place}: {name}");
+                }
+
+                let sample: Game = ask(lang, stage, "game", vec![]);
+                let mut game = sample.clone();
+                game::check(&mut game, &[], 3).unwrap();
+                let count = |g: &Game| (g.hits.len(), g.misses.len(), g.pairs.len(), g.words.len());
+                assert_eq!(count(&game), (8, 7, 6, 5), "{place}: hicbir madde elenmemeli");
+                assert_eq!(count(&sample), count(&game), "{place}");
 
                 let mut assessment: Assessment = ask(lang, stage, "assessment", vec![]);
                 check_assessment(&mut assessment).unwrap();

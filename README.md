@@ -10,18 +10,45 @@
 Ne öğrenmek istediğini, hangi düzeyden hangi düzeye çıkmak istediğini ve ne kadar zamanın olduğunu
 söylersin. Seçtiğin yapay zeka modeli buna göre bir yol çizer. Yoldaki her basamakta sırasıyla:
 
-1. **Ders videosu**: sahneleri, çizimleri ve anlatımı o ders için üretilir, video bilgisayarında çizilir.
+1. **Ders videosu**: yapay zeka dersin anlatımını ve canlandırmasını o konuya özel yazar, video bilgisayarında çizilir.
 2. **Ders notu**: aynı dersin PDF'si. Uygulamada okunur, dışarıda açılır ya da kaydedilir.
-3. **Quiz**: yedi soru türü, can hakkı ve puan.
-4. **Görev**: öğrendiğini göstereceğin bir iş. Metin, fotoğraf ya da belge gönderirsin; model onay verirse
+3. **Oyun**: o konuya özel yazılan, sahnedeki ayarlarla oynanan birkaç turluk bir oyun. Yazılamazsa üç hazır
+   oyundan biri dersin bilgileriyle kurulur: Sinyal Avı, Bellek Matrisi ya da Şifre Çözücü.
+4. **Quiz**: yedi soru türü, enerji hakkı ve puan.
+5. **Görev**: öğrendiğini göstereceğin bir iş. Metin, fotoğraf ya da belge gönderirsin; model onay verirse
    basamak tamamlanır ve bir sonraki açılır.
+
+Yol boyunca sana uygulamanın siber bilgesi **50cr4735** eşlik eder.
 
 Arayüz ve dersler Türkçe, İngilizce, Almanca, Rusça ve Çince kullanılabilir.
 
 | | |
 |---|---|
 | ![Basamak ekranı](docs/basamak.jpg) | ![Ders videosu](docs/video.jpg) |
-| ![Quiz](docs/quiz.jpg) | ![Açılış ekranı](docs/acilis.jpg) |
+| ![Derse özel oyun](docs/oyun.jpg) | ![Quiz](docs/quiz.jpg) |
+| ![Kaynak seçeneği](docs/kaynak.jpg) | ![Açılış ekranı](docs/acilis.jpg) |
+
+## Derse özel canlandırma ve oyun
+
+Yapay zeka, videonun canlandırmasını ve oyunu küçük birer program olarak yazar. Çizim takımı uygulamayla birlikte
+gelir, bu yüzden başka bir şey kurman gerekmez.
+
+- Program, dosyalarına ve internete erişemeyen kilitli bir alanda çalışır.
+- Önce baştan sona denenir. Hata çıkarsa yapay zekaya en çok iki kez düzelttirilir; yine olmazsa hazır sahneler ve
+  hazır oyunlar kullanılır, ders yarım kalmaz.
+- Sonucu beğenmezsen video ve oyun ekranlarındaki **Yeniden yap** düğmesiyle baştan yazdırabilirsin.
+- Bu yöntem daha çok yapay zeka kullanır. Ayarlardaki **Her derse özel canlandırma ve oyun yazılsın** seçeneğini
+  kapatırsan hazır sahneler ve oyunlar kullanılır. Ollama'da bu seçenek kapalı gelir.
+
+## Kendi belgenle öğrenmek
+
+Yolculuğu başlatırken PDF, Word, PowerPoint, Excel, metin ya da görsel ekleyebilirsin. Belge eklediğinde
+derslerin ona ne kadar bağlı kalacağını da seçersin:
+
+| Seçenek | Ne yapar |
+|---|---|
+| **Sadece kaynağa bağlı kal** | Yalnızca belgendeki bilgiler öğretilir ve hiçbiri atlanmaz. Yol belgeye göre bölünür; her ders notu kaynakla karşılaştırılır, eksik kalan eklenir, kaynakta olmayan çıkarılır. |
+| **Kaynağı referans al** | Belgen temel alınır. Konuyla ilgili olup belgede bulunmayan bilgilere de yer verilebilir; bunlar seçtiğin modelin kendi bilgisinden gelir, uygulama internette arama yapmaz. |
 
 ## Kurulum
 
@@ -41,13 +68,27 @@ Model açılış ekranında seçilir, sonra ayarlardan değiştirilebilir.
 
 | Seçenek | Gerekli olan |
 |---|---|
+| Kendi sohbetim | Gemini, ChatGPT ya da Claude sohbet hesabın. Anahtar istemez, API ücreti çıkmaz. |
 | Claude (Anthropic), GPT (OpenAI), Gemini (Google) | Kendi API anahtarın. Kullanım o hesaba yazılır. |
 | Ollama | Bilgisayarında çalışan [Ollama](https://ollama.com). Ücretsizdir, güçlü bir ekran kartı ister. |
 | Başka sunucu | LM Studio, OpenRouter gibi OpenAI ile uyumlu bir adres |
 | Demo | Hiçbir şey. Hep aynı örnek dersi gösterir, uygulamayı tanımak içindir. |
 
-Videolar Windows'ta kurulu seslerle ya da Gemini anahtarın varsa Gemini sesiyle seslendirilir. İkisi de
-yoksa altyazılı ve müzikli hazırlanır; eksik Windows sesi ayarlardan kurulabilir.
+### Kendi sohbetinle, API'siz
+
+Uygulama isteği panoya koyar; sen sohbetine yapıştırır, cevabı kopyalayıp uygulamaya geri yapıştırırsın. Sohbet sitesine
+uygulama dokunmaz.
+
+- Yolun planı için bir, her basamak için bir kopyalama yeter: ders notu, hazır oyunlar, quiz ve görev tek cevapta gelir.
+- Derse özel film ve oyun birer kopyalama daha ister, ikisi de atlanabilir. Görevin incelenmesi de bir kopyalamadır.
+- Cevap eksik, yarım ya da bozuksa uygulama nedenini söyler ve aynı sohbete yapıştırılacak düzeltme isteğini hazırlar.
+- **Sonra** dersen istek bekler. Uygulamayı kapatırsan basamağı açınca yeniden hazırlanır.
+- Sadece kaynağa bağlı kalınan derslerde notu kaynakla ayrıca karşılaştıran ikinci denetim bu modda yapılmaz;
+  sohbetten cevabı vermeden önce kendisinin karşılaştırması istenir.
+
+Türkçe dersleri uygulamayla gelen Okur sesi okur; internet ve anahtar istemez. Öbür diller Windows'ta kurulu
+seslerle ya da Gemini anahtarın varsa Gemini sesiyle seslendirilir. İkisi de yoksa video altyazılı ve müzikli
+hazırlanır; eksik Windows sesi ayarlardan kurulabilir.
 
 ## Verilerin
 
@@ -72,16 +113,27 @@ cargo clippy --all-targets # kod denetimi
 
 `POS_DATA_DIR` ortam değişkeni verilirse kayıtlar o klasörde tutulur; denemeler gerçek yolculuklara karışmaz.
 
+`tauri.conf.json` içindeki `additionalBrowserArgs`, yapay zekanın yazdığı hatalı bir programın belleği doldurmasını
+1 GB'ta durdurur. Baştaki iki seçenek wry'nin varsayılanlarıdır; wry güncellenince onlar da karşılaştırılmalıdır.
+
 ```
 src-tauri/src/      çekirdek (Rust)
   ai/               model sağlayıcıları, istekler ve demo dersi
+  ai/studio/        film ve oyun yazdıran kılavuzlar ve örnekleri
   jobs.rs           yolculuğu ve basamakları hazırlayan işler
+  rehearsal.rs      yazılan programın denenmesi
   pdf.rs, lesson.typ  ders notunun dizgisi (Typst)
-  tts.rs, video.rs, mp4.rs  seslendirme ve video dosyası
+  tts.rs, narration.rs, video.rs, mp4.rs  seslendirme ve video dosyası
+  okur.rs, reading.rs  uygulamayla gelen Türkçe ses ve metnin okunuşu
   quiz.rs           soruların denetimi ve puanlama
-src-tauri/demo/     demo derslerinin metinleri
+  game.rs           oyun içeriğinin denetimi
+  source.rs         kaynağa bağlı kalma: belgeyi bölme ve notu denetleme
+src-tauri/demo/     demo derslerinin metinleri, filmleri ve oyunları
+src-tauri/okur/     Okur'un metin bölümü ve ses dosyaları
 ui/js/screens/      ekranlar
-ui/js/video/        video sahneleri, müzik ve kodlama
+ui/js/lab/          yapay zekanın yazdığı programları kilitli alanda çalıştıran çizim takımı
+ui/js/games/        derse özel oyunun ekranı ve üç hazır oyun
+ui/js/video/        hazır video sahneleri, müzik ve kodlama
 ui/i18n/            beş dilin metinleri
 scripts/            anahtar, imza ve yayın betikleri
 ```
@@ -110,18 +162,26 @@ Kod [MIT lisansı](LICENSE) ile açıktır. Uygulama [Tauri](https://tauri.app) 
 kuruludur; [Libertinus](https://github.com/alerque/libertinus) yazı tipi kendi lisansıyla
 ([SIL Open Font License](ui/assets/fonts/LICENSE-Libertinus.txt)) dağıtılır.
 
+Türkçe ses [Okur](https://huggingface.co/ahakan/okur-tts) v1.0'dır, © 2026 Ahmet Hakan Beşel. Yapay bir sestir; ses
+dosyaları [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/deed.tr), metin bölümü
+[Apache 2.0](src-tauri/okur/LICENSE) ile dağıtılır. Eğitildiği kayıtlar (Mozilla Common Voice, ISSAI Turkish Speech
+Corpus, MediaSpeech, Google FLEURS) [NOTICE](src-tauri/okur/NOTICE) dosyasındadır.
+
 ---
 
 ## English
 
 Path of 50cr4735 is a personal learning app for Windows, written in Rust with Tauri. Tell it what you want to
 learn, your current and target level and how much time you have; the AI model you choose lays out a path of steps.
-Every step has a lesson video generated for you, a PDF with the notes, a quiz, and a final task that the model has to
-approve before the next step opens. The interface and the lessons are available in English, Turkish, German, Russian
-and Chinese.
+Every step has a lesson video, a PDF with the notes, a short game about the topic, a quiz, and a final task that the
+model has to approve before the next step opens. The model writes the animation of the video and the game as small
+programs made for that lesson; your computer tries them in a sandbox without access to your files or the internet and
+draws the video itself. If a program cannot be repaired, built-in scenes and games take its place. Add your own documents and choose whether the
+lessons teach only what is in them, and all of it, or use them as a reference and add related knowledge. The interface
+and the lessons are available in English, Turkish, German, Russian and Chinese.
 
 Download the installer from the [latest release](https://github.com/50cr4735/path-of-50cr4735/releases/latest). It is
-signed with a self-signed certificate, so Windows SmartScreen may warn you (**More info → Run anyway**). Bring your own API
-key for Claude, OpenAI or Gemini, connect Ollama or any OpenAI-compatible server, or try the built-in demo without one.
+signed with a self-signed certificate, so Windows SmartScreen may warn you (**More info → Run anyway**). Use your own Gemini,
+ChatGPT or Claude chat by copy and paste without any API costs, bring an API key for Claude, OpenAI or Gemini, connect Ollama or any OpenAI-compatible server, or try the built-in demo without one.
 Everything is stored on your computer; only what is needed to prepare your lessons is sent to the model provider
 you select. Released under the [MIT License](LICENSE).

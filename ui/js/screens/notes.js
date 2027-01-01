@@ -1,20 +1,21 @@
-// Ders notu: PDF'nin sayfaları, parşömen üstünde. Aynı dosya dışarıda açılabilir ya da kaydedilebilir.
+// Ders notu: PDF'nin ekranda okunan koyu sayfaları. Dosyanın kendisi dışarıda açılabilir ya da kaydedilebilir.
 import { h, clamp } from '../dom.js';
 import { t } from '../i18n.js';
 import { earn, go } from '../app.js';
 import { button, busy, report, toast } from '../ui.js';
 import { asset, call } from '../api.js';
 import { sfx } from '../audio.js';
-import { meanderBar } from '../meander.js';
+import { meter } from '../meter.js';
 
 const ZOOMS = [0.7, 0.85, 1, 1.2, 1.45];
 
 export async function notes({ id, stage }) {
   const [journey, view] = await Promise.all([call('get_journey', { id }), call('open_stage', { id, stage, prepare: false })]);
+  if (!view.pages.length) return go('stage', { id, stage });
   const info = journey.stages[stage];
   const act = (action) => call('lesson_action', { id, stage, kind: 'pdf', action })
     .then((done) => { if (done && action === 'save') toast(t('reader.saved'), 'good'); }).catch(report);
-  const progress = meanderBar(16, t('reader.progress'));
+  const progress = meter(Math.max(6, view.pages.length * 3), t('reader.progress'));
   const pages = view.pages.map((path, i) => h('div', { class: 'page' }, h('img', { src: asset(path), alt: t('reader.page', { n: i + 1 }), draggable: 'false' })));
   let zoom = 2;
   const desk = h('div', { class: 'desk', tabindex: 0 }, pages);
@@ -27,7 +28,7 @@ export async function notes({ id, stage }) {
   };
 
   const finish = button(info.notes_done ? t('common.back') : t('reader.done'), {
-    kind: 'gold big', icon: 'check',
+    kind: 'primary big', icon: 'check',
     onclick: () => busy(finish, async () => {
       if (info.notes_done) return go('stage', { id, stage });
       try {
@@ -58,7 +59,7 @@ export async function notes({ id, stage }) {
         button(t('reader.open'), { icon: 'open', onclick: () => act('open') }),
         button(t('common.save'), { icon: 'save', onclick: () => act('save') })),
       desk, glossary),
-    sky: { day: 0.85, dim: 0.72 },
+    scene: { y: 0.3, glow: 0.5, grid: 0.4, rain: 0.35, smoke: 0.2, dim: 0.45 },
     keep: () => ({ id, stage }),
     enter: () => { desk.focus(); sfx('page'); scrolled(); },
   };

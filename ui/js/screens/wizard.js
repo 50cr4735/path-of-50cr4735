@@ -1,4 +1,4 @@
-// Yeni yolculuk: konu → belgeler → düzey → süre → özet. Soruları Sokrates sorar.
+// Yeni yolculuk: konu → belgeler → düzey → süre → özet. Soruları 50cr4735 sorar.
 import { h, s, icon, clamp } from '../dom.js';
 import { t, explain, fileSize } from '../i18n.js';
 import { app, calm, go } from '../app.js';
@@ -7,7 +7,7 @@ import { call, on, onDrop } from '../api.js';
 import { sfx } from '../audio.js';
 import { burst } from '../fx.js';
 import { Companion } from '../companion.js';
-import { meanderBar, meanderPath } from '../meander.js';
+import { meter } from '../meter.js';
 import { modelName } from '../picker.js';
 
 const DAYS = [3, 7, 14, 30, 90, 180, 365];
@@ -19,21 +19,34 @@ const TIPS = 5;
 
 const daysText = (days) => (DAYS.includes(days) && days >= 7 ? t(`span.${days}`) : t('stat.days', { n: days }));
 
-function amphora() {
-  return s('svg', { class: 'amphora', viewBox: '0 0 200 260', 'aria-hidden': 'true' },
-    s('path', { class: 'ink', d: 'M70 14H130V26C122 32 120 44 122 60 160 78 176 112 166 154 156 196 128 222 116 234L124 248H76L84 234C72 222 44 196 34 154 24 112 40 78 78 60 80 44 78 32 70 26Z' }),
-    s('path', { class: 'handle', d: 'M74 34C40 34 34 62 46 92M126 34C160 34 166 62 154 92' }),
-    s('path', { class: 'clay', d: 'M37 112C36 126 37 140 41 154H159C163 140 164 126 163 112Z' }),
-    s('path', { class: 'cut', d: 'M44 96C80 88 120 88 156 96M50 178C84 188 116 188 150 178M62 200C88 208 112 208 138 200' }),
-    s('g', { transform: 'translate(43 121.5) scale(5.6)' }, s('path', { class: 'key', d: meanderPath(4) })));
+const SOURCES = [['reference', 'globe'], ['strict', 'shield']];
+
+/** Belgelerin bırakıldığı veri yuvası: bacakları ve taranan çekirdeğiyle bir çip. */
+function slot() {
+  const legs = [70, 90, 110, 130, 150, 170].map((at) => `M${at} 50V34M${at} 190V206M50 ${at}H34M190 ${at}H206`).join('');
+  return s('svg', { class: 'slot', viewBox: '0 0 240 240', 'aria-hidden': 'true' },
+    s('path', { class: 'legs', d: legs }),
+    s('rect', { class: 'chip', x: 50, y: 50, width: 140, height: 140, rx: 16 }),
+    s('rect', { class: 'die', x: 72, y: 72, width: 96, height: 96, rx: 8 }),
+    s('path', { class: 'paper', d: 'M99 88h28l17 17v47H99zM127 88v17h17M108 118h27M108 129h27M108 140h17' }),
+    s('path', { class: 'scan', d: 'M66 120H174' }));
+}
+
+/** Yol çizilirken düğümden düğüme ilerleyen devre hattı. */
+function trace() {
+  const points = Array.from({ length: 7 }, (_, i) => [20 + i * 60, i % 2 ? 24 : 66]);
+  const d = points.map(([x, y], i) => (i ? `H${x - 51}L${x - 9} ${y}H${x}` : `M${x} ${y}`)).join('');
+  return s('svg', { class: 'trace', viewBox: '0 0 400 90', 'aria-hidden': 'true' },
+    s('path', { class: 'bed', d }), s('path', { class: 'flow', d, pathLength: 1 }),
+    points.map(([cx, cy], i) => s('circle', { cx, cy, r: 8, style: { '--i': i } })));
 }
 
 export function wizard({ draft, step = 0 } = {}) {
-  const request = draft ?? { topic: '', goal: '', files: [], from_level: 0, to_level: 3, days: 30, minutes_per_day: 30 };
+  const request = draft ?? { topic: '', goal: '', files: [], source_mode: 'reference', from_level: 0, to_level: 3, days: 30, minutes_per_day: 30 };
   let at = step;
   let stopDrop;
-  const sage = new Companion(Math.min(270, innerHeight * 0.32), { above: true });
-  const progress = meanderBar(20, t('wizard.progress'));
+  const sage = new Companion(Math.min(330, innerHeight * 0.38, innerWidth * 0.25), { above: true });
+  const progress = meter(STEPS.length, t('wizard.progress'));
   const body = h('div', { class: 'wizard-body' });
   const back = button(t('common.back'), { kind: 'ghost', icon: 'back', onclick: () => move(-1) });
   const next = button(t('common.next'), { kind: 'primary big', icon: 'next', onclick: () => move(1) });
@@ -61,12 +74,18 @@ export function wizard({ draft, step = 0 } = {}) {
   // ---- 2. Belgeler ----
   function files() {
     const list = h('ul', { class: 'file-list' });
-    const jar = amphora();
+    // Yüklenen belgelere ne kadar bağlı kalınacağı yalnızca belge varken sorulur.
+    const mode = h('div', { class: 'source-mode' },
+      h('h3', null, t('source.title')),
+      choices(SOURCES.map(([id, name]) => [id, icon(name, 26), h('b', null, t(`source.${id}`)), h('small', null, t(`source.${id}.about`))]),
+        request.source_mode, (id) => { request.source_mode = id; }, { cls: 'sources', label: t('source.title') }));
+    const why = h('p', { class: 'muted' }, t('wizard.files.why'));
+    const chip = slot();
     const zone = h('button', {
       type: 'button', class: 'drop', onclick: async () => {
         try { add(await call('pick_files')); } catch (error) { report(error); }
       },
-    }, jar, h('b', null, t('wizard.files.drop')), h('small', null, t('wizard.files.kinds', { n: MAX_FILES })));
+    }, chip, h('b', null, t('wizard.files.drop')), h('small', null, t('wizard.files.kinds', { n: MAX_FILES })));
 
     function add(checked) {
       const fresh = checked.filter((file) => !request.files.some((old) => old.path === file.path));
@@ -76,22 +95,25 @@ export function wizard({ draft, step = 0 } = {}) {
       const room = good.slice(0, MAX_FILES - request.files.length);
       if (!room.length) return;
       request.files.push(...room);
-      jar.classList.remove('gulp');
-      void jar.getBoundingClientRect();
-      jar.classList.add('gulp');
-      burst(jar, 'dust', 14, 200);
+      chip.classList.remove('reading');
+      void chip.getBoundingClientRect();
+      chip.classList.add('reading');
+      burst(chip, 'bit', 22, 260);
       sfx('step');
       draw();
     }
 
     function draw() {
-      zone.classList.toggle('filled', request.files.length > 0);
+      const filled = request.files.length > 0;
+      zone.classList.toggle('filled', filled);
+      mode.hidden = !filled;
+      why.hidden = filled;
       list.replaceChildren(...request.files.map((file) => h('li', null,
         icon(file.kind === 'image' ? 'image' : 'file'),
         h('span', { class: 'grow name' }, file.name),
         h('span', { class: 'small muted' }, fileSize(file.bytes)),
         button('', { kind: 'ghost', icon: 'close', title: t('common.remove'), onclick: () => { request.files.splice(request.files.indexOf(file), 1); draw(); } }))));
-      next.lastChild.textContent = request.files.length ? t('common.next') : t('wizard.files.skip');
+      next.lastChild.textContent = filled ? t('common.next') : t('wizard.files.skip');
     }
 
     onDrop(async (event) => {
@@ -100,7 +122,7 @@ export function wizard({ draft, step = 0 } = {}) {
       try { add(await call('inspect_files', { paths: event.paths })); } catch (error) { report(error); }
     }).then((stop) => { if (STEPS[at] === 'files' && zone.isConnected) stopDrop = stop; else stop(); });
     draw();
-    return h('div', { class: 'files-step' }, zone, h('div', null, h('p', { class: 'muted' }, t('wizard.files.why')), list));
+    return h('div', { class: 'files-step' }, zone, h('div', { class: 'files-side' }, why, list, mode));
   }
 
   // ---- 3. Düzey: üzerine tıklanan bir merdiven ----
@@ -177,6 +199,7 @@ export function wizard({ draft, step = 0 } = {}) {
       h('div', { class: 'days-row' }, presets, h('label', { class: 'custom-days' }, custom, h('span', null, t('wizard.days.unit')))),
       h('h3', null, t('wizard.daily')), minutes,
       h('div', { class: 'estimate-box' }, preview, estimate),
+      request.files.length > 0 && request.source_mode === 'strict' && h('p', { class: 'small muted' }, t('source.length')),
     ];
   }
 
@@ -190,12 +213,12 @@ export function wizard({ draft, step = 0 } = {}) {
     return [
       h('dl', { class: 'summary' },
         line(t('wizard.topic'), [request.topic, request.goal && h('small', null, request.goal)], 0),
-        line(t('wizard.files'), request.files.length ? request.files.map((f) => f.name).join(', ') : t('wizard.files.none'), 1),
+        line(t('wizard.files'), request.files.length ? [request.files.map((f) => f.name).join(', '), h('small', null, t(`source.${request.source_mode}`))] : t('wizard.files.none'), 1),
         line(t('wizard.level'), `${t(`level.${request.from_level}`)} → ${t(`level.${request.to_level}`)}`, 2),
         line(t('wizard.time'), `${daysText(request.days)}, ${t('wizard.perday', { n: request.minutes_per_day })}`, 3)),
       demo
         ? h('p', { class: 'demo-note' }, t('wizard.demo'))
-        : h('p', { class: 'small muted' }, t({ ollama: 'wizard.model.local', compatible: 'wizard.model.own' }[app.settings.provider] ?? 'wizard.model', { model: modelName() })),
+        : h('p', { class: 'small muted' }, t({ ollama: 'wizard.model.local', compatible: 'wizard.model.own', chat: 'wizard.model.chat' }[app.settings.provider] ?? 'wizard.model', { model: modelName() })),
     ];
   }
 
@@ -208,21 +231,21 @@ export function wizard({ draft, step = 0 } = {}) {
     stopDrop = undefined;
     const forward = index >= at;
     at = index;
-    progress.set(at / (STEPS.length - 1) || 0.02);
+    progress.set((at + 1) / STEPS.length);
     next.lastChild.textContent = at === STEPS.length - 1 ? t('wizard.create') : t('common.next');
     foot.hidden = false;
     const page = h('div', { class: `wizard-page page-${STEPS[at]} ${forward ? 'from-right' : 'from-left'}` }, PAGES[at]());
     body.replaceChildren(page);
     body.scrollTop = 0;
     check();
-    sage.say(t(`wizard.ask.${STEPS[at]}`), { pose: at === STEPS.length - 1 ? 'point' : 'open' });
+    sage.say(t(`wizard.ask.${STEPS[at]}`));
   }
 
   function move(direction) {
     if (direction < 0 && at === 0) return go('home');
     if (direction > 0 && problem()) {
       sfx('wrong');
-      sage.say(problem(), { pose: 'think', mood: { brow: 0.7 } });
+      sage.say(problem(), { mood: 'think' });
       return undefined;
     }
     if (direction > 0 && at === STEPS.length - 1) return busy(next, create);
@@ -235,14 +258,13 @@ export function wizard({ draft, step = 0 } = {}) {
   async function create() {
     making = true;
     foot.hidden = true;
-    const line = s('svg', { class: 'drawing', viewBox: '-1 -1 62 6' }, s('path', { d: meanderPath(12), pathLength: 1 }));
     const status = h('h2', null, t('creating.files'));
     const clock = h('span', { class: 'small muted' });
     const tip = h('p', { class: 'tip' }, t('tip.0'));
     const cancel = button(t('creating.cancel'), { kind: 'ghost', onclick: () => call('cancel_creating') });
-    body.replaceChildren(h('div', { class: 'creating' }, line, status, clock, tip, cancel));
+    body.replaceChildren(h('div', { class: 'creating' }, trace(), status, clock, tip, cancel));
     progress.set(1);
-    sage.say(t('creating.sage'), { pose: 'think' });
+    sage.say(t('creating.sage'), { mood: 'think' });
 
     const began = Date.now();
     const timer = setInterval(() => {
@@ -268,7 +290,7 @@ export function wizard({ draft, step = 0 } = {}) {
       body.replaceChildren(trouble(error, {
         retry: create, extra: button(t('common.back'), { kind: 'ghost', onclick: () => show(STEPS.length - 1) }),
       }));
-      sage.say(t('creating.failed'), { pose: 'think', mood: { smile: 0, brow: -0.8 } });
+      sage.say(t('creating.failed'), { mood: 'sad' });
     } finally {
       making = false;
       clearInterval(timer);
@@ -282,8 +304,7 @@ export function wizard({ draft, step = 0 } = {}) {
       h('div', { class: 'wizard-top' }, button('', { kind: 'ghost', icon: 'close', title: t('common.close'), onclick: () => go('home') }), progress),
       h('div', { class: 'wizard-sage' }, sage.node),
       h('div', { class: 'wizard-main panel' }, body, foot)),
-    sky: { day: 0.8, sea: 0.86, sunX: 0.16, sunY: 0.36, sunR: 0.13, dim: 0.15, lift: 0 },
-    land: { sea: 0.86, hills: true },
+    scene: { x: 0.15, y: 0.72, r: 0.2, glow: 0.9, floor: 0.8, horizon: 0.8, grid: 0.6, rain: 0.45, smoke: 0.4 },
     keep: () => ({ draft: request, step: at }),
     enter: () => show(at),
     leave: () => {

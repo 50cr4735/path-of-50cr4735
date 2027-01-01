@@ -12,8 +12,10 @@ import { wordmark } from '../wordmark.js';
 
 const EDUCATION = ['none', 'primary', 'middle', 'high', 'bachelor', 'master', 'doctorate', 'other'];
 
+const flag = (code) => h('img', { class: 'flag', src: `assets/flags/${code}.svg`, alt: '', draggable: 'false' });
+
 export function languagePicker() {
-  return choices(LANGUAGES.map(([id, name]) => [id, name]), language(), async (id) => {
+  return choices(LANGUAGES.map(([id, name]) => [id, flag(id), h('span', { lang: id }, name)]), language(), async (id) => {
     try {
       await saveSettings({ language: id, language_chosen: true });
       await refresh();
@@ -45,7 +47,7 @@ function motionNote() {
 
 export function gate({ edit = false, draft } = {}) {
   const known = app.profile;
-  const sage = new Companion(Math.min(300, innerHeight * 0.34));
+  const sage = new Companion(Math.min(620, innerHeight * 0.56, innerWidth * 0.36), { aura: true });
   const side = h('div', { class: 'gate-panel panel' });
   const profile = draft ?? { first_name: '', last_name: '', age: null, education: '', occupation: '', interests: '', ...known };
 
@@ -68,7 +70,7 @@ export function gate({ edit = false, draft } = {}) {
       if (!profile.first_name.trim()) {
         first.classList.add('invalid');
         first.querySelector('input').focus();
-        sage.say(t('gate.sage.name'), { pose: 'think', mood: { brow: 0.6 } });
+        sage.say(t('gate.sage.name'), { mood: 'think' });
         return sfx('wrong');
       }
       try {
@@ -131,18 +133,16 @@ export function gate({ edit = false, draft } = {}) {
 
   return {
     node: h('div', { class: 'gate' },
-      h('header', { class: 'gate-head' }, wordmark(), h('p', { class: 'tagline' }, t('app.tagline'))),
-      h('div', { class: 'gate-sage' }, sage.node),
+      h('div', { class: 'gate-hero' },
+        sage.node, wordmark(), h('p', { class: 'tagline' }, t('app.tagline')),
+        h('div', { class: 'gate-words' }, sage.bubble)),
       motionNote(),
-      h('div', { class: 'gate-langs' }, languagePicker()),
-      side,
+      h('div', { class: 'gate-side' }, languagePicker(), side),
       h('footer', { class: 'gate-foot' }, sourceBar())),
-    sky: { day: 0.66, sea: 0.82, sunX: 0.32, sunY: 0.535, sunR: 0.225, dim: 0, lift: 0 },
-    land: { sea: 0.82, ship: 0.385, dolphin: true },
+    scene: { x: 0.26, y: 0.4, r: 0.3, glow: 1, grid: 0.9, rain: 0.55, smoke: 0.5 },
     // Dil değişince yazılan bilgiler kaybolmasın.
     keep: () => ({ edit, draft: profile }),
     enter: () => setTimeout(() => sage.say(
-      known ? t('gate.sage.back', { name: known.first_name }) : t('gate.sage.hello'),
-      { mood: { smile: 0.8 } }), 900),
+      known ? t('gate.sage.back', { name: known.first_name }) : t('gate.sage.hello'), { mood: known ? 'happy' : 'calm' }), 1100),
   };
 }

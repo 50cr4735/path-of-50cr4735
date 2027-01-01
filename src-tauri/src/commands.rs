@@ -3,26 +3,32 @@
 
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
+use std::time::Duration;
 
+use base64::Engine;
 use rand::SeedableRng;
 use serde::Serialize;
 use tauri::{AppHandle, Manager, Wry};
+use tauri_plugin_clipboard_manager::ClipboardExt;
 use tauri_plugin_dialog::{DialogExt, FileDialogBuilder};
 use tauri_plugin_opener::OpenerExt;
 use tokio::task::spawn_blocking;
 
+use crate::ai::chat::Ask;
+use crate::ai::studio::Report;
 use crate::ai::{self, ModelInfo, prompts};
 use crate::attach::{self, FileCheck};
 use crate::error::{AppError, Code, Result};
 use crate::model::{
-    Journey, JourneyRequest, Lang, Notes, Profile, ProviderId, Script, Settings, StageProgress,
-    Task, TaskAttempt, Unit, Verdict, Voice,
+    Game, Journey, JourneyRequest, Lang, Notes, Profile, ProviderId, Script, Settings, SourceMode,
+    StageProgress, Task, TaskAttempt, Unit, Verdict, Voice,
 };
 use crate::quiz::{AnswerResult, Question, QuizSession, QuizState};
+use crate::rehearsal::Trial;
 use crate::state::{self, Piece, State, Status, lock};
 use crate::store::read_json;
 use crate::tts::{self, SystemVoice};
-use crate::video::{self, Format, Upload};
+use crate::video::{self, Chapter, Format, Upload};
 use crate::{jobs, plan, secrets, updater};
 
 type Shared<'a> = tauri::State<'a, State>;
@@ -32,6 +38,7 @@ const REPOSITORY: &str = env!("CARGO_PKG_REPOSITORY");
 
 const VIDEO_XP: u32 = 10;
 const NOTES_XP: u32 = 10;
+const GAME_XP: u32 = 15;
 const TASK_XP: u32 = 50;
 const PRACTICE_XP: u32 = 5;
 
@@ -77,7 +84,7 @@ fn providers() -> Vec<ProviderInfo> {
         .map(|&id| ProviderInfo {
             id,
             needs_key: id.needs_key(),
-            has_key: !matches!(id, ProviderId::Ollama | ProviderId::Demo)
+            has_key: !matches!(id, ProviderId::Ollama | ProviderId::Demo | ProviderId::Chat)
                 && secrets::get(id).is_ok_and(|key| key.is_some()),
             default_model: ai::default_model(id),
             models: ai::known_models(id),
@@ -168,7 +175,12 @@ pub async fn save_settings(state: Shared<'_>, mut settings: Settings) -> Result<
     settings.music_volume = settings.music_volume.clamp(0.0, 1.0);
     settings.video_volume = settings.video_volume.clamp(0.0, 1.0);
     settings.models.retain(|_, model| !model.trim().is_empty());
+    let before = state.settings().provider;
     state.store.save_settings(&settings)?;
+    if before != settings.provider {
+        // Bekleyen istekler eski seçimindi; basamak yeniden açılınca yenisiyle hazırlanır.
+        state.desk.close(None);
+    }
     Ok(settings)
 }
 
@@ -225,6 +237,7 @@ pub struct StageCard {
     unlocked: bool,
     video_done: bool,
     notes_done: bool,
+    game_done: bool,
     quiz_done: bool,
     quiz_attempts: u32,
     quiz_best: u8,
@@ -248,6 +261,7 @@ pub struct JourneyView {
     /// Başlangıçtan beri kaçıncı gün (ilk gün 1).
     today: i64,
     files: Vec<String>,
+    source_mode: SourceMode,
     units: Vec<Unit>,
     stages: Vec<StageCard>,
     xp: u32,
@@ -265,6 +279,7 @@ impl From<Journey> for JourneyView {
             let StageProgress {
                 video_done,
                 notes_done,
+                game_done,
                 quiz_done,
                 quiz_attempts,
                 quiz_best,
@@ -281,6 +296,7 @@ impl From<Journey> for JourneyView {
                 unlocked,
                 video_done,
                 notes_done,
+                game_done,
                 quiz_done,
                 quiz_attempts,
                 quiz_best,
@@ -303,6 +319,7 @@ impl From<Journey> for JourneyView {
             to_level: journey.to_level,
             days: journey.days,
             minutes_per_day: journey.minutes_per_day,
+            source_mode: journey.source_mode,
             units: journey.units,
             xp: journey.xp,
             completed: journey.completed_at.is_some(),
@@ -378,6 +395,14 @@ pub async fn get_journey(state: Shared<'_>, id: String) -> Result<JourneyView> {
 
 #[tauri::command]
 pub async fn delete_journey(state: Shared<'_>, id: String) -> Result<()> {
+    // Sohbetten cevap bekleyen ders sonsuza kadar "hazırlanıyor" kalmasın.
+    state.desk.close(Some(&id));
+    for _ in 0..20 {
+        if !state.is_preparing(&id) {
+            break;
+        }
+        tokio::time::sleep(Duration::from_millis(50)).await;
+    }
     if state.is_preparing(&id) || lock(&state.upload).as_ref().is_some_and(|u| u.journey == id) {
         return Err(AppError::new(Code::Busy, "ders hazirlaniyor"));
     }
@@ -397,7 +422,11 @@ pub struct StageView {
     /// Ses dosyalarının bulunduğu basamak klasörü.
     folder: PathBuf,
     video: Option<PathBuf>,
+    /// Film var ama senaryosu ya da sesi sonradan değişti; yenisi çizilecek.
+    stale: bool,
+    chapters: Vec<Chapter>,
     pages: Vec<PathBuf>,
+    game: Option<Game>,
     task: Option<Task>,
     questions: usize,
     attempts: Vec<TaskAttempt>,
@@ -444,7 +473,10 @@ pub async fn open_stage(
         script: read_json(&folder.join(Piece::Script.file())).ok(),
         voice: read_json(&folder.join(Piece::Voice.file())).ok(),
         video: existing(folder.join(video::FILE)),
+        stale: video::is_stale(&folder),
+        chapters: video::chapters(&folder),
         pages: if folder.join(Piece::Pdf.file()).is_file() { pages } else { Vec::new() },
+        game: read_json(&folder.join(Piece::Game.file())).ok(),
         task: read_json(&folder.join("task.json")).ok(),
         questions: read_json::<Vec<Question>>(&folder.join(Piece::Quiz.file()))
             .map_or(0, |questions| questions.len()),
@@ -479,9 +511,13 @@ pub async fn complete_part(
     let folder = state.store.stage_dir(&id, stage)?;
     let (journey, gained) = state.store.update_journey(&id, |journey| {
         let progress = &mut journey.stages[stage].progress;
+        if part == "game" && !(progress.video_done && progress.notes_done) {
+            return Err(AppError::new(Code::Locked, "once video ve notlar"));
+        }
         let (done, xp, made) = match part.as_str() {
             "video" => (&mut progress.video_done, VIDEO_XP, folder.join(video::FILE)),
             "notes" => (&mut progress.notes_done, NOTES_XP, folder.join(Piece::Pdf.file())),
+            "game" => (&mut progress.game_done, GAME_XP, folder.join(Piece::Game.file())),
             other => return Err(AppError::invalid(other)),
         };
         // Üretilemeyen bölüm geçilebilir ama puan kazandırmaz.
@@ -497,8 +533,8 @@ pub async fn complete_part(
 pub async fn quiz_start(state: Shared<'_>, id: String, stage: usize) -> Result<QuizState> {
     let journey = open_place(&state, &id, stage)?;
     let progress = &journey.stages[stage].progress;
-    if !(progress.video_done && progress.notes_done) {
-        return Err(AppError::new(Code::Locked, "once video ve notlar"));
+    if !(progress.video_done && progress.notes_done && progress.game_done) {
+        return Err(AppError::new(Code::Locked, "once video, notlar ve oyun"));
     }
     let path = state.store.stage_dir(&id, stage)?.join(Piece::Quiz.file());
     let questions: Vec<Question> = read_json(&path)?;
@@ -641,6 +677,7 @@ pub async fn video_finish(
     state: Shared<'_>,
     upload: String,
     format: Option<Format>,
+    chapters: Option<Vec<Chapter>>,
 ) -> Result<Option<PathBuf>> {
     let taken = {
         let mut slot = lock(&state.upload);
@@ -648,7 +685,8 @@ pub async fn video_finish(
     };
     match (taken, format) {
         (Some(upload), Some(format)) => {
-            spawn_blocking(move || upload.finish(&format)).await?.map(Some)
+            let chapters = chapters.unwrap_or_default();
+            spawn_blocking(move || upload.finish(&format, &chapters)).await?.map(Some)
         }
         // Biçim verilmezse yükleme iptal edilir.
         (_, None) => Ok(None),
@@ -673,15 +711,83 @@ pub async fn install_voice(lang: Lang) -> Result<Vec<SystemVoice>> {
     .await?
 }
 
+// ---- Yeniden yapma ve deneme ----------------------------------------------------------
+
+/// Filmi (`script`), sesini (`voice`) ya da oyunu (`game`) yeniden yaptırır.
 #[tauri::command]
-pub async fn remake_voice(
+pub async fn remake(
     app: AppHandle,
     state: Shared<'_>,
     id: String,
     stage: usize,
+    piece: Piece,
 ) -> Result<()> {
     open_place(&state, &id, stage)?;
-    jobs::remake_voice(&app, &id, stage)
+    jobs::remake(&app, &id, stage, piece)
+}
+
+/// Yapay zekânın yazdığı programın kilitli alandaki denemesi bitti. `sheets`: küçük kareler
+/// (JPEG, base64).
+#[tauri::command]
+pub async fn rehearsed(
+    state: Shared<'_>,
+    id: u64,
+    report: Report,
+    sheets: Vec<String>,
+) -> Result<()> {
+    let engine = base64::engine::general_purpose::STANDARD;
+    let sheets = sheets.iter().filter_map(|sheet| engine.decode(sheet).ok()).collect();
+    state.trials.answer(id, Trial { report, sheets });
+    Ok(())
+}
+
+// ---- Kullanıcının kendi sohbeti ---------------------------------------------------------
+
+#[tauri::command]
+pub async fn chat_asks(state: Shared<'_>) -> Result<Vec<Ask>> {
+    Ok(state.desk.asks())
+}
+
+/// İsteği panoya koyar. `whole`: sohbet kapatıldıysa baştan anlatan uzun hali.
+#[tauri::command]
+pub async fn chat_copy(app: AppHandle, state: Shared<'_>, id: u64, whole: bool) -> Result<()> {
+    let text = state.desk.text(id, whole)?;
+    app.clipboard().write_text(text).map_err(|e| AppError::new(Code::Io, e.to_string()))
+}
+
+/// Cevabı alır; `text` yoksa panodan okur. Pano yalnızca kullanıcı düğmeye basınca okunur.
+#[tauri::command]
+pub async fn chat_paste(
+    app: AppHandle,
+    state: Shared<'_>,
+    id: u64,
+    text: Option<String>,
+) -> Result<()> {
+    // Panoda metin yoksa okuma hata verir; bu da boş cevaptır.
+    let text = text.unwrap_or_else(|| app.clipboard().read_text().unwrap_or_default());
+    state.desk.answer(id, text)
+}
+
+#[tauri::command]
+pub async fn chat_skip(state: Shared<'_>, id: u64) -> Result<()> {
+    state.desk.skip(id)
+}
+
+/// Uzun isteği sohbete eklenecek dosya olarak hazırlar, yanına yazılacak cümleyi kopyalar.
+#[tauri::command]
+pub async fn chat_as_file(app: AppHandle, state: Shared<'_>, id: u64) -> Result<()> {
+    let (folder, note) = state.desk.as_file(id)?;
+    app.clipboard().write_text(note).map_err(|e| AppError::new(Code::Io, e.to_string()))?;
+    show(&app, &folder, false)
+}
+
+/// Sohbete eklenecek dosyaları klasöründe gösterir.
+#[tauri::command]
+pub async fn chat_files(app: AppHandle, state: Shared<'_>, id: u64) -> Result<()> {
+    match state.desk.folder(id)? {
+        Some(folder) => show(&app, &folder, false),
+        None => Ok(()),
+    }
 }
 
 // ---- Dosyalar ve bağlantılar ------------------------------------------------------------
@@ -763,6 +869,9 @@ pub async fn open_link(app: AppHandle, state: Shared<'_>, name: String) -> Resul
         "openai" => "https://platform.openai.com/api-keys",
         "gemini" => "https://aistudio.google.com/api-keys",
         "ollama" => "https://ollama.com/download",
+        "chat.gemini" => "https://gemini.google.com/app",
+        "chat.chatgpt" => "https://chatgpt.com/",
+        "chat.claude" => "https://claude.ai/new",
         "speech" => "ms-settings:speech",
         "data" => return show(&app, state.store.root(), false),
         other => return Err(AppError::invalid(other)),

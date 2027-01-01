@@ -3,9 +3,10 @@
 use std::time::Duration;
 
 use anthropic::types::beta::messages::{
-    BetaBase64ImageSourceMediaType, BetaContentBlockParam, BetaEffortLevel, BetaFallbacksParam,
-    BetaImageBlockParam, BetaJsonOutputFormat, BetaMessageParam, BetaOutputConfig,
-    BetaRequestDocumentBlock, BetaStopReason, MessageCreateParams,
+    BetaBase64ImageSourceMediaType, BetaCacheControl, BetaContentBlockParam, BetaEffortLevel,
+    BetaFallbacksParam, BetaImageBlockParam, BetaJsonOutputFormat, BetaMessageParam,
+    BetaOutputConfig, BetaRequestDocumentBlock, BetaStopReason, BetaTextBlockParam,
+    MessageCreateParams,
 };
 use anthropic::types::models::ModelListParams;
 use anthropic::{ApiErrorKind, CallError, ClientBuilder, StreamError};
@@ -44,7 +45,11 @@ fn params(client: &Client, request: &Request) -> MessageCreateParams {
     let blocks: Vec<BetaContentBlockParam> = request
         .parts
         .iter()
-        .map(|part| match part {
+        .enumerate()
+        .map(|(index, part)| match part {
+            Part::Text(text) if index + 1 == request.shared => {
+                BetaTextBlockParam::new(text).cache_control(BetaCacheControl::ephemeral()).into()
+            }
             Part::Text(text) => BetaContentBlockParam::text(text.clone()),
             Part::Image { mime, data } => {
                 let media = match mime.as_str() {
@@ -168,11 +173,12 @@ mod tests {
                     Part::Image { mime: "image/png".into(), data: vec![1, 2, 3] },
                     Part::Pdf { name: "not.pdf".into(), data: vec![4, 5] },
                     Part::Text("soru".into()),
+                    Part::Text("ek".into()),
                 ],
+                shared: 3,
                 name: "plan",
                 schema: serde_json::json!({"type": "object"}),
-                lang: Default::default(),
-                stage: 0,
+                ..Default::default()
             };
             serde_json::to_value(params(&client, &request)).unwrap()
         };
@@ -185,6 +191,8 @@ mod tests {
         assert_eq!(content[0]["source"]["media_type"], "image/png");
         assert_eq!(content[1]["type"], "document");
         assert_eq!(content[2]["text"], "soru");
+        assert_eq!(content[2]["cache_control"]["type"], "ephemeral");
+        assert!(content[3].get("cache_control").is_none());
 
         let old = request("claude-haiku-4-5");
         assert!(old["output_config"].get("effort").is_none());

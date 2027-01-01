@@ -83,6 +83,26 @@
           {"kind": "recap", "heading": "Das nimmst du mit", "items": ["Vertraut reicht nicht", "Mühe ist ein gutes Zeichen", "Lesen, schließen, schreiben, vergleichen"], "narration": "Fassen wir zusammen. Vertraut heißt noch nicht gewusst. Wenn das Erinnern Mühe macht, ist das gut. Lesen, schließen, schreiben, vergleichen. Jetzt bist du dran, weiter geht es mit den Notizen."}
         ]
       },
+      "game": {
+        "rule": "Fang alles, was Wissen aus dem Gedächtnis abruft",
+        "hits": ["Text schließen und schreiben", "Antworten ohne Nachsehen", "Sich selbst abfragen", "Karteikarten umdrehen", "Frei zusammenfassen", "Probetest machen", "Erinnertes erklären", "Bei zugeklapptem Buch üben"],
+        "misses": ["Sätze unterstreichen", "Noch einmal lesen", "Notizen abschreiben", "Kapitel überfliegen", "Video erneut ansehen", "Seite fotografieren", "Fertige Übersicht lesen"],
+        "pairs": [
+          {"term": "Abrufen", "meaning": "Wissen ohne Nachsehen hervorholen"},
+          {"term": "Illusion der Geläufigkeit", "meaning": "Leicht gelesen, also scheinbar gelernt"},
+          {"term": "Testeffekt", "meaning": "Sich zu prüfen, wirkt lange nach"},
+          {"term": "Erneutes Lesen", "meaning": "Fühlt sich leicht an, bleibt kaum haften"},
+          {"term": "Karteikarte", "meaning": "Vorne die Frage, hinten die Antwort"},
+          {"term": "Anstrengung", "meaning": "Mühe, die den Weg zum Wissen stärkt"}
+        ],
+        "words": [
+          {"word": "Gedächtnis", "hint": "Hier wird Wissen gespeichert und wiedergefunden."},
+          {"word": "Illusion", "hint": "Der falsche Eindruck, den ein flüssiger Text weckt."},
+          {"word": "Mühe", "hint": "Was das Erinnern kostet und warum es wirkt."},
+          {"word": "Frage", "hint": "Dazu machst du eine Überschrift."},
+          {"word": "Hinweis", "hint": "Eine kleine Hilfe, die es in Prüfungen selten gibt."}
+        ]
+      },
       "questions": [
         {"kind": "choice", "prompt": "Beim zweiten Lesen deiner Notizen wirkt alles vertraut. Was zeigt das vor allem?", "options": ["Du erkennst den Text wieder", "Du beherrschst das Thema", "Du bist bereit für die Prüfung"], "answers": ["Du erkennst den Text wieder"], "pairs": [], "explanation": "Vertrautheit heißt nicht, dass du dich ohne Hinweis erinnern kannst."},
         {"kind": "truefalse", "prompt": "Wenn das Erinnern schwerfällt, wirkt die Methode nicht.", "options": [], "answers": ["false"], "pairs": [], "explanation": "Genau diese Mühe stärkt das Gedächtnis."},
@@ -149,6 +169,26 @@
           {"kind": "recap", "heading": "Das nimmst du mit", "items": ["Erst schnell, dann langsamer", "Nicht pauken, verteilen", "1, 3, 7, 21"], "narration": "Halten wir fest. In den ersten Tagen vergisst du am schnellsten. Pauke nicht, verteile. Eins, drei, sieben, einundzwanzig. Gleich machst du deinen eigenen Plan."}
         ]
       },
+      "game": {
+        "rule": "Fang jeden Plan, der das Wiederholen verteilt",
+        "hits": ["Tag 1, 3, 7 und 21", "Jeden Tag zehn Minuten", "Dreimal kurz pro Woche", "Vier Tage je eine Stunde", "Nach einer Woche erneut", "Jeden zweiten Tag kurz", "Abstände langsam vergrößern", "Letzte Runde am Monatsende"],
+        "misses": ["Vier Stunden letzte Nacht", "Alles in einer Sitzung", "Erst am Prüfungsmorgen", "Den ganzen Tag ein Thema", "Alles auf den Sonntag", "Einmal und nie wieder", "Zehn Stunden im Monat"],
+        "pairs": [
+          {"term": "Vergessenskurve", "meaning": "Zeigt, wie Gelerntes verblasst"},
+          {"term": "Verteilungseffekt", "meaning": "Verteiltes Üben hält länger"},
+          {"term": "Pauken", "meaning": "Alles in eine einzige Sitzung packen"},
+          {"term": "Ebbinghaus", "meaning": "Maß 1885 das Vergessen"},
+          {"term": "Erste Tage", "meaning": "Dann vergisst man am schnellsten"},
+          {"term": "Kurze Runde", "meaning": "Zehn Minuten Abrufen"}
+        ],
+        "words": [
+          {"word": "Kalender", "hint": "Darin stehen deine Wiederholungstage."},
+          {"word": "Abstand", "hint": "Die Zeit zwischen zwei Wiederholungen."},
+          {"word": "Pauken", "hint": "Alles auf die letzte Nacht verschieben."},
+          {"word": "Silbe", "hint": "Ein sinnloses Lautstück, das Ebbinghaus auswendig lernte."},
+          {"word": "Kurve", "hint": "Ihre Form zeigt, wie schnell man vergisst."}
+        ]
+      },
       "questions": [
         {"kind": "choice", "prompt": "Wann vergisst man am schnellsten?", "options": ["In den ersten Tagen", "Nach einem Monat", "Immer gleich schnell"], "answers": ["In den ersten Tagen"], "pairs": [], "explanation": "Die Kurve fällt erst steil und dann flacher. Darum kommt die erste Wiederholung früh."},
         {"kind": "blank", "prompt": "Das Muster für den Anfang: Tag 1, 3, ___ und ___.", "options": ["7", "21", "5", "60"], "answers": ["7", "21"], "pairs": [], "explanation": "Der Abstand wird mit jeder Wiederholung etwas größer."},
@@ -213,6 +253,26 @@
           {"kind": "example", "heading": "Wo der Vergleich endet", "body": "Strom ist wie Wasser in einem Rohr.", "items": ["Druck entspricht der Spannung", "Enges Rohr entspricht dem Widerstand", "Aber ein Kabel läuft nicht aus"], "narration": "Vergleiche helfen sehr. Strom kannst du mit Wasser im Rohr vergleichen. Aber jeder Vergleich hinkt irgendwo. Aus einem kaputten Rohr läuft Wasser, aus einem durchtrennten Kabel kein Strom. Sag das dazu."},
           {"kind": "diagram", "heading": "Alle drei Stufen zusammen", "links": [{"from": "Abrufen", "to": "Wiederholen", "label": "verteilen"}, {"from": "Wiederholen", "to": "Erklären", "label": "vereinfachen"}, {"from": "Erklären", "to": "Abrufen", "label": "Lücke finden"}], "narration": "Bringen wir alles zusammen. Lerne durch Abrufen, verteile die Wiederholungen, dann erkläre das Thema. Die Lücke, die du dabei findest, führt dich zurück zum Abrufen. Es ist ein Kreislauf."},
           {"kind": "recap", "heading": "Das nimmst du mit", "items": ["Einfach erklären", "Die Lücke finden", "Grenze des Vergleichs nennen"], "narration": "Kurz gesagt: Erkläre einfach, finde die Lücke und nenne die Grenze des Vergleichs. Jetzt hast du eine Methode für jedes Thema. Zeig sie in der letzten Aufgabe."}
+        ]
+      },
+      "game": {
+        "rule": "Fang die Sätze, die jeder versteht",
+        "hits": ["Die Preise steigen ständig", "Heißes Wasser wird Dampf", "Pflanzen leben vom Licht", "Das Herz pumpt Blut", "Ein Akku speichert Strom", "Eis schmilzt in der Sonne", "Bergauf gehen strengt an", "Schall reist durch die Luft"],
+        "misses": ["Inflationäre Konjunktur", "Photosynthetische Fixierung", "Thermisches Gleichgewicht", "Kardiovaskulärer Kreislauf", "Elektrochemischer Speicher", "Akustische Propagation", "Ein Paradigmenwechsel"],
+        "pairs": [
+          {"term": "Feynman-Methode", "meaning": "Einfach erklären und Unklares finden"},
+          {"term": "Vergleich", "meaning": "Verbindet Neues mit Bekanntem"},
+          {"term": "Lücke", "meaning": "Die Stelle, an der du stockst"},
+          {"term": "Fachwort", "meaning": "Kann Unverstandenes verstecken"},
+          {"term": "Zurück zur Quelle", "meaning": "Der Schritt, wenn du stockst"},
+          {"term": "Wasser im Rohr", "meaning": "Ein Bild für elektrischen Strom"}
+        ],
+        "words": [
+          {"word": "Physiker", "hint": "Der Beruf von Richard Feynman."},
+          {"word": "Vergleich", "hint": "Er verbindet Strom mit Wasser in einem Rohr."},
+          {"word": "Lücke", "hint": "Sie zeigt sich dort, wo du stockst."},
+          {"word": "einfach", "hint": "Ohne Schmuck, sodass es jeder versteht."},
+          {"word": "Begriff", "hint": "Ein Wort mit fester Bedeutung in einem Fach."}
         ]
       },
       "questions": [

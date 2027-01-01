@@ -45,7 +45,7 @@ export function rich(text) {
     });
 }
 
-// Çizgi ikonlar: köşeli uçlar, 24 birimlik ızgara. Meander ile aynı dil.
+// Çizgi ikonlar: 24 birimlik ızgara, yuvarlak uçlar; neon tüp gibi durur.
 const ICONS = {
   back: 'M20 12H5M11 5l-7 7 7 7',
   next: 'M4 12h15M13 5l7 7-7 7',
@@ -68,16 +68,24 @@ const ICONS = {
   key: 'M8 11a4 4 0 100 8 4 4 0 000-8zM11 12l8-8M16 7l3 3',
   retry: 'M4.5 12a7.5 7.5 0 112.2 5.3M4 21v-5h5',
   sound: 'M4 9.5v5h4l5 4v-13l-5 4zM16.5 9a4 4 0 010 6M19 6.5a8 8 0 010 11',
-  hand: 'M12 3v10M8 13V7M16 13V7M8 13c0 5 1.5 8 4 8s4-3 4-8',
+  // Ders bölümleri: oyun kolu, soru, yapılacak iş.
+  game: 'M8 7h8a5.5 5.5 0 015.3 6.9l-.6 2.2a2.5 2.5 0 01-4.4.8L15 15H9l-1.3 1.9a2.5 2.5 0 01-4.4-.8l-.6-2.2A5.5 5.5 0 018 7zM8 9.5v3M6.5 11h3M15 11h.01M17.3 11h.01',
+  quiz: 'M12 3a9 9 0 100 18 9 9 0 000-18zM9.4 9.6a2.7 2.7 0 115.2.9c-.4 1.3-2.6 1.6-2.6 3.1M12 16.9h.01',
+  build: 'M20 6.8a4.6 4.6 0 01-6.1 5.5l-6.6 6.6a2.05 2.05 0 01-2.9-2.9l6.6-6.6A4.6 4.6 0 0116.5 3.3l-2.7 2.7.5 2.7 2.7.5z',
+  // Kaynak seçimi: yalnızca belge, belge ve başka kaynaklar.
+  shield: 'M12 3l7.5 2.8v5.4c0 4.6-3 7.9-7.5 9.8-4.5-1.9-7.5-5.2-7.5-9.8V5.8zM8.7 12l2.3 2.3 4.3-4.6',
+  globe: 'M12 3a9 9 0 100 18 9 9 0 000-18zM3 12h18M12 3c2.6 2.6 3.8 5.6 3.8 9s-1.2 6.4-3.8 9c-2.6-2.6-3.8-5.6-3.8-9S9.4 5.6 12 3z',
+  clock: 'M12 3a9 9 0 100 18 9 9 0 000-18zM12 7.5V12l3 2',
 };
 
 const SOLID = {
   github: 'M12 1.5a10.5 10.5 0 00-3.32 20.46c.52.1.72-.22.72-.5l-.02-1.95c-2.64.49-3.32-.64-3.53-1.23-.12-.3-.63-1.23-1.08-1.48-.37-.2-.89-.68-.01-.7.83-.01 1.42.77 1.61 1.08.95 1.59 2.46 1.14 3.06.87.1-.68.37-1.14.67-1.4-2.33-.27-4.77-1.17-4.77-5.18 0-1.14.4-2.09 1.07-2.82-.1-.26-.47-1.34.11-2.78 0 0 .88-.27 2.88 1.08a9.8 9.8 0 015.26 0c2-1.37 2.88-1.08 2.88-1.08.58 1.44.21 2.52.1 2.78.68.73 1.08 1.67 1.08 2.82 0 4.03-2.45 4.92-4.79 5.18.38.33.71.96.71 1.94l-.02 2.88c0 .28.2.6.73.5A10.5 10.5 0 0012 1.5z',
-  heart: 'M12 21S3 15.2 3 8.9C3 5.8 5.3 4 7.6 4c1.9 0 3.5 1 4.4 2.8C12.9 5 14.5 4 16.4 4 18.7 4 21 5.8 21 8.9 21 15.2 12 21 12 21z',
-  // Kandil: üst üste çalışılan günler.
-  lamp: 'M12 2.5c1.8 2.3 2.9 3.7 2.9 5.3a2.9 2.9 0 01-5.8 0c0-1.6 1.1-3 2.9-5.3zM3 13.2c2.2.2 3.9-.4 5-1.7h8c.5 1.3 1.5 1.9 3.3 1.8 1.5 0 2.2 1.2 1.7 2.3-1 2.3-3.1 3.2-5.5 3.4L16 21H8l.5-2c-2.9-.4-5-2.3-5.5-5.8z',
-  // Baykuşlu drahmi: kazanılan puan.
-  coin: 'M12 2a10 10 0 100 20 10 10 0 000-20zm0 2.2a7.8 7.8 0 110 15.6 7.8 7.8 0 010-15.6zM8.9 7l1.5 1.3h3.2L15.1 7v5.5c0 2.3-1.3 4.3-3.1 4.3s-3.1-2-3.1-4.3zm1.6 2.7a1.15 1.15 0 100 2.3 1.15 1.15 0 000-2.3zm3 0a1.15 1.15 0 100 2.3 1.15 1.15 0 000-2.3z',
+  // Enerji hücresi: quiz ve oyundaki haklar.
+  cell: 'M9.5 2h5v2H17a2 2 0 012 2v14a2 2 0 01-2 2H7a2 2 0 01-2-2V6a2 2 0 012-2h2.5zM12.7 7L8.5 13.4h2.9L10.9 18l4.6-6.6h-3.1z',
+  // Şimşek: üst üste çalışılan günler.
+  bolt: 'M13.5 1.5L4.5 13.8h5.8L9 22.5l10-13h-6.2z',
+  // Veri çekirdeği: kazanılan puan.
+  core: 'M12 1.5l9.2 5.25v10.5L12 22.5l-9.2-5.25V6.75zM12 4.2L5.2 8.1v7.8l6.8 3.9 6.8-3.9V8.1zM12 7.6l3.9 2.2v4.4L12 16.4l-3.9-2.2V9.8z',
   star: 'M12 2.5l2.7 6.3 6.8.6-5.2 4.5 1.6 6.7-5.9-3.6-5.9 3.6 1.6-6.7-5.2-4.5 6.8-.6z',
 };
 
@@ -86,5 +94,5 @@ export function icon(name, size = 20) {
   return s('svg', { class: 'icon', viewBox: '0 0 24 24', width: size, height: size, 'aria-hidden': 'true' },
     s('path', solid
       ? { d: solid, fill: 'currentColor', 'fill-rule': 'evenodd' }
-      : { d: ICONS[name], fill: 'none', stroke: 'currentColor', 'stroke-width': 2, 'stroke-linecap': 'square', 'stroke-linejoin': 'miter' }));
+      : { d: ICONS[name], fill: 'none', stroke: 'currentColor', 'stroke-width': 1.9, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }));
 }

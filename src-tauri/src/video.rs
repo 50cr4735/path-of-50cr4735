@@ -3,17 +3,56 @@
 use std::fs::{self, File};
 use std::io::{BufReader, BufWriter, Write};
 use std::path::{Path, PathBuf};
+use std::time::Duration;
 
 use base64::Engine;
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 
 use crate::error::{AppError, Result};
 use crate::mp4::{Audio, AudioCodec, Sample, Video, VideoCodec, write_mp4};
+use crate::state::Piece;
+use crate::store::{read_json, write_json};
 
 pub const FILE: &str = "lesson.mp4";
+const CHAPTERS: &str = "chapters.json";
 /// Bir örneğin başlığı: boyut, süre (u32 LE) ve anahtar kare işareti.
 const HEADER: usize = 9;
 const TEMPORARY: [&str; 3] = [".v.tmp", ".a.tmp", ".mp4.tmp"];
+
+/// Filmin bir bölümü: adı ve başladığı saniye.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct Chapter {
+    pub name: String,
+    pub at: f64,
+}
+
+/// Hazır filmin bölümleri; film yoksa boş.
+pub fn chapters(dir: &Path) -> Vec<Chapter> {
+    if !dir.join(FILE).is_file() {
+        return Vec::new();
+    }
+    read_json(&dir.join(CHAPTERS)).unwrap_or_default()
+}
+
+/// Film, dersin şimdiki sesinden önce mi çizilmiş? Yenisi çizilene kadar eskisi izlenebilir.
+pub fn is_stale(dir: &Path) -> bool {
+    let written = |file: &str| fs::metadata(dir.join(file)).and_then(|m| m.modified()).ok();
+    match (written(FILE), written(Piece::Voice.file())) {
+        (Some(film), Some(voice)) => film < voice,
+        (film, _) => film.is_some(),
+    }
+}
+
+/// Yeni filmi yerine koyar. Eskisi o anda izleniyorsa dosya kısa bir süre kilitli olabilir.
+fn replace(temp: &Path, target: &Path) -> std::io::Result<()> {
+    for _ in 0..8 {
+        if fs::rename(temp, target).is_ok() {
+            return Ok(());
+        }
+        std::thread::sleep(Duration::from_millis(250));
+    }
+    fs::rename(temp, target)
+}
 
 struct Track {
     path: PathBuf,
@@ -114,7 +153,7 @@ impl Upload {
         if audio { self.audio.push(batch) } else { self.video.push(batch) }
     }
 
-    pub fn finish(mut self, format: &Format) -> Result<PathBuf> {
+    pub fn finish(mut self, format: &Format, chapters: &[Chapter]) -> Result<PathBuf> {
         let decode = |text: &str| {
             base64::engine::general_purpose::STANDARD
                 .decode(text)
@@ -160,7 +199,8 @@ impl Upload {
                 &mut self.audio.reader()?,
             )?;
             out.into_inner().map_err(|e| e.into_error())?.sync_all()?;
-            Ok(fs::rename(&temp, &target)?)
+            replace(&temp, &target)?;
+            write_json(&self.dir.join(CHAPTERS), &chapters)
         })();
         if written.is_err() {
             let _ = fs::remove_file(&temp);
@@ -206,26 +246,42 @@ mod tests {
         assert!(upload.push(false, &batch[..5]).is_err());
         assert!(upload.push(false, &sample(b"yarim", 1, false)[..10]).is_err());
 
-        let path = upload.finish(&format()).unwrap();
+        let parts = [Chapter { name: "Giriş".into(), at: 0.0 }];
+        let path = upload.finish(&format(), &parts).unwrap();
+        assert_eq!(chapters(path.parent().unwrap()), parts);
         let bytes = fs::read(&path).unwrap();
         assert_eq!(&bytes[4..8], b"ftyp");
         let has = |needle: &[u8]| bytes.windows(needle.len()).any(|w| w == needle);
         assert!(has(b"kare-birkare-iki") && has(b"ses") && has(b"vp09") && has(b"Opus"));
-        assert_eq!(fs::read_dir(&dir).unwrap().count(), 1, "gecici dosya kalmamali");
+        assert_eq!(fs::read_dir(&dir).unwrap().count(), 2, "gecici dosya kalmamali");
+
+        // Ses filmden sonra yenilendiyse film eskidir.
+        let voice = dir.join(Piece::Voice.file());
+        assert!(is_stale(&dir), "sesi silinen film");
+        fs::write(&voice, "{}").unwrap();
+        let age = |path: &Path, seconds| {
+            let time = std::time::SystemTime::now() - Duration::from_secs(seconds);
+            File::options().write(true).open(path).unwrap().set_modified(time).unwrap();
+        };
+        age(&path, 60);
+        assert!(is_stale(&dir));
+        age(&voice, 120);
+        assert!(!is_stale(&dir));
+        fs::remove_file(voice).unwrap();
 
         // Uygulama birden kapanınca geriye yalnızca dosyalar kalır, `Drop` çalışmaz.
         std::mem::forget(Upload::begin("j".into(), &dir).unwrap());
         fs::write(dir.join("notes.json.1.tmp"), "baska bir yazma").unwrap();
-        assert_eq!(fs::read_dir(&dir).unwrap().count(), 4);
+        assert_eq!(fs::read_dir(&dir).unwrap().count(), 5);
         let abandoned = Upload::begin("j".into(), &dir).unwrap();
         assert_eq!(
             fs::read_dir(&dir).unwrap().count(),
-            4,
+            5,
             "eski iki dosya silinip yenileri acilir"
         );
         fs::remove_file(dir.join("notes.json.1.tmp")).unwrap();
-        assert!(abandoned.finish(&format()).is_err(), "bos video yazilmaz");
-        assert_eq!(fs::read_dir(&dir).unwrap().count(), 1);
+        assert!(abandoned.finish(&format(), &[]).is_err(), "bos video yazilmaz");
+        assert_eq!(fs::read_dir(&dir).unwrap().count(), 2);
         let _ = fs::remove_dir_all(dir);
     }
 }

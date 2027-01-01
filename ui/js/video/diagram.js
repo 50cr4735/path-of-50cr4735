@@ -1,5 +1,5 @@
 // Şema sahnesi: düğümleri yerleştirir, bağları anlatım sırasıyla çizer.
-import { C, ease } from './look.js';
+import { C, ease, unit } from './look.js';
 import { plain } from './type.js';
 
 /** Düğümlerin 0..1 aralığındaki yerleri: { names, spots: [x, y][], columns, rows } */
@@ -85,8 +85,8 @@ function layout(type, links, area) {
   const labelled = links.some((link) => link.label);
   const slot = area.width / columns, tall = area.height / rows;
   const boxWidth = ring ? 196 : Math.min(236, slot - (columns > 1 ? (labelled ? Math.min(118, slot * 0.4) : 58) : 0));
-  const write = (max) => names.map((name) => type.fit(plain(name), { width: boxWidth - 26, height: Math.min(96, tall - 34), max, min: 15, rows: 3, weight: 600, leading: 1.08, balance: true }));
-  const texts = write(Math.min(...write(29).map((text) => text.size)));
+  const write = (max) => names.map((name) => type.fit(plain(name), { width: boxWidth - 26, height: Math.min(96, tall - 34), max, min: 15, rows: 3, weight: 600, leading: 1.14, balance: true }));
+  const texts = write(Math.min(...write(30).map((text) => text.size)));
   const boxHeight = Math.max(58, ...texts.map((text) => text.height + 26));
   // Az sıralı şemalar bütün yüksekliğe yayılmaz, ortada toplanır.
   const used = ring ? area.height : Math.min(area.height, rows * boxHeight + (rows - 1) * (columns > 3 ? 130 : 84));
@@ -119,7 +119,7 @@ function layout(type, links, area) {
     const line = curves[k];
     if (!line || !link.label) return null;
     const { dx, dy, length, bend, x1, x2 } = line, flat = Math.abs(dy) < Math.abs(dx) * 0.4;
-    const text = type.fit(plain(link.label), { width: flat && !bend ? Math.max(70, Math.abs(x2 - x1) + 4) : 170, max: 23, min: 14, rows: 3, style: 'italic', leading: 1.04, balance: true });
+    const text = type.fit(plain(link.label), { width: flat && !bend ? Math.max(70, Math.abs(x2 - x1) + 4) : 170, max: 24, min: 14, rows: 3, leading: 1.1, balance: true });
     const nx = -dy / length, ny = dx / length;
     const away = Math.abs(nx) * text.width / 2 + Math.abs(ny) * text.height / 2 + 9;
     const [mx, my] = line.point(0.5);
@@ -144,19 +144,21 @@ function layout(type, links, area) {
 export function diagram(f, entry, t, area) {
   const { ctx, type } = f, { links } = entry.scene;
   const { names, texts, boxes, at, curves, tags } = entry.plan ??= layout(type, links, area);
-  const born = names.map(() => Infinity);
+  const born = names.map(() => Infinity), glow = names.map(() => 0);
 
   links.forEach((link, k) => {
-    const start = entry.lead + entry.cues[k];
+    const start = entry.lead + entry.cues[k], lit = f.lit(entry, t, k);
     const a = at.get(link.from), b = at.get(link.to), line = curves[k], tag = tags[k];
     born[a] = Math.min(born[a], start);
     born[b] = Math.min(born[b], start + 0.5);
+    glow[a] = Math.max(glow[a], lit);
+    glow[b] = Math.max(glow[b], lit * unit((t - start - 0.5) / 0.3));
     const p = ease((t - start - 0.2) / 0.6);
     if (p <= 0 || !line) return;
-    const color = k === f.latest(entry, t) ? C.clayLo : C.ink;
+    const color = lit > 0.5 ? C.cyan : '#3a9db3';
     const tip = line.point(p), before = line.point(Math.max(0, p - 0.06)), angle = Math.atan2(tip[1] - before[1], tip[0] - before[0]);
     ctx.strokeStyle = color;
-    ctx.lineWidth = 4.5;
+    ctx.lineWidth = 3.5;
     ctx.beginPath();
     ctx.moveTo(line.x1, line.y1);
     for (let s = 0; s <= 20; s++) {
@@ -170,28 +172,50 @@ export function diagram(f, entry, t, area) {
     ctx.fillStyle = color;
     ctx.beginPath();
     ctx.moveTo(0, 0);
-    ctx.lineTo(-20, -11);
-    ctx.lineTo(-15, 0);
-    ctx.lineTo(-20, 11);
+    ctx.lineTo(-18, -9);
+    ctx.lineTo(-13, 0);
+    ctx.lineTo(-18, 9);
     ctx.fill();
     ctx.restore();
-    if (tag) f.appear((t - start - 0.5) / 0.4, 0, () => type.draw(tag.text, tag.x, tag.y - tag.text.height / 2, { color: C.ink, align: 'center' }));
+    if (p === 1) {
+      // Kurulan bağdan akım geçer.
+      const way = (t * 0.55 + k * 0.37) % 1, [x, y] = line.point(way);
+      ctx.save();
+      ctx.globalAlpha = Math.sin(way * Math.PI);
+      for (const [r, tone] of [[9, `${C.cyan}44`], [3.6, '#ffffff']]) {
+        ctx.fillStyle = tone;
+        ctx.beginPath();
+        ctx.arc(x, y, r, 0, 7);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+    if (tag) f.appear((t - start - 0.5) / 0.4, 0, () => type.draw(tag.text, tag.x, tag.y - tag.text.height / 2, { color: lit > 0.5 ? C.soft : C.muted, align: 'center' }));
   });
 
   boxes.forEach((box, i) => {
     const p = (t - born[i]) / 0.45;
     if (p <= 0) return;
-    const grow = 0.82 + 0.18 * ease(p);
+    const grow = 0.82 + 0.18 * ease(p), [x, y] = [-box.w / 2, -box.h / 2];
     ctx.save();
     ctx.globalAlpha = ease(p * 1.6);
     ctx.translate(box.x, box.y);
     ctx.scale(grow, grow);
-    ctx.fillStyle = C.ink;
-    ctx.fillRect(-box.w / 2, -box.h / 2, box.w, box.h);
-    ctx.strokeStyle = C.clay;
-    ctx.lineWidth = 2;
-    ctx.strokeRect(-box.w / 2 + 5, -box.h / 2 + 5, box.w - 10, box.h - 10);
-    type.draw(texts[i], 0, -texts[i].height / 2, { color: C.bone, align: 'center' });
+    f.outline(x, y, box.w, box.h, 12);
+    ctx.fillStyle = C.panel2;
+    ctx.fill();
+    ctx.strokeStyle = glow[i] > 0.5 ? C.cyan : '#2c7f95';
+    ctx.lineWidth = glow[i] > 0.5 ? 3 : 2;
+    ctx.stroke();
+    if (glow[i] > 0) {
+      ctx.save();
+      ctx.globalAlpha *= glow[i] * 0.16;
+      ctx.fillStyle = C.cyan;
+      ctx.fill();
+      ctx.restore();
+    }
+    type.draw(texts[i], 0, -texts[i].height / 2, { color: C.text, align: 'center' });
     ctx.restore();
+    if (glow[i] === 1) f.target = { x: box.x + x, top: box.y + y, bottom: box.y - y };
   });
 }

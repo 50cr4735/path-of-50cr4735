@@ -4,7 +4,9 @@
 use crate::error::Result;
 use crate::model::ProviderId;
 
-const SERVICE: &str = "Path of 50cr4735";
+/// Geliştirme sürümü, kurulu uygulamanın kayıtlı anahtarlarına dokunmaz.
+const SERVICE: &str =
+    if cfg!(debug_assertions) { "Path of 50cr4735 (deneme)" } else { "Path of 50cr4735" };
 
 pub fn get(provider: ProviderId) -> Result<Option<String>> {
     platform::get(SERVICE, provider.as_str())

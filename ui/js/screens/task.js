@@ -13,19 +13,20 @@ const MAX_FILES = 10;
 
 export async function task({ id, stage }) {
   const [journey, view] = await Promise.all([call('get_journey', { id }), call('open_stage', { id, stage, prepare: false })]);
+  if (!view.task) return go('stage', { id, stage });
   const info = journey.stages[stage], work = view.task;
   const draftKey = `draft:${id}:${stage}`;
   const attempts = [...view.attempts];
   let files = [];
   let stopDrop;
-  const sage = new Companion(Math.min(170, innerHeight * 0.21), { flip: true });
+  const sage = new Companion(Math.min(190, innerHeight * 0.23));
 
-  // ---- Ölçütler: her biri bir oy pulu ----
-  const ballots = work.criteria.map((text) => h('li', { class: 'ballot' }, h('i', { 'aria-hidden': 'true' }), h('div', null, h('span', null, rich(text)), h('small'))));
+  // ---- Ölçütler: her birinin bir ışığı var ----
+  const lights = work.criteria.map((text) => h('li', { class: 'light' }, h('i', { 'aria-hidden': 'true' }), h('div', null, h('span', null, rich(text)), h('small'))));
   const brief = h('section', { class: 'task-brief' },
     h('small', null, t('task.label')), h('h2', null, rich(work.title)), h('p', { class: 'lead' }, rich(work.brief)),
     work.steps.length > 0 && h('ol', null, work.steps.map((step) => h('li', null, rich(step)))),
-    h('h3', null, t('task.criteria')), h('ul', { class: 'ballots' }, ballots),
+    h('h3', null, t('task.criteria')), h('ul', { class: 'lights' }, lights),
     h('div', { class: 'brief-sage' }, sage.node));
 
   // ---- Yanıt ----
@@ -60,7 +61,7 @@ export async function task({ id, stage }) {
   function showForm() {
     const last = attempts.at(-1);
     answer.classList.remove('judged');
-    ballots.forEach((ballot) => { ballot.className = 'ballot'; ballot.querySelector('small').textContent = ''; });
+    lights.forEach((light) => { light.className = 'light'; light.querySelector('small').textContent = ''; });
     answer.replaceChildren(...[
       info.task_done && h('p', { class: 'demo-note' }, t('task.already')),
       last && !info.task_done && h('details', { class: 'last-time' }, h('summary', null, t('task.last')), h('p', null, rich(last.verdict.feedback))),
@@ -73,38 +74,38 @@ export async function task({ id, stage }) {
   async function submit() {
     if (!text.value.trim() && !files.length) {
       sfx('wrong');
-      sage.say(t('task.sage.empty'), { pose: 'think', mood: { brow: 0.6 } });
+      sage.say(t('task.sage.empty'), { mood: 'think' });
       return;
     }
-    const waiting = h('div', { class: 'judging' }, h('div', { class: 'urn' }, h('i'), h('i'), h('i')), h('h3', null, t('task.judging')), h('p', { class: 'muted small' }, t('task.judging.text')));
+    const waiting = h('div', { class: 'judging' }, h('div', { class: 'scanner' }, icon('build', 40)), h('h3', null, t('task.judging')), h('p', { class: 'muted small' }, t('task.judging.text')));
     answer.replaceChildren(waiting);
-    ballots.forEach((ballot) => ballot.classList.add('shaking'));
-    sage.say(t('task.sage.judging'), { pose: 'think' });
+    lights.forEach((light) => light.classList.add('testing'));
+    sage.say(t('task.sage.judging'), { mood: 'think' });
     try {
       const [reply] = await Promise.all([
         earn('submit_task', { id, stage, text: text.value, files: files.map((file) => file.path) }), wait(calm() ? 0 : 1800),
       ]);
       await judge(reply);
     } catch (error) {
-      ballots.forEach((ballot) => ballot.classList.remove('shaking'));
+      lights.forEach((light) => light.classList.remove('testing'));
       sfx('wrong');
       answer.replaceChildren(trouble(error, { retry: submit, extra: button(t('common.back'), { kind: 'ghost', onclick: showForm }) }));
-      sage.say(t('task.sage.trouble'), { pose: 'rest', mood: { smile: 0, brow: -0.6 } });
+      sage.say(t('task.sage.trouble'), { mood: 'sad' });
     }
   }
 
-  /** Karar açıklanır: ölçütler tek tek düşer, sonra hüküm verilir. */
+  /** Karar açıklanır: ölçütlerin ışıkları tek tek yanar, sonra hüküm verilir. */
   async function judge({ verdict, reward }) {
     attempts.push({ text: text.value, verdict });
     answer.replaceChildren();
     // Model ölçütleri aynı sırayla döndürür; eksik bıraktığı olursa yalnız gelenler gösterilir.
-    for (let i = 0; i < ballots.length; i++) {
+    for (let i = 0; i < lights.length; i++) {
       const result = verdict.criteria[i];
-      ballots[i].classList.remove('shaking');
+      lights[i].classList.remove('testing');
       if (!result) continue;
-      ballots[i].classList.add(result.met ? 'met' : 'unmet');
-      ballots[i].querySelector('small').textContent = result.comment;
-      sfx('ballot', result.met);
+      lights[i].classList.add(result.met ? 'met' : 'unmet');
+      lights[i].querySelector('small').textContent = result.comment;
+      sfx('verdict', result.met);
       if (!calm()) await wait(520);
     }
     answer.classList.add('judged');
@@ -113,17 +114,18 @@ export async function task({ id, stage }) {
       seal, h('h2', null, rich(verdict.headline)), h('p', { class: 'selectable' }, rich(verdict.feedback)),
       verdict.next_steps.length > 0 && h('div', null, h('h3', null, verdict.approved ? t('task.further') : t('task.todo')), h('ul', { class: 'objectives' }, verdict.next_steps.map((step) => h('li', null, rich(step))))),
       h('div', { class: 'row end' }, verdict.approved
-        ? button(t('common.next'), { kind: 'gold big', icon: 'next', onclick: () => finish(reward) })
+        ? button(t('common.next'), { kind: 'primary big', icon: 'next', onclick: () => finish(reward) })
         : button(t('task.again'), { kind: 'primary big', icon: 'retry', onclick: showForm })),
     ].filter(Boolean));
     if (verdict.approved) {
       localStorage.removeItem(draftKey);
       sfx('fanfare');
       burst(seal, 'spark', 40, 480);
-      sage.say(t('task.sage.approved'), { pose: 'up', mood: { smile: 1, laurel: 1 } });
+      sage.react('good');
+      sage.say(t('task.sage.approved'), { mood: 'proud' });
     } else {
-      sfx('heart');
-      sage.say(t('task.sage.notyet'), { pose: 'open', mood: { smile: 0.4 } });
+      sfx('cell');
+      sage.say(t('task.sage.notyet'));
     }
   }
 
@@ -144,10 +146,9 @@ export async function task({ id, stage }) {
     node: h('div', { class: 'task' },
       h('header', { class: 'topbar' }, button(info.title, { kind: 'ghost', icon: 'back', onclick: () => go('stage', { id, stage }) })),
       h('div', { class: 'task-main' }, brief, answer)),
-    sky: { day: 0.58, sea: 0.84, sunX: 0.9, sunY: 0.24, sunR: 0.12, dim: 0.25, lift: 0 },
-    land: { sea: 0.84, hills: true, temple: true },
+    scene: { x: 0.28, y: 0.8, r: 0.2, glow: 0.8, grid: 0.6, rain: 0.35, smoke: 0.35 },
     keep: () => ({ id, stage }),
-    enter: async () => { await wait(600); sage.say(t(info.task_done ? 'task.sage.done' : 'task.sage.start'), { pose: 'point' }); },
+    enter: async () => { await wait(600); sage.say(t(info.task_done ? 'task.sage.done' : 'task.sage.start')); },
     leave: () => stopDrop?.(),
   };
 }

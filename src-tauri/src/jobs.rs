@@ -1,27 +1,45 @@
 //! Yolculuğun planlanması ve basamak içeriğinin hazırlanması.
 //!
-//! Bir basamak açıldığında önce ders notu yazılır; PDF, video senaryosu ile sesi ve
-//! quiz ile görev bu nottan, aynı anda üretilir. Biten her parça diske yazılır:
-//! uygulama kapanırsa ya da bir parça hata verirse yalnızca eksik olan yeniden yapılır.
+//! Bir basamak açıldığında önce ders notu yazılır; PDF, film ile sesi, oyunlar ve quiz ile
+//! görev bu nottan, aynı anda üretilir. Biten her parça diske yazılır: uygulama kapanırsa ya
+//! da bir parça hata verirse yalnızca eksik olan yeniden yapılır.
+//!
+//! Filmi ve konuya özel oyunu yapay zekâ program olarak yazar; çalışan bir program çıkmazsa
+//! ders hazır sahneler ve hazır oyunlarla sürer.
 
 use std::future::Future;
-use std::path::PathBuf;
+use std::hash::{DefaultHasher, Hash, Hasher};
+use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::time::Duration;
 
+use futures_util::{StreamExt, TryStreamExt, stream};
 use serde::Serialize;
 use tauri::{AppHandle, Emitter, Manager};
 use tokio::task::spawn_blocking;
 
-use crate::ai::{Client, Part, prompts};
+use crate::ai::chat::Place;
+use crate::ai::prompts::{self, Lesson};
+use crate::ai::studio::{self, Kind, Report};
+use crate::ai::{Client, Part};
+use crate::attach::ReadsPdf;
 use crate::error::{AppError, Code, Result};
 use crate::model::{
-    Clip, Journey, JourneyRequest, Lang, MAX_LEVEL, Notes, Profile, Script, Stage, Unit, Voice,
+    Attachment, Clip, Game, Journey, JourneyRequest, LOOK, Lab, Lang, MAX_LEVEL, Notes, Profile,
+    ProviderId, Script, SourceMode, Stage, Unit, Voice, VoiceEngine,
 };
-use crate::state::{Piece, State, Status};
+use crate::rehearsal;
+use crate::source::{self, Passage};
+use crate::state::{Piece, State, Status, Step};
 use crate::store::{read_json, write_file, write_json};
-use crate::{attach, pdf, plan, quiz, tts};
+use crate::{attach, narration, pdf, plan, quiz, tts};
 
 /// Basamağın istemine eklenen belge bölümlerinin toplam uzunluğu.
 const PASSAGE_CHARS: usize = 14_000;
+/// Sohbet modunda notla aynı cevapta gelen sahneler, oyun içeriği, sorular ve görev.
+const DRAFT: &str = "draft.json";
+/// Uzun bir basamağın notu yazılırken aynı anda gönderilen istek.
+const AT_ONCE: usize = 3;
 
 #[derive(Clone, Serialize)]
 struct StageEvent<'a> {
@@ -29,6 +47,8 @@ struct StageEvent<'a> {
     stage: usize,
     piece: Piece,
     status: Status,
+    /// Yeniden yapılamayan parçanın eskisi duruyor.
+    kept: bool,
 }
 
 // ---- Yeni yolculuk --------------------------------------------------------------
@@ -77,33 +97,118 @@ async fn build_journey(
     state: &State,
     client: &Client,
     id: &str,
-    request: JourneyRequest,
+    mut request: JourneyRequest,
 ) -> Result<Journey> {
     let lang = state.settings().language;
     let profile = state.store.profile().unwrap_or_default();
     let step = |name: &str| app.emit("creating", name);
+    // Belge yoksa bağlı kalınacak kaynak da yoktur; örnek ders ise belgeleri hiç okumaz.
+    if request.files.is_empty() || client.provider == ProviderId::Demo {
+        request.source_mode = SourceMode::Reference;
+    }
+    let strict = request.source_mode == SourceMode::Strict;
 
     step("files")?;
-    let folder = state.store.journey_dir(id)?.join("files");
-    let (paths, reads_pdf) = (request.files.clone(), client.reads_pdf());
-    let (attachments, material) = spawn_blocking(move || -> Result<_> {
-        let attachments =
-            paths.iter().map(|path| attach::import(path, &folder)).collect::<Result<Vec<_>>>()?;
-        let material = attach::parts(&folder, &attachments, reads_pdf)?;
-        Ok((attachments, material))
+    let dir = state.store.journey_dir(id)?;
+    let folder = dir.join("files");
+    let (paths, into) = (request.files.clone(), folder.clone());
+    let mut attachments = spawn_blocking(move || {
+        paths.iter().map(|path| attach::import(path, &into)).collect::<Result<Vec<_>>>()
     })
     .await??;
+    let passages = if strict {
+        if attachments.iter().any(attach::is_picture) {
+            step("read")?;
+            read_pictures(client, &folder, &mut attachments, lang).await?;
+        }
+        passages(&folder, &attachments)?
+    } else {
+        Vec::new()
+    };
 
     step("plan")?;
-    let stages = plan::stage_count(request.days, request.minutes_per_day);
+    let material = {
+        let (reads_pdf, mut shown) = (client.reads_pdf(), attachments.clone());
+        if strict {
+            // Metin numaralı bölümlerle gider; dosyanın kendisi çizim ve tabloları içindir.
+            shown.retain(|one| !attach::is_picture(one) && attach::goes_as_file(one, reads_pdf));
+        }
+        spawn_blocking(move || attach::parts(&folder, &shown, reads_pdf)).await??
+    };
+    let mut stages = plan::stage_count(request.days, request.minutes_per_day);
+    if strict {
+        stages = source::stage_count(stages, &passages);
+    }
     let units = plan::unit_count(stages);
-    let prompt = prompts::plan(&profile, &request, lang, stages, units, material);
-    let plan: prompts::Plan = client.generate(prompt, prompts::check_plan).await?;
+    let prompt = prompts::plan(&profile, &request, lang, stages, units, material, &passages);
+    let first = AtomicBool::new(true);
+    let mut plan: prompts::Plan = client
+        .generate(prompt, |plan: &mut prompts::Plan| {
+            prompts::check_plan(plan, stages.min(3))?;
+            // Eksik dağıtılan kaynak bir kez geri çevrilir, yine eksikse aşağıda tamamlanır.
+            if strict && first.swap(false, Ordering::Relaxed) {
+                let claims: Vec<_> = plan
+                    .units
+                    .iter()
+                    .flat_map(|unit| &unit.stages)
+                    .map(|stage| stage.sources.clone())
+                    .collect();
+                source::problems(&claims, &passages)?;
+            }
+            Ok(())
+        })
+        .await?;
+    if strict {
+        prompts::place_passages(&mut plan, passages.len());
+        write_json(&dir.join(source::FILE), &passages)?;
+    }
 
     let journey = assemble(id, request, lang, plan, attachments);
     state.store.save_journey(&journey)?;
     step("done")?;
     Ok(journey)
+}
+
+/// Görsellerin ve taranmış belgelerin içeriğini modele yazdırır: kaynağın tamamı öğretilecekse
+/// onlar da metin olarak bölümlere ayrılabilmelidir.
+async fn read_pictures(
+    client: &Client,
+    folder: &Path,
+    attachments: &mut [Attachment],
+    lang: Lang,
+) -> Result<()> {
+    for attachment in attachments.iter_mut().filter(|one| attach::is_picture(one)) {
+        let (dir, one, reads_pdf) = (folder.to_path_buf(), attachment.clone(), client.reads_pdf());
+        let picture =
+            spawn_blocking(move || attach::parts(&dir, std::slice::from_ref(&one), reads_pdf))
+                .await??;
+        // Dosya olarak gönderilemeyen uzun belgede çıkarılabilen metinle yetinilir.
+        if matches!(picture.as_slice(), [Part::Text(_)]) {
+            continue;
+        }
+        let request = prompts::transcript(lang, picture);
+        let made: prompts::Transcript = client.generate(request, prompts::check_transcript).await?;
+        attach::set_text(folder, attachment, &made.text)?;
+    }
+    Ok(())
+}
+
+/// Belgelerin tam metni, bölümlere ayrılmış olarak.
+fn passages(folder: &Path, attachments: &[Attachment]) -> Result<Vec<Passage>> {
+    let mut documents = Vec::new();
+    for attachment in attachments {
+        let text = attach::text_of(folder, attachment);
+        if attach::is_cut(&text) {
+            // Sonu okunmayan belgenin tamamını öğretme sözü verilemez.
+            return Err(AppError::new(Code::FileTooBig, attachment.name.clone()));
+        }
+        documents.push((attachment.name.clone(), text));
+    }
+    let passages = source::split(&documents);
+    if passages.is_empty() {
+        return Err(AppError::new(Code::UnsupportedFile, "belgelerde metin yok"));
+    }
+    Ok(passages)
 }
 
 fn assemble(
@@ -131,6 +236,7 @@ fn assemble(
                 objectives: stage.objectives,
                 task_idea: stage.task_idea,
                 source_notes: stage.source_notes,
+                sources: stage.passages,
                 day_start,
                 day_end,
                 progress: Default::default(),
@@ -150,10 +256,12 @@ fn assemble(
         minutes_per_day: request.minutes_per_day,
         created_at: chrono::Utc::now().to_rfc3339(),
         attachments,
+        source_mode: request.source_mode,
         units,
         stages,
         xp: 0,
         completed_at: None,
+        look: LOOK,
     }
 }
 
@@ -164,16 +272,42 @@ pub fn prepare(app: &AppHandle, id: &str, index: usize) {
     let state = app.state::<State>();
     let complete =
         Piece::ALL.iter().all(|piece| matches!(state.status(id, index, *piece), Status::Ready));
-    if complete || !state.claim(id, index) {
-        return;
+    if !complete {
+        begin(app, id, index, None);
+    }
+}
+
+/// Hazır bir parçayı (ve ona bağlı olanları) yeniden yapar. Eskisi, yenisi bitene kadar durur:
+/// yenisi yapılamazsa ders eksilmez.
+pub fn remake(app: &AppHandle, id: &str, index: usize, piece: Piece) -> Result<()> {
+    if !matches!(piece, Piece::Script | Piece::Voice | Piece::Game) {
+        return Err(AppError::invalid(piece.file()));
+    }
+    if begin(app, id, index, Some(piece)) {
+        Ok(())
+    } else {
+        Err(AppError::new(Code::Busy, "basamak hazirlaniyor"))
+    }
+}
+
+/// Basamak zaten hazırlanıyorsa `false`.
+fn begin(app: &AppHandle, id: &str, index: usize, again: Option<Piece>) -> bool {
+    let state = app.state::<State>();
+    if !state.claim(id, index) {
+        return false;
+    }
+    // Arayüz, iş başlamadan sorsa da parçayı hazırlanıyor görsün.
+    if let Some(piece) = again {
+        state.set_status(id, index, piece, Status::Working { step: Step::Making });
     }
     let claim = Claim { app: app.clone(), id: id.to_string(), index };
     tauri::async_runtime::spawn(async move {
         let Claim { app, id, index } = &claim;
-        if let Err(error) = run(app, id, *index).await {
-            announce(app, id, *index, Piece::Notes, Status::Failed { error });
+        if let Err(error) = run(app, id, *index, again).await {
+            announce(app, id, *index, again.unwrap_or(Piece::Notes), Status::Failed { error });
         }
     });
+    true
 }
 
 /// Hazırlanan basamak; iş beklenmedik biçimde kesilse bile sonunda serbest kalır.
@@ -190,8 +324,11 @@ impl Drop for Claim {
 }
 
 fn announce(app: &AppHandle, journey: &str, stage: usize, piece: Piece, status: Status) {
-    app.state::<State>().set_status(journey, stage, piece, status.clone());
-    let _ = app.emit("stage", StageEvent { journey, stage, piece, status });
+    let state = app.state::<State>();
+    let failed = matches!(status, Status::Failed { .. });
+    state.set_status(journey, stage, piece, status.clone());
+    let kept = failed && matches!(state.status(journey, stage, piece), Status::Ready);
+    let _ = app.emit("stage", StageEvent { journey, stage, piece, status, kept });
 }
 
 struct Job<'a> {
@@ -202,9 +339,11 @@ struct Job<'a> {
     journey: Journey,
     index: usize,
     dir: PathBuf,
+    /// Diskte olsa da yeniden yapılması istenen parça.
+    again: Option<Piece>,
 }
 
-async fn run(app: &AppHandle, id: &str, index: usize) -> Result<()> {
+async fn run(app: &AppHandle, id: &str, index: usize, again: Option<Piece>) -> Result<()> {
     let state = app.state::<State>();
     let journey = state.store.journey(id)?;
     if index >= journey.stages.len() {
@@ -213,11 +352,16 @@ async fn run(app: &AppHandle, id: &str, index: usize) -> Result<()> {
     let job = Job {
         app,
         state: &state,
-        client: state.client(),
+        client: state.client().map(|mut client| {
+            let title = journey.stages[index].title.clone();
+            client.place = Some(Place { journey: id.into(), stage: index, title });
+            client
+        }),
         profile: state.store.profile().unwrap_or_default(),
         dir: state.store.stage_dir(id, index)?,
         journey,
         index,
+        again,
     };
 
     let Some(notes) = job.piece(Piece::Notes, job.notes()).await else {
@@ -230,18 +374,29 @@ async fn run(app: &AppHandle, id: &str, index: usize) -> Result<()> {
                 job.piece(Piece::Voice, job.voice(&script)).await;
             }
         },
+        job.piece(Piece::Game, job.game(&notes)),
         job.piece(Piece::Quiz, job.quiz(&notes)),
     );
     Ok(())
 }
 
 impl Job<'_> {
+    /// Parça diskte hazır mı? Yeniden istenen parça hazır sayılmaz.
+    fn made(&self, piece: Piece) -> bool {
+        self.again != Some(piece) && self.dir.join(piece.file()).is_file()
+    }
+
+    /// Uzun süren parçanın o anki adımını bildirir.
+    fn step(&self, piece: Piece, step: Step) {
+        announce(self.app, &self.journey.id, self.index, piece, Status::Working { step });
+    }
+
     /// Parçayı üretir ve arayüze durumunu bildirir. Hazırsa üretici yalnızca diskten okur.
     async fn piece<T>(&self, piece: Piece, make: impl Future<Output = Result<T>>) -> Option<T> {
-        let ready = self.dir.join(piece.file()).is_file();
+        let ready = self.made(piece);
         let tell = |status| announce(self.app, &self.journey.id, self.index, piece, status);
         if !ready {
-            tell(Status::Working);
+            self.step(piece, Step::Making);
         }
         match make.await {
             Ok(value) => {
@@ -268,21 +423,96 @@ impl Job<'_> {
         }
         let client = self.client()?;
         let stage = &self.journey.stages[self.index];
-        let query =
-            format!("{} {} {}", stage.title, stage.objectives.join(" "), stage.source_notes);
-        let files = self.state.store.journey_dir(&self.journey.id)?.join("files");
-        let attachments = self.journey.attachments.clone();
-        let passages =
-            spawn_blocking(move || attach::passages(&files, &attachments, &query, PASSAGE_CHARS))
-                .await?;
-        let request = prompts::notes(&self.profile, &self.journey, self.index, &passages);
-        let notes: Notes = client.generate(request, prompts::check_notes).await?;
+        let folder = self.state.store.journey_dir(&self.journey.id)?;
+        let strict = self.journey.source_mode == SourceMode::Strict;
+        let notes = if strict && client.provider != ProviderId::Demo {
+            let passages: Vec<Passage> = read_json(&folder.join(source::FILE))?;
+            let lessons = source::lessons(&passages, &stage.sources);
+            match client.provider {
+                ProviderId::Chat => self.lesson(client, "", Some(&lessons.join("\n\n"))).await?,
+                _ => self.faithful_notes(client, &lessons).await?,
+            }
+        } else {
+            let query =
+                format!("{} {} {}", stage.title, stage.objectives.join(" "), stage.source_notes);
+            let (files, attachments) = (folder.join("files"), self.journey.attachments.clone());
+            let passages = spawn_blocking(move || {
+                attach::passages(&files, &attachments, &query, PASSAGE_CHARS)
+            })
+            .await?;
+            if client.provider == ProviderId::Chat {
+                self.lesson(client, &passages, None).await?
+            } else {
+                let request = prompts::notes(&self.profile, &self.journey, self.index, &passages);
+                client.generate(request, prompts::check_notes).await?
+            }
+        };
         write_json(&path, &notes)?;
         Ok(notes)
     }
 
+    /// Kullanıcının kendi sohbetinde bütün basamak tek cevapta yazılır. Notun dışındakiler
+    /// sırası gelene kadar saklanır.
+    async fn lesson(
+        &self,
+        client: &Client,
+        excerpts: &str,
+        material: Option<&str>,
+    ) -> Result<Notes> {
+        let request = prompts::lesson(&self.profile, &self.journey, self.index, excerpts, material);
+        let usable = |lesson: &mut Lesson| prompts::check_lesson(lesson, &self.journey, material);
+        let lesson: Lesson = client.generate(request, usable).await?;
+        write_json(&self.dir.join(DRAFT), &lesson)?;
+        Ok(lesson.notes)
+    }
+
+    /// Notla birlikte gelen parçalar; yeniden yapılması istenen parça için kullanılmaz.
+    fn draft(&self, piece: Piece) -> Option<Lesson> {
+        if self.again == Some(piece) { None } else { read_json(&self.dir.join(DRAFT)).ok() }
+    }
+
+    /// Yalnızca kaynağa bağlı ders: basamağın kaynağı uzunsa notlar birkaç istekte yazılır.
+    async fn faithful_notes(&self, client: &Client, lessons: &[String]) -> Result<Notes> {
+        let parts: Vec<_> = lessons
+            .iter()
+            .enumerate()
+            .map(|(number, material)| {
+                self.faithful_part(client, material, (number + 1, lessons.len()))
+            })
+            .collect();
+        let parts: Vec<Notes> = stream::iter(parts).buffered(AT_ONCE).try_collect().await?;
+        Ok(source::join(parts))
+    }
+
+    /// Kaynağın bir kümesinden yazılan not, kaynakla karşılaştırılır; eksik ya da fazla bir
+    /// şey varsa düzeltilerek yeniden yazılır.
+    async fn faithful_part(
+        &self,
+        client: &Client,
+        material: &str,
+        part: (usize, usize),
+    ) -> Result<Notes> {
+        let request =
+            || prompts::faithful_notes(&self.profile, &self.journey, self.index, material, part);
+        let usable = |notes: &mut Notes| prompts::check_faithful_notes(notes, material);
+        let draft: Notes = client.generate(request(), usable).await?;
+
+        let question = prompts::audit(&self.journey, self.index, material, &draft);
+        let audit: prompts::Audit = match client.generate(question, prompts::check_audit).await {
+            // Karşılaştırmayı yapamayan model dersi durdurmaz.
+            Err(error) if error.code == Code::BadOutput => return Ok(draft),
+            other => other?,
+        };
+        if audit.missing.is_empty() && audit.unsupported.is_empty() {
+            return Ok(draft);
+        }
+        let mut again = request();
+        again.parts.push(prompts::revision(&draft, &audit));
+        client.generate(again, usable).await
+    }
+
     async fn pdf(&self, notes: &Notes) -> Result<()> {
-        if self.dir.join(Piece::Pdf.file()).is_file() {
+        if self.made(Piece::Pdf) {
             return Ok(());
         }
         let (journey, index, notes) = (self.journey.clone(), self.index, notes.clone());
@@ -302,36 +532,131 @@ impl Job<'_> {
 
     async fn script(&self, notes: &Notes) -> Result<Script> {
         let path = self.dir.join(Piece::Script.file());
-        if let Ok(script) = read_json(&path) {
+        if self.made(Piece::Script)
+            && let Ok(script) = read_json(&path)
+        {
             return Ok(script);
         }
-        let request = prompts::script(&self.profile, &self.journey, self.index, notes);
-        let script: Script = self.client()?.generate(request, prompts::check_script).await?;
-        write_json(&path, &script)?;
+        let animated = self.state.settings().animates();
+        let film = if animated { self.program(Kind::Film, notes).await? } else { None };
+        let script = match film {
+            Some((program, report)) => {
+                let lines = report.lines.into_iter().map(|line| line.text).collect();
+                Script { program, lines, ..Default::default() }
+            }
+            // Yenisi çıkmadıysa eldeki film daha iyidir.
+            None if animated && self.again == Some(Piece::Script) => {
+                return Err(AppError::new(Code::BadOutput, "calisan bir canlandirma cikmadi"));
+            }
+            None => {
+                self.step(Piece::Script, Step::Making);
+                let script = match self.draft(Piece::Script) {
+                    Some(lesson) => lesson.script,
+                    None => {
+                        let request =
+                            prompts::script(&self.profile, &self.journey, self.index, notes);
+                        self.client()?.generate(request, prompts::check_script).await?
+                    }
+                };
+                Script { fell_back: animated, ..script }
+            }
+        };
+        // Önceki metnin sesi yenisine uymaz; önceki film ise yenisi çizilene kadar izlenebilir.
+        match std::fs::remove_file(self.dir.join(Piece::Voice.file())) {
+            Err(e) if e.kind() != std::io::ErrorKind::NotFound => return Err(e.into()),
+            _ => write_json(&path, &script)?,
+        }
         Ok(script)
+    }
+
+    /// Yapay zekânın bu ders için yazdığı program; çalışanı çıkmazsa `None`.
+    async fn program(&self, kind: Kind, notes: &Notes) -> Result<Option<(String, Report)>> {
+        let (journey, index) = (&self.journey, self.index);
+        let length = studio::length(journey, notes);
+        let piece = match kind {
+            Kind::Film => Piece::Script,
+            Kind::Game => Piece::Game,
+        };
+        rehearsal::produce(
+            self.client()?,
+            kind,
+            || studio::write(kind, &self.profile, journey, index, notes),
+            |code| rehearsal::rehearse(self.app, kind, code, journey.language, length),
+            |step| self.step(piece, step),
+        )
+        .await
+    }
+
+    /// Hazır oyunların içeriği ile konuya özel oyun aynı anda yazılır; biri yeterlidir.
+    async fn game(&self, notes: &Notes) -> Result<()> {
+        let path = self.dir.join(Piece::Game.file());
+        if self.made(Piece::Game) {
+            return Ok(());
+        }
+        let request = prompts::game(&self.profile, &self.journey, self.index, notes);
+        let usable = |game: &mut Game| prompts::check_game(game, &self.journey, notes);
+        let (client, animated) = (self.client()?, self.state.settings().animates());
+        let classic = async {
+            match self.draft(Piece::Game) {
+                Some(lesson) => Ok(lesson.game),
+                None => match read_json(&path) {
+                    // Sohbette özel oyunu yenileyen, hazır oyunlar için ayrıca kopyalamasın.
+                    Ok(old) if animated && client.provider == ProviderId::Chat => Ok(old),
+                    _ => client.generate(request, usable).await,
+                },
+            }
+        };
+        let (classic, own) = tokio::join!(classic, async {
+            if animated { self.program(Kind::Game, notes).await } else { Ok(None) }
+        });
+        let renewing = animated && self.again == Some(Piece::Game);
+        let lab = match own {
+            Ok(Some((code, Report { title, intro, .. }))) => Some(Lab { title, intro, code }),
+            // Yenisi çıkmadıysa eldeki oyun daha iyidir.
+            Ok(None) if renewing => {
+                return Err(AppError::new(Code::BadOutput, "calisan bir oyun cikmadi"));
+            }
+            Err(error) if renewing => return Err(error),
+            _ => None,
+        };
+        let game = match classic {
+            Err(error) if lab.is_none() => return Err(error),
+            classic => Game { lab, ..classic.unwrap_or_default() },
+        };
+        write_json(&path, &game)
     }
 
     async fn quiz(&self, notes: &Notes) -> Result<()> {
         let path = self.dir.join(Piece::Quiz.file());
-        if path.is_file() {
+        if self.made(Piece::Quiz) {
             return Ok(());
         }
-        let request = prompts::assessment(&self.profile, &self.journey, self.index, notes);
-        let made: prompts::Assessment =
-            self.client()?.generate(request, prompts::check_assessment).await?;
+        let made = match self.draft(Piece::Quiz) {
+            Some(lesson) => lesson.assessment,
+            None => {
+                let request = prompts::assessment(&self.profile, &self.journey, self.index, notes);
+                self.client()?.generate(request, prompts::check_assessment).await?
+            }
+        };
         write_json(&self.dir.join("task.json"), &made.task)?;
         write_json(&path, &quiz::sanitize(made.questions))
     }
 
     async fn voice(&self, script: &Script) -> Result<()> {
         let path = self.dir.join(Piece::Voice.file());
-        if path.is_file() {
+        if self.made(Piece::Voice) {
             return Ok(());
         }
         let settings = self.state.settings();
         let lang = self.journey.language;
         let voices = spawn_blocking(tts::voices).await?;
-        let gemini = self.state.voice_client();
+        // Sohbet modunu seçen kullanıcı API kullanmak istemiyordur; Gemini sesi ancak açıkça
+        // seçildiyse kullanılır.
+        let free = settings.provider == ProviderId::Chat;
+        let gemini = match settings.voice_engine {
+            VoiceEngine::Auto if free => None,
+            _ => self.state.voice_client(),
+        };
         let engine = tts::choose(&settings, lang, &voices, gemini.is_some());
 
         let spoken = match (&engine, gemini) {
@@ -344,20 +669,21 @@ impl Job<'_> {
         // Ses üretilemezse ders altyazılı videoyla sürer; nedeni ekranda gösterilir.
         let voice =
             spoken.unwrap_or_else(|error| Voice { problem: Some(error), ..self.captions(script) });
-        write_json(&path, &voice)
+        write_json(&path, &voice)?;
+        // Yarım kalan seslendirmenin biten cümleleri sonraki denemede kullanılır.
+        if voice.problem.is_none() {
+            sweep_voices(&self.dir, &voice.clips);
+        }
+        Ok(())
     }
 
     fn captions(&self, script: &Script) -> Voice {
         let clips = script
-            .scenes
-            .iter()
-            .map(|scene| {
-                let seconds = tts::reading_seconds(&scene.narration, self.journey.language);
-                Clip {
-                    file: String::new(),
-                    seconds,
-                    words: tts::estimate(&scene.narration, seconds - 1.0),
-                }
+            .spoken()
+            .into_iter()
+            .map(|text| {
+                let seconds = tts::reading_seconds(text, self.journey.language);
+                Clip { file: String::new(), seconds, words: tts::estimate(text, seconds - 1.0) }
             })
             .collect();
         Voice { engine: "off".into(), clips, ..Default::default() }
@@ -368,14 +694,15 @@ impl Job<'_> {
     }
 
     async fn system_voice(&self, voice: &tts::SystemVoice, script: &Script) -> Result<Voice> {
-        let texts: Vec<String> = script.scenes.iter().map(|s| s.narration.clone()).collect();
+        let texts: Vec<String> = script.spoken().into_iter().map(String::from).collect();
         let (dir, id) = (self.dir.clone(), voice.id.clone());
         let clips = spawn_blocking(move || {
+            let speak = tts::open(&id)?;
             texts
                 .iter()
                 .enumerate()
                 .map(|(index, text)| {
-                    let speech = tts::speak(&id, text)?;
+                    let speech = speak(text)?;
                     let file = Self::clip_name(index);
                     write_file(&dir.join(&file), &speech.wav)?;
                     Ok(Clip { file, seconds: speech.seconds, words: speech.words })
@@ -387,31 +714,93 @@ impl Job<'_> {
     }
 
     async fn gemini_voice(&self, client: &Client, name: &str, script: &Script) -> Result<Voice> {
-        let mut clips = Vec::with_capacity(script.scenes.len());
-        for (index, scene) in script.scenes.iter().enumerate() {
-            let wav = client.speak(&scene.narration, name, self.journey.language).await?;
-            let seconds = tts::wav_seconds(&wav)
-                .ok_or_else(|| AppError::new(Code::NoVoice, "ses bicimi taninmadi"))?;
-            let file = Self::clip_name(index);
-            write_file(&self.dir.join(&file), &wav)?;
-            clips.push(Clip { file, seconds, words: tts::estimate(&scene.narration, seconds) });
-        }
+        let wait = Duration::from_secs(20);
+        let clips =
+            speak_all(client, &script.spoken(), name, self.journey.language, &self.dir, wait)
+                .await?;
         Ok(Voice { engine: "gemini".into(), voice: name.into(), clips, problem: None })
     }
 }
 
-/// Sesi (ve ona bağlı videoyu) silip yeniden üretir: yeni bir ses kurulunca.
-pub fn remake_voice(app: &AppHandle, id: &str, index: usize) -> Result<()> {
-    let state = app.state::<State>();
-    let dir = state.store.stage_dir(id, index)?;
-    for file in [Piece::Voice.file(), crate::video::FILE] {
-        match std::fs::remove_file(dir.join(file)) {
-            Err(error) if error.kind() != std::io::ErrorKind::NotFound => return Err(error.into()),
-            _ => {}
+/// Tek istekte okunan cümlelerin en çok harf sayısı: bir dakikaya yakın konuşma.
+const BREATH: f64 = 800.0;
+
+/// Cümleleri seslendirir. Ücretsiz kotada dakikada birkaç, günde sınırlı sayıda istek vardır:
+/// art arda gelen cümleler tek istekte okutulup kayıttan ayrılır, sınır dolunca beklenir, biten
+/// cümleler saklanır ve sonraki denemede yeniden istenmez.
+async fn speak_all(
+    client: &Client,
+    texts: &[&str],
+    name: &str,
+    lang: Lang,
+    dir: &Path,
+    wait: Duration,
+) -> Result<Vec<Clip>> {
+    let ask = async |text: &str| {
+        for _ in 0..4 {
+            match client.speak(text, name, lang).await {
+                Err(error) if error.code == Code::RateLimit => tokio::time::sleep(wait).await,
+                done => return done,
+            }
+        }
+        client.speak(text, name, lang).await
+    };
+    let file = |text: &str| {
+        let mut hash = DefaultHasher::new();
+        (text, name).hash(&mut hash);
+        format!("voice/{:016x}.wav", hash.finish())
+    };
+    let save = |text: &str, wav: &[u8]| write_file(&dir.join(file(text)), wav);
+
+    let (mut missing, mut long) = (Vec::<Vec<&str>>::new(), 0.0);
+    for text in texts.iter().copied().filter(|text| !dir.join(file(text)).exists()) {
+        let letters = tts::letters(text);
+        match missing.last_mut() {
+            Some(group) if long + letters <= BREATH => group.push(text),
+            _ => {
+                missing.push(vec![text]);
+                long = 0.0;
+            }
+        }
+        long += letters;
+    }
+    for group in missing {
+        let whole = ask(&group.join("\n\n")).await?;
+        if let Some(pieces) = narration::split(&whole, &group) {
+            for (text, wav) in group.iter().zip(&pieces) {
+                save(text, wav)?;
+            }
+        } else if let [text] = group[..] {
+            save(text, &whole)?;
+        } else {
+            // Kayıt cümlelere ayrılamadı: her cümle ayrıca istenir.
+            for text in group {
+                let wav = ask(text).await?;
+                let pieces = narration::split(&wav, &[text]);
+                save(text, pieces.as_ref().map_or(&wav, |pieces| &pieces[0]))?;
+            }
         }
     }
-    prepare(app, id, index);
-    Ok(())
+    texts
+        .iter()
+        .map(|text| {
+            let file = file(text);
+            let wav = std::fs::read(dir.join(&file))?;
+            let (seconds, words) = narration::time(&wav, text)
+                .ok_or_else(|| AppError::new(Code::NoVoice, "ses bicimi taninmadi"))?;
+            Ok(Clip { file, seconds, words })
+        })
+        .collect()
+}
+
+/// Artık hiçbir cümlenin kullanmadığı ses dosyalarını siler.
+fn sweep_voices(dir: &Path, clips: &[Clip]) {
+    for entry in std::fs::read_dir(dir.join("voice")).into_iter().flatten().flatten() {
+        let file = format!("voice/{}", entry.file_name().to_string_lossy());
+        if clips.iter().all(|clip| clip.file != file) {
+            let _ = std::fs::remove_file(entry.path());
+        }
+    }
 }
 
 /// Görev için gönderilen metin ve dosyaları modele verilecek hale getirir.
@@ -419,7 +808,7 @@ pub fn task_work(
     dir: PathBuf,
     text: &str,
     files: &[PathBuf],
-    reads_pdf: bool,
+    reads_pdf: ReadsPdf,
 ) -> Result<(Vec<Part>, Vec<String>)> {
     let attachments =
         files.iter().map(|path| attach::import(path, &dir)).collect::<Result<Vec<_>>>()?;
@@ -438,12 +827,14 @@ pub fn task_work(
 mod tests {
     use super::*;
     use crate::ai::prompts::{Plan, PlanStage, PlanUnit};
+    use crate::ai::wire;
 
     fn request() -> JourneyRequest {
         JourneyRequest {
             topic: " Python ".into(),
             goal: String::new(),
             files: vec![],
+            source_mode: SourceMode::Reference,
             from_level: 0,
             to_level: 2,
             days: 10,
@@ -490,10 +881,54 @@ mod tests {
         assert_eq!(days, [(1, 2), (3, 4), (5, 6), (7, 8), (9, 10)]);
     }
 
+    #[tokio::test]
+    async fn narration_takes_few_requests_and_continues_where_it_stopped() {
+        use base64::Engine;
+        let voice = |texts: &[&str]| {
+            let wav = narration::tests::speech(texts, 9).0;
+            let data = base64::engine::general_purpose::STANDARD.encode(wav);
+            wire::ok(serde_json::json!({"status": "completed", "steps": [
+                {"type": "model_output", "content": [{"type": "audio", "data": data}]},
+            ]}))
+        };
+        let dir = std::env::temp_dir().join(format!("pos-voice-{}", uuid::Uuid::new_v4()));
+        let speak = async |replies, texts: &[&str]| {
+            let (url, seen) = wire::serve(replies);
+            let client = wire::client(ProviderId::Gemini, "m", &url);
+            let clips = speak_all(&client, texts, "Kore", Lang::Tr, &dir, Duration::ZERO).await;
+            (clips, seen.try_iter().count())
+        };
+        let texts = ["Anahtar kapanıyor ve lamba yanıyor.", "Peki içeride ne oluyor?", "Bu, akım."];
+        let limit = || wire::error(429, "Too many requests");
+        let day = || wire::error(429, "Quota exceeded: GenerateRequestsPerDayPerProject");
+
+        // Üç cümle tek istekte okunur; dakikalık sınır beklenir.
+        let (clips, asked) = speak(vec![limit(), limit(), voice(&texts)], &texts).await;
+        let clips = clips.unwrap();
+        // Her 429, istemcinin kendi denemeleriyle birlikte sayılır.
+        assert_eq!((clips.len(), asked), (3, 3));
+        assert!(clips[0].seconds > clips[2].seconds && clips[2].seconds > 0.3);
+        assert_eq!(clips[1].words.len(), 4);
+
+        // Kayıtlı cümleler yeniden istenmez. Kayıt ayrılamazsa cümleler tek tek istenir,
+        // günlük sınır dolunca biten cümle saklanır.
+        let more = [texts[0], "Direnç akışı zorlaştırır, akım azalır.", "Şimdi sıra sende."];
+        let joined = voice(&["Direnç akışı zorlaştırır"]);
+        let (clips, asked) = speak(vec![joined, voice(&more[1..2]), day()], &more).await;
+        assert_eq!((clips.unwrap_err().code, asked), (Code::Quota, 3));
+        let (clips, asked) = speak(vec![voice(&more[2..])], &more).await;
+        let clips = clips.unwrap();
+        assert_eq!((clips.len(), asked), (3, 1));
+
+        sweep_voices(&dir, &clips[1..]);
+        assert!(!dir.join(&clips[0].file).exists() && dir.join(&clips[1].file).exists());
+        let _ = std::fs::remove_dir_all(dir);
+    }
+
     #[test]
     fn empty_submissions_are_refused_before_asking_the_model() {
         let dir = std::env::temp_dir().join(format!("pos-work-{}", uuid::Uuid::new_v4()));
-        let code = |text| task_work(dir.clone(), text, &[], true).err().map(|e| e.code);
+        let code = |text| task_work(dir.clone(), text, &[], ReadsPdf::Always).err().map(|e| e.code);
         assert_eq!(code("   "), Some(Code::Invalid));
         assert_eq!(code("Bitti"), None);
     }

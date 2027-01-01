@@ -2,8 +2,7 @@ import { $ } from './dom.js';
 import { app, go, loadBoot, register } from './app.js';
 import { report } from './ui.js';
 import { sfx, unlock } from './audio.js';
-import { sky } from './sky.js';
-import { land } from './land.js';
+import { backdrop } from './backdrop.js';
 import { gate } from './screens/gate.js';
 import { home } from './screens/home.js';
 import { wizard } from './screens/wizard.js';
@@ -11,11 +10,15 @@ import { path } from './screens/path.js';
 import { stage } from './screens/stage.js';
 import { video } from './screens/video.js';
 import { notes } from './screens/notes.js';
+import { game } from './screens/game.js';
 import { quiz } from './screens/quiz.js';
 import { task } from './screens/task.js';
+import { startRehearsals } from './lab/lab.js';
+import { startRemakes } from './remake.js';
 import { startFactory } from './video/factory.js';
+import { startChat } from './chat.js';
 
-for (const [name, make] of Object.entries({ gate, home, wizard, path, stage, video, notes, quiz, task })) register(name, make);
+for (const [name, make] of Object.entries({ gate, home, wizard, path, stage, video, notes, game, quiz, task })) register(name, make);
 
 // Tarayıcı motoru sese ancak ilk dokunuştan sonra izin verir.
 addEventListener('pointerdown', unlock);
@@ -39,17 +42,19 @@ addEventListener('unhandledrejection', (event) => {
 });
 
 try {
-  sky.start();
+  backdrop.start();
 } catch (error) {
-  // Ekran kartı WebGL desteklemiyorsa düz renkli zemin kalır.
+  // Arka plan çizilemese de uygulama düz zeminle çalışır.
   console.error(error);
-  $('#sky').classList.add('plain');
+  $('#backdrop').classList.add('off');
 }
-land.start();
 
 try {
   await loadBoot();
+  startRehearsals();
   startFactory();
+  startRemakes();
+  await startChat();
   await go('gate');
 } catch (error) {
   report(error);

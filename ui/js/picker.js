@@ -46,7 +46,7 @@ export function modelPicker() {
       if (asked !== provider) return;
       draw();
       say(found.length ? t('picker.works', { n: found.length }) : t('picker.empty'), found.length ? 'good' : 'bad');
-      if (found.length) sfx('coin');
+      if (found.length) sfx('core');
     } catch (error) {
       if (asked === provider) say(explain(error), 'bad');
     }
@@ -108,6 +108,12 @@ export function modelPicker() {
     say('');
     if (provider === 'demo') {
       details.replaceChildren(h('p', { class: 'demo-note' }, t('picker.demo')));
+      return;
+    }
+    if (provider === 'chat') {
+      details.replaceChildren(
+        field(t('picker.chat'), select(lists.chat.map((m) => [m.id, m.name]), model(), (id) => { models.chat = id; })),
+        h('p', { class: 'demo-note' }, t('picker.chat.note')), status);
       return;
     }
     const check = button(local ? t('picker.fetch') : t('picker.test'), { onclick: () => busy(check, test) });

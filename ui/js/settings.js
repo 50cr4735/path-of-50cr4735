@@ -9,7 +9,7 @@ import { languagePicker, sourceBar } from './screens/gate.js';
 import { modelPicker } from './picker.js';
 
 const GEMINI_VOICES = ['Charon', 'Kore', 'Puck', 'Aoede', 'Fenrir', 'Leda', 'Orus', 'Zephyr'];
-const speaks = (voice, lang) => voice.lang.toLowerCase().startsWith(lang);
+export const speaks = (voice, lang) => voice.lang.toLowerCase().startsWith(lang);
 
 /** Windows'ta bu dilin sesi yoksa kurmayı önerir. `done` kurulumdan sonra çağrılır. */
 export function installVoice(lang, done) {
@@ -44,13 +44,30 @@ function voiceSection() {
       ['auto', 'system'].includes(settings.voice_engine) && mine.length > 0
         && field(t('voice.which'), select([['', t('voice.first')], ...mine.map((v) => [v.id, v.name])], settings.system_voice, (id) => save({ system_voice: id }))),
       ['auto', 'system'].includes(settings.voice_engine) && !mine.length
-        && h('div', { class: 'stack' }, h('p', { class: 'small muted' }, t('voice.none', { language: t(`language.${lang}`) })), installVoice(lang, draw)),
+        && h('div', { class: 'stack' }, h('p', { class: 'small muted' }, t(gemini && settings.voice_engine === 'auto' && settings.provider !== 'chat' ? 'voice.none.gemini' : 'voice.none', { language: t(`language.${lang}`) })), installVoice(lang, draw)),
       settings.voice_engine === 'gemini' && field(t('voice.which'), select(GEMINI_VOICES.map((v) => [v, v]), settings.gemini_voice, (id) => save({ gemini_voice: id }))),
       ['auto', 'gemini'].includes(settings.voice_engine) && !gemini && h('p', { class: 'small muted' }, t('voice.gemini.key')),
+      ['auto', 'system'].includes(settings.voice_engine) && h('p', { class: 'small muted' }, t('voice.okur')),
       h('p', { class: 'small muted' }, t('voice.note')),
     ].filter(Boolean));
   }
   draw();
+  return node;
+}
+
+/** Video ve oyunun her derse özel yazılması. Seçilmediyse yalnızca bu bilgisayarda çalışan modellerde kapalıdır. */
+function lessonsSection() {
+  const input = h('input', { type: 'checkbox', onchange: () => saveSettings({ animated: input.checked }).catch(report) });
+  const local = h('p', { class: 'small muted' }, t('settings.animated.local'));
+  const chat = h('p', { class: 'small muted' }, t('settings.animated.chat'));
+  const node = h('div', { class: 'stack' }, h('label', { class: 'switch' }, input, t('settings.animated')), h('p', { class: 'small muted' }, t('settings.animated.note')), local, chat);
+  node.show = () => {
+    const { animated, provider } = app.settings;
+    input.checked = animated ?? provider !== 'ollama';
+    local.hidden = provider !== 'ollama';
+    chat.hidden = provider !== 'chat';
+  };
+  node.show();
   return node;
 }
 
@@ -70,10 +87,10 @@ export async function openSettings() {
   const before = language();
   const section = (title, ...content) => h('section', null, h('h3', null, title), content);
   await dialog((close) => {
-    const picker = modelPicker();
+    const picker = modelPicker(), lessons = lessonsSection();
     const keep = button(t('settings.model.save'), {
       onclick: () => busy(keep, async () => {
-        try { if (await picker.save()) toast(t('settings.saved'), 'good'); } catch (error) { report(error); }
+        try { if (await picker.save()) { toast(t('settings.saved'), 'good'); lessons.show(); } } catch (error) { report(error); }
       }),
     });
     const motion = h('input', { type: 'checkbox', checked: app.settings.reduced_motion, onchange: () => saveSettings({ reduced_motion: motion.checked }).catch(report) });
@@ -89,6 +106,7 @@ export async function openSettings() {
       h('div', { class: 'settings-body' },
         section(t('common.language'), languages),
         section(t('gate.model'), picker.node, h('div', { class: 'row end' }, keep)),
+        section(t('settings.lessons'), lessons),
         section(t('settings.voice'), voiceSection()),
         section(t('settings.sound'), h('div', { class: 'grid two' }, volume(t('settings.sfx'), 'sfx_volume'), volume(t('settings.music'), 'music_volume'))),
         section(t('settings.motion'), h('label', { class: 'switch' }, motion, t('settings.motion.less'))),

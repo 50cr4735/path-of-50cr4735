@@ -1,12 +1,15 @@
 //! Ders videosunun seslendirmesi.
 //!
-//! Windows sesleri hangi sözcüğün ne zaman okunduğunu da söyler. Gemini sesinde ve
-//! sessiz (yalnız altyazılı) videoda bu zamanlar metnin uzunluğundan hesaplanır.
+//! Bilgisayardaki sesler (uygulamayla gelen Türkçe ses ve Windows sesleri) hangi sözcüğün ne
+//! zaman okunduğunu da söyler. Gemini sesinde ve sessiz (yalnız altyazılı) videoda bu zamanlar
+//! metnin uzunluğundan hesaplanır.
 
 use serde::Serialize;
 
 use crate::error::{AppError, Code, Result};
 use crate::model::{Lang, Settings, VoiceEngine, WordCue};
+use crate::narration;
+use crate::okur::{self, Okur};
 
 #[derive(Debug, Clone, PartialEq, Serialize)]
 pub struct SystemVoice {
@@ -54,37 +57,24 @@ fn speaks(voice: &SystemVoice, lang: Lang) -> bool {
     voice.lang.to_ascii_lowercase().starts_with(lang.code())
 }
 
-/// WAV dosyasının süresi.
-pub fn wav_seconds(wav: &[u8]) -> Option<f64> {
-    if wav.get(..4)? != b"RIFF" || wav.get(8..12)? != b"WAVE" {
-        return None;
-    }
-    let u32_at = |at: usize| Some(u32::from_le_bytes(wav.get(at..at + 4)?.try_into().ok()?));
-    let (mut at, mut rate) = (12, 0);
-    loop {
-        let size = u32_at(at + 4)? as usize;
-        match wav.get(at..at + 4)? {
-            b"fmt " => rate = u32_at(at + 16)?,
-            b"data" if rate > 0 => {
-                // Akıştan gelen dosyalarda boyut alanı doldurulmamış olabilir.
-                let bytes = size.min(wav.len() - at - 8);
-                return Some(bytes as f64 / f64::from(rate));
-            }
-            _ => {}
-        }
-        at += 8 + size + size % 2;
-    }
-}
-
 /// Seslendirme yokken metnin rahatça okunabileceği süre.
 pub fn reading_seconds(text: &str, lang: Lang) -> f64 {
     let chars = text.chars().filter(|c| !c.is_whitespace()).count() as f64;
     (chars / lang.reading_speed() + 1.5).max(4.0)
 }
 
-/// Sözcük zamanlarını uzunluk ve noktalama ağırlığıyla süreye dağıtır.
-pub fn estimate(text: &str, seconds: f64) -> Vec<WordCue> {
-    let mut words: Vec<(u32, u32, f64)> = Vec::new();
+/// Seslendirilen bir sözcük: metindeki UTF-16 yeri, harf sayısı ve ardındaki duraklamanın ağırlığı.
+pub struct Word {
+    pub from: u32,
+    pub to: u32,
+    pub letters: f64,
+    pub pause: f64,
+}
+
+/// Metni sözcüklere ayırır. Rakam ve işaretler okunuşları kadar yer tutar; noktalama önceki
+/// sözcüğe aittir.
+pub fn weigh(text: &str) -> Vec<Word> {
+    let mut words: Vec<Word> = Vec::new();
     let (mut at, mut open) = (0, false);
     for c in text.chars() {
         let end = at + c.len_utf16() as u32;
@@ -97,37 +87,81 @@ pub fn estimate(text: &str, seconds: f64) -> Vec<WordCue> {
         if c.is_whitespace() {
             open = false;
         } else {
-            let weight = if pause > 0.0 {
-                pause
-            } else if cjk {
-                3.0
-            } else {
-                1.0
+            let letters = match c {
+                _ if pause > 0.0 => 0.0,
+                _ if cjk => 3.0,
+                '0'..='9' => 3.5,
+                '%' | '=' | '+' | '×' | '÷' | '√' | '²' | '³' | '°' => 5.0,
+                _ if c.is_alphabetic() => 1.0,
+                _ => 0.3,
             };
             match words.last_mut() {
                 Some(word) if pause > 0.0 || (open && !cjk) => {
-                    word.1 = end;
-                    word.2 += weight;
+                    word.to = end;
+                    word.letters += letters;
+                    word.pause += pause;
                 }
-                _ => words.push((at, end, weight)),
+                _ => words.push(Word { from: at, to: end, letters, pause }),
             }
             open = !cjk;
         }
         at = end;
     }
-    let total: f64 = words.iter().map(|w| w.2).sum();
+    // Sayının içindeki ayraç ("0,5", "1.000") duraklatmaz, okunur.
+    let units: Vec<u16> = text.encode_utf16().collect();
+    for word in &mut words {
+        let inner = &units[word.from as usize..word.to as usize];
+        let digit = |unit: &u16| (48..58).contains(unit);
+        let held =
+            inner.windows(3).filter(|w| digit(&w[0]) && !digit(&w[1]) && digit(&w[2])).count();
+        if held > 0 {
+            word.letters += 3.0 * held as f64;
+            word.pause = if inner.last().is_some_and(digit) { 0.0 } else { word.pause.min(5.0) };
+        }
+    }
+    words
+}
+
+/// Metnin okunurken tuttuğu yer, harf olarak.
+pub fn letters(text: &str) -> f64 {
+    weigh(text).iter().map(|word| word.letters).sum()
+}
+
+/// Sözcük zamanlarını uzunluk ve noktalama ağırlığıyla süreye dağıtır.
+pub fn estimate(text: &str, seconds: f64) -> Vec<WordCue> {
+    let words = weigh(text);
+    let total: f64 = words.iter().map(|word| word.letters + word.pause).sum();
     let mut elapsed = 0.0;
     words
         .into_iter()
-        .map(|(from, to, weight)| {
+        .map(|Word { from, to, letters, pause }| {
             let start = elapsed / total * seconds;
-            elapsed += weight;
+            elapsed += letters + pause;
             WordCue { start, from, to }
         })
         .collect()
 }
 
-pub use system::{install_voice, speak, voices};
+pub use system::install_voice;
+
+/// Bir metni okuyan ses.
+pub type Speaker = Box<dyn Fn(&str) -> Result<Speech>>;
+
+/// Bilgisayardaki sesler. Uygulamanın kendi sesi başta durur: dil için ilk uygun ses seçilir.
+pub fn voices() -> Vec<SystemVoice> {
+    let own = SystemVoice { id: okur::ID.into(), name: "Okur".into(), lang: "tr-TR".into() };
+    std::iter::once(own).chain(system::voices()).collect()
+}
+
+/// Sesi hazırlar. Okuma bitene kadar beklettiği için ayrı bir iş parçacığında kullanılmalıdır.
+pub fn open(voice_id: &str) -> Result<Speaker> {
+    if voice_id == okur::ID {
+        let okur = Okur::open()?;
+        return Ok(Box::new(move |text| okur.speak(text)));
+    }
+    let id = voice_id.to_string();
+    Ok(Box::new(move |text| system::speak(&id, text)))
+}
 
 #[cfg(windows)]
 mod system {
@@ -158,7 +192,6 @@ mod system {
         list().unwrap_or_default()
     }
 
-    /// Bitene kadar bekler; ayrı bir iş parçacığında çağrılmalıdır.
     pub fn speak(voice_id: &str, text: &str) -> Result<Speech> {
         let voice = SpeechSynthesizer::AllVoices()
             .map_err(failed)?
@@ -192,8 +225,8 @@ mod system {
             Ok((wav, words))
         })()
         .map_err(failed)?;
-        let seconds =
-            wav_seconds(&wav).ok_or_else(|| AppError::new(Code::NoVoice, "ses okunamadi"))?;
+        let seconds = narration::seconds(&wav)
+            .ok_or_else(|| AppError::new(Code::NoVoice, "ses okunamadi"))?;
         let words = if words.is_empty() { estimate(text, seconds) } else { words };
         Ok(Speech { wav, seconds, words })
     }
@@ -315,17 +348,12 @@ mod tests {
     }
 
     #[test]
-    fn wav_length_is_read_from_the_header() {
-        let mut wav = b"RIFF\0\0\0\0WAVEfmt \x10\0\0\0\x01\0\x01\0".to_vec();
-        wav.extend(24_000u32.to_le_bytes());
-        wav.extend(48_000u32.to_le_bytes());
-        wav.extend([2, 0, 16, 0]);
-        wav.extend(b"LIST\x03\0\0\0abc\0data");
-        wav.extend(96_000u32.to_le_bytes());
-        wav.extend(vec![0; 96_000]);
-        assert_eq!(wav_seconds(&wav), Some(2.0));
-        assert_eq!(wav_seconds(b"ID3"), None);
-        assert_eq!(wav_seconds(&wav[..30]), None);
+    fn numbers_take_as_long_as_they_are_read() {
+        let words = weigh("Sonuç 0,02 amper, yani 20.");
+        let pauses: Vec<f64> = words.iter().map(|word| word.pause).collect();
+        assert_eq!(pauses, [0.0, 0.0, 2.5, 0.0, 5.0], "sayının içindeki virgül duraklatmaz");
+        assert!(words[1].letters > words[0].letters * 2.0);
+        assert_eq!(words[4].letters, 7.0);
     }
 
     #[cfg(windows)]
@@ -336,7 +364,7 @@ mod tests {
             return;
         };
         let text = "Hello there, brave learner.";
-        let speech = speak(&voice.id, text).unwrap();
+        let speech = system::speak(&voice.id, text).unwrap();
         assert!(speech.wav.starts_with(b"RIFF"));
         assert!((0.8..6.0).contains(&speech.seconds), "{}", speech.seconds);
         let read: Vec<&str> =
@@ -344,6 +372,6 @@ mod tests {
         assert_eq!(read[0], "Hello");
         assert!(read.contains(&"learner"), "{read:?}");
         assert!(speech.words.last().unwrap().start < speech.seconds);
-        assert!(speak("yok", text).is_err());
+        assert!(open("yok").unwrap()(text).is_err());
     }
 }

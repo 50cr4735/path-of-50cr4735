@@ -1,257 +1,150 @@
-// Ders videosunun kareleri. Her ders dönen bir vazonun üstündeki friz gibidir: sahneler
-// yan yana durur, vazo döndükçe sıradaki sahne gelir. Sokrates ve altyazı yerinde kalır.
-import { drawSocrates } from '../mascot.js';
-import { GLYPHS, GLYPH_STEP, SHIP, meanderPath, randomFrom, templePaths } from '../shapes.js';
+// Ders videosunun kareleri. Ders, 50cr4735'in göz ışığıyla açtığı bir hologramdır: o
+// köşede anlatır, öğeler anlatım sırasıyla belirir, sahneler sayısal bir yırtılmayla
+// değişir. İlerleme çubuğu ile altyazı yerinde kalır.
+import { randomFrom } from '../random.js';
+import { caption, captions } from './captions.js';
 import { diagram } from './diagram.js';
-import { C, ease, unit } from './look.js';
-import { FPS } from './timeline.js';
+import { Ground } from './ground.js';
+import { highlight } from './highlight.js';
+import { C, FLOOR, H, STRIP, W, ease, sheet, spring, unit } from './look.js';
+import { Sage, acting } from './sage.js';
 import { Type, plain, raise } from './type.js';
 
-export const W = 1280, H = 720;
-
-const FLOOR = 616, STRIP = 640;
-/** Vazonun bir sahne dönme süresi ve sahneleri ayıran dikey bandın eni. */
-const TURN = 0.9, BAND = 48;
-/** Başlıkların sol kenarı, içeriğin sol kenarı (Sokrates'in sağı) ve ortak sağ kenar. */
-const LEFT = 84, BODY = 356, RIGHT = 1206;
-
-const swing = (value) => { const p = unit(value); return p < 0.5 ? 4 * p ** 3 : 1 - (2 - 2 * p) ** 3 / 2; };
-const spring = (value) => { const p = unit(value) - 1; return 1 + 2.7 * p ** 3 + 1.7 * p * p; };
-
-// ---- Zeminler -----------------------------------------------------------------
-
-/** Bir kez çizilip her karede kopyalanan yüzey. */
-function sheet(width, height, paint) {
-  const canvas = new OffscreenCanvas(width, height);
-  paint(canvas.getContext('2d'));
-  return canvas;
-}
-
-function frieze(ctx, x, y, width, height, ground, color, size) {
-  const count = Math.round(width / (5 * size)), fit = width / (count * 5);
-  ctx.save();
-  ctx.beginPath();
-  ctx.rect(x, y, width, height);
-  ctx.clip();
-  ctx.fillStyle = ground;
-  ctx.fillRect(x, y, width, height);
-  ctx.translate(x, y + (height - 4 * size) / 2);
-  ctx.scale(fit, size);
-  ctx.strokeStyle = color;
-  ctx.lineWidth = 0.56;
-  ctx.stroke(new Path2D(meanderPath(count)));
-  ctx.restore();
-}
-
-/** Çömlekçi çarkının bıraktığı ince yatay izler. */
-function turned(ctx, random, colors, count) {
-  for (let i = 0; i < count; i++) {
-    ctx.fillStyle = colors[i % colors.length];
-    ctx.fillRect(0, random() * FLOOR, W, 0.8 + random() * 3);
-  }
-}
-
-const GROUNDS = {
-  paper: (ctx, random) => {
-    ctx.fillStyle = C.paper;
-    ctx.fillRect(0, 0, W, FLOOR);
-    for (let i = 0; i < 520; i++) {
-      const across = i % 4 !== 0, length = 120 + random() * 520, x = random() * W - 60, y = random() * FLOOR;
-      ctx.strokeStyle = random() < 0.55 ? 'rgba(140, 96, 48, .075)' : 'rgba(255, 252, 240, .24)';
-      ctx.lineWidth = 0.7 + random() * 1.8;
-      ctx.beginPath();
-      ctx.moveTo(x, y);
-      if (across) ctx.lineTo(x + length, y + (random() - 0.5) * 5);
-      else ctx.lineTo(x + (random() - 0.5) * 5, y + length * 0.7);
-      ctx.stroke();
-    }
-    const edge = ctx.createRadialGradient(W * 0.55, FLOOR * 0.48, 280, W * 0.55, FLOOR * 0.48, 820);
-    edge.addColorStop(0, 'rgba(150, 92, 40, 0)');
-    edge.addColorStop(1, 'rgba(150, 92, 40, .3)');
-    ctx.fillStyle = edge;
-    ctx.fillRect(0, 0, W, FLOOR);
-  },
-  clay: (ctx, random) => {
-    const fill = ctx.createLinearGradient(0, 0, 0, FLOOR);
-    fill.addColorStop(0, '#de7544');
-    fill.addColorStop(1, '#c9592b');
-    ctx.fillStyle = fill;
-    ctx.fillRect(0, 0, W, FLOOR);
-    turned(ctx, random, ['rgba(255, 214, 170, .05)', 'rgba(110, 40, 12, .06)'], 90);
-  },
-  ink: (ctx, random) => {
-    ctx.fillStyle = C.ink;
-    ctx.fillRect(0, 0, W, FLOOR);
-    const sheen = ctx.createRadialGradient(W * 0.68, 60, 40, W * 0.68, 60, 900);
-    sheen.addColorStop(0, 'rgba(132, 86, 56, .34)');
-    sheen.addColorStop(1, 'rgba(132, 86, 56, 0)');
-    ctx.fillStyle = sheen;
-    ctx.fillRect(0, 0, W, FLOOR);
-    turned(ctx, random, ['rgba(255, 220, 180, .016)', 'rgba(0, 0, 0, .12)'], 70);
-  },
-};
-
-/** Zemin rengine göre: başlık, metin, üst bant ve bant deseni renkleri. */
-const TONES = {
-  paper: { heading: C.ink, text: C.ink, soft: C.faint, band: C.ink, key: C.clay },
-  clay: { heading: C.ink, text: C.ink, soft: '#4a1d0a', band: C.ink, key: C.clayHi },
-  ink: { heading: C.bone, text: C.bone, soft: C.bone2, band: C.clay, key: C.ink },
-};
-
-const GROUND_OF = { title: 'clay', compare: 'paper', code: 'ink', recap: 'ink' };
+/** Bir sahneden ötekine geçiş süresi. */
+const TURN = 0.9;
+/** Başlıkların sol kenarı, içeriğin sol kenarı (50cr4735'in sağı) ve ortak sağ kenar. */
+const LEFT = 84, BODY = 360, RIGHT = 1206;
+const NAME = [...'50cr4735'], NOISE = '0123456789abcdef#%&/<>*+=';
 
 // ---- Sahne türleri: her biri (film, entry, t) alır; t sahnenin başından saniye -------
 
 const KINDS = {
   title(f, entry, t) {
-    const { ctx, type } = f, { scene } = entry;
-    const first = entry.index === 0;
-    f.sun(1022, 500 - 230 * ease((t + 0.3) / 2.6), 192, t);
-    f.sea(t, 0);
-    if (first) f.ship(560 + 190 * ease((t + 0.4) / 6) + t * 5, 556, 1.16, t);
-    else f.temple(760, 566, 1.08);
-    f.sea(t, 1);
-    const tag = type.fit(f.labels.step, { width: 400, max: 27, weight: 600 });
-    f.appear((t - 0.25) / 0.5, -24, () => {
-      ctx.fillStyle = C.ink;
-      ctx.fillRect(LEFT, 74, tag.width + 36, 44);
-      type.draw(tag, LEFT + 18, 74 + (44 - tag.height) / 2, { color: C.gold });
-    });
-    const heading = type.fit(plain(scene.heading), { width: 760, height: 172, max: 86, min: 34, rows: 3, weight: 700, leading: 1.02, balance: true });
-    type.draw(heading, LEFT, 132, { color: C.ink, reveal: ease((t - 0.45) / 1) });
-    const hook = type.fit(plain(scene.body), { width: 620, max: 35, min: 22, rows: 2, style: 'italic', leading: 1.18 });
-    f.appear((t - 1.3) / 0.7, 0, () => type.draw(hook, LEFT + 2, 144 + heading.height, { color: C.ink }), 14);
+    const { type } = f, { scene } = entry;
+    const heading = type.fit(plain(scene.heading), { width: 640, height: 250, max: 84, min: 32, rows: 4, weight: 700, family: 'display', leading: 1.05, balance: true });
+    const hook = type.fit(plain(scene.body), { width: 590, max: 31, min: 20, rows: 3, leading: 1.34 });
+    const top = Math.max(76, (FLOOR - 122 - heading.height - hook.height) * 0.46);
+    f.tag(LEFT, top, f.labels.step, (t - 0.25) / 0.5);
+    f.neon(heading, LEFT, top + 64, ease((t - 0.45) / 1));
+    const line = top + 64 + heading.height + 22;
+    f.rule(LEFT, line, 300, ease((t - 1) / 0.8));
+    f.appear((t - 1.3) / 0.7, 0, () => type.draw(hook, LEFT + 2, line + 26, { color: C.muted }), 14);
   },
 
   points(f, entry, t) {
-    const top = f.heading(entry, t), { ctx, type } = f;
-    for (const [k, { block, y }] of f.rows(entry.scene.items, { x: BODY + 62, top, max: 45, weight: 600, loose: 44 }).entries()) {
-      const p = f.cue(entry, t, k);
-      f.key(BODY + 4, y + block.pitch / 2 - 17, 8.4, p, k === f.latest(entry, t) ? C.clayLo : C.ink);
-      f.appear(p, 30, () => type.draw(block, BODY + 62, y, { color: C.ink }));
-    }
-    ctx.globalAlpha = 1;
+    const top = f.heading(entry, t);
+    const rows = f.rows(entry.scene.items, { x: BODY + 66, top, max: 41, weight: 600, loose: 44 });
+    f.wire(BODY + 28, rows.map(({ block, y }) => y + block.pitch / 2), 13, (k) => f.cue(entry, t, k));
+    rows.forEach((row, k) => {
+      const { p, lit } = f.item(entry, t, k, row, BODY + 66);
+      f.pad(BODY + 28, row.y + row.block.pitch / 2, 11, p, lit);
+    });
   },
 
   definition(f, entry, t) {
     const { ctx, type } = f, { scene } = entry;
-    const term = type.fit(plain(scene.heading), { width: RIGHT - LEFT, height: 100, max: 84, min: 34, rows: 2, weight: 700, leading: 1.04, balance: true });
-    type.draw(term, LEFT, 76, { color: C.clayLo, reveal: ease((t - 0.1) / 0.8) });
-    const top = 76 + term.height + 26, shard = Boolean(scene.note);
-    const body = type.fit(plain(scene.body), { width: RIGHT - BODY - 34, height: (shard ? 420 : 560) - top, max: 46, min: 24, leading: 1.26 });
-    const grow = ease((t - 0.5) / 0.7);
-    ctx.fillStyle = C.ink;
-    ctx.fillRect(BODY, top + 4, 7, (body.height - 6) * grow);
-    type.draw(body, BODY + 34, top, { color: C.ink, reveal: ease((t - 0.7) / 1.8) });
-    if (!shard) return;
-    // Gündelik benzetme bir çömlek kırığının (ostrakon) üstündedir.
-    const p = f.cue(entry, t, 0, 0.5);
-    if (p <= 0) return;
-    const note = type.fit(plain(scene.note), { width: 540, height: 96, max: 33, min: 20, style: 'italic', rows: 3, balance: true });
-    const w = note.width + 132, h = Math.max(116, note.height + 62), cy = Math.min(596 - h / 2, top + body.height + 40 + h / 2);
-    ctx.save();
-    ctx.translate(RIGHT - w / 2 - 10, cy - 260 * (1 - ease(p)) ** 2);
-    ctx.rotate(-0.035 + (1 - spring(p)) * 0.5);
-    f.shard(w, h);
-    type.draw(note, 0, -note.height / 2, { color: C.ink, align: 'center' });
-    ctx.restore();
+    const term = type.fit(plain(scene.heading), { width: RIGHT - LEFT, height: 104, max: 80, min: 32, rows: 2, weight: 700, family: 'display', leading: 1.06, balance: true });
+    f.neon(term, LEFT, 72, ease((t - 0.1) / 0.8));
+    const room = 72 + term.height + 32, card = Boolean(scene.note);
+    const body = type.fit(plain(scene.body), { width: RIGHT - BODY - 34, height: (card ? 430 : 572) - room, max: 44, min: 22, leading: 1.34 });
+    const note = type.fit(plain(scene.note), { width: 640, height: 96, max: 32, min: 19, rows: 3, balance: true });
+    const w = note.width + 136, high = card ? Math.max(98, note.height + 52) : 0;
+    const top = room + Math.max(0, (560 - room - body.height - high) * 0.34);
+    const light = ctx.createLinearGradient(0, top, 0, top + body.height);
+    light.addColorStop(0, C.cyan);
+    light.addColorStop(1, C.teal);
+    ctx.fillStyle = light;
+    ctx.fillRect(BODY, top + 6, 5, (body.height - 12) * ease((t - 0.5) / 0.7));
+    f.write(body, BODY + 34, top, ease((t - 0.7) / 1.8));
+    if (!card) return;
+    // Gündelik benzetme ayrı bir kartta durur.
+    const p = f.cue(entry, t, 0, 0.5), x = RIGHT + 20 - w, y = Math.min(602 - high, top + body.height + 40);
+    f.panel(x, y, w, high, { accent: C.violet, open: ease(p) });
+    f.appear((p - 0.35) / 0.65, 0, () => {
+      const like = type.fit('≈', { width: 80, max: 56, weight: 600, family: 'display' });
+      type.draw(like, x + 50, y + (high - like.height) / 2, { color: C.violet, align: 'center' });
+      type.draw(note, x + 92, y + (high - note.height) / 2, { color: C.text });
+    });
+    if (p > 0) f.target = { x, top: y + 12, bottom: y + high - 12 };
   },
 
   compare(f, entry, t) {
     const { ctx, type } = f, { scene } = entry;
-    const top = f.heading(entry, t) - 6, bottom = 596, gap = 20;
-    const width = (RIGHT + 26 - BODY - gap) / 2, split = scene.left_items.length;
-    // Siyah figür ile kırmızı figür: aynı vazonun iki yüzü.
-    [[scene.left_title, scene.left_items, 0, C.ink, C.clayHi, C.bone], [scene.right_title, scene.right_items, split, C.clay, C.ink, C.ink]]
-      .forEach(([title, items, offset, ground, accent, color], side) => {
-        const x = BODY + side * (width + gap);
-        const open = ease((t - 0.25 - side * 0.22) / 0.7);
-        if (open <= 0) return;
-        ctx.save();
-        ctx.beginPath();
-        ctx.rect(x, bottom - (bottom - top) * open, width, (bottom - top) * open);
-        ctx.clip();
-        ctx.fillStyle = ground;
-        ctx.fillRect(x, top, width, bottom - top);
-        ctx.drawImage(f.plate(width, ground, accent), x, bottom - 24);
-        const head = type.fit(plain(title), { width: width - 56, height: 74, max: 36, min: 20, rows: 2, weight: 700, leading: 1.06, balance: true });
-        type.draw(head, x + 28, top + 20, { color: accent });
-        const line = top + 32 + head.height;
-        ctx.fillStyle = accent;
-        ctx.fillRect(x + 28, line, (width - 56) * open, 3);
-        for (const [k, { block, y }] of f.rows(items, { x: x + 56, right: x + width - 24, top: line + 18, bottom: bottom - 40, max: 32, loose: 26 }).entries()) {
-          f.appear(f.cue(entry, t, offset + k), side ? 24 : -24, () => {
-            ctx.fillStyle = accent;
-            f.diamond(x + 38, y + block.pitch / 2, 8);
-            type.draw(block, x + 56, y, { color });
+    const top = f.heading(entry, t) - 6, bottom = 600, gap = 22;
+    const width = (RIGHT + 26 - BODY - gap) / 2;
+    [[scene.left_title, scene.left_items, 0, C.cyan, C.soft], [scene.right_title, scene.right_items, scene.left_items.length, C.violet, '#d6c4ff']]
+      .forEach(([title, items, offset, accent, color], side) => {
+        const x = BODY + side * (width + gap), open = ease((t - 0.25 - side * 0.22) / 0.7);
+        f.panel(x, top, width, bottom - top, { accent, open });
+        f.appear((open - 0.6) / 0.4, 0, () => {
+          const head = type.fit(plain(title), { width: width - 56, height: 76, max: 33, min: 19, rows: 2, weight: 700, family: 'display', leading: 1.1, balance: true });
+          type.draw(head, x + 28, top + 20, { color });
+          const line = top + 32 + head.height;
+          ctx.fillStyle = accent;
+          ctx.fillRect(x + 28, line, (width - 56) * open, 2);
+          f.rows(items, { x: x + 60, right: x + width - 20, top: line + 18, bottom: bottom - 20, max: 34, loose: 36 }).forEach((row, k) => {
+            const { p, lit } = f.item(entry, t, offset + k, row, x + 60, { from: x + 12, to: x + width - 12, accent });
+            f.diamond(x + 40, row.y + row.block.pitch / 2, 7, p, lit, accent);
           });
-        }
-        ctx.restore();
+        });
       });
   },
 
   steps(f, entry, t) {
-    const { ctx, type } = f, items = entry.scene.items;
+    const { ctx, type } = f, { items } = entry.scene;
     const top = f.heading(entry, t), count = items.length;
-    const pitch = Math.min(82, (FLOOR - top - 4) / count), high = pitch - 7;
-    // Basamaklar yukarıdan düşer; ilk adım en alttadır.
+    const pitch = Math.min(84, (FLOOR - 8 - top) / count), high = pitch - 9;
+    // Basamaklar yukarıdan iner; ilk adım en alttadır.
     items.forEach((item, k) => {
       const since = t - entry.lead - entry.cues[k];
       if (since <= 0) return;
-      const fall = unit(since / 0.3), hit = since - 0.3;
-      const x = BODY - 6 + k * Math.min(40, 170 / count), y = FLOOR - (k + 1) * pitch + 7;
-      const drop = -(1 - fall * fall) * (y + high), bounce = hit > 0 ? -Math.abs(Math.sin(hit * 17)) * 7 * Math.exp(-hit * 10) : 0;
+      const fall = unit(since / 0.3), hit = since - 0.3, lit = f.lit(entry, t, k);
+      const x = BODY - 2 + k * Math.min(40, 170 / count), y = FLOOR - 4 - (k + 1) * pitch + 9, width = RIGHT + 26 - x;
+      const bounce = hit > 0 ? -Math.abs(Math.sin(hit * 17)) * 6 * Math.exp(-hit * 10) : 0;
       ctx.save();
-      ctx.translate(0, drop + bounce);
-      const newest = k === f.latest(entry, t);
-      ctx.fillStyle = newest ? '#33261e' : C.ink;
-      ctx.fillRect(x, y, RIGHT + 30 - x, high);
-      ctx.fillStyle = newest ? C.gold : C.clay;
-      ctx.fillRect(x, y, RIGHT + 30 - x, 4);
-      const number = type.fit(String(k + 1), { width: 60, max: Math.min(50, high * 0.74), weight: 700 });
-      type.draw(number, x + 40, y + 3 + (high - number.height) / 2, { color: newest ? C.gold : C.clayHi, align: 'center' });
-      const text = type.fit(plain(item), { width: RIGHT - x - 82, height: high - 10, max: 34, min: 18, rows: 2, weight: 600, leading: 1.1 });
-      type.draw(text, x + 78, y + 3 + (high - text.height) / 2, { color: C.bone });
+      ctx.translate(0, bounce - (1 - fall * fall) * (y + high));
+      f.slab(x, y, width, high, lit);
+      const number = type.fit(String(k + 1), { width: 60, max: Math.min(46, high * 0.68), weight: 700, family: 'display' });
+      type.draw(number, x + 42, y + 1 + (high - number.height) / 2, { color: lit > 0.5 ? C.cyan : C.soft, align: 'center' });
+      const text = type.fit(plain(item), { width: width - 104, height: high - 10, max: 31, min: 17, rows: 2, weight: 600, leading: 1.16 });
+      type.draw(text, x + 80, y + 1 + (high - text.height) / 2, { color: C.text });
       ctx.restore();
-      if (hit > 0 && hit < 0.6) f.dust(x, RIGHT + 30, y + high, hit / 0.6, k);
+      if (lit > 0) f.target = { x, top: y + 6, bottom: y + high - 6 };
+      if (hit > 0 && hit < 0.6) f.sparks(x, x + width, y + high, hit / 0.6, k);
     });
   },
 
   code(f, entry, t) {
     const { ctx, type } = f, { scene, lead, clip } = entry;
     const top = f.heading(entry, t), code = scene.body.replaceAll('\t', '  ').trimEnd().split('\n');
-    const rows = Math.max(3, code.length), longest = Math.max(24, ...code.map((line) => line.length));
-    const open = ease((t - 0.2) / 0.6), width = RIGHT + 26 - BODY, height = Math.min(FLOOR - 26 - top, 62 + rows * 42);
-    const y = top + (FLOOR - 26 - top - height) * 0.32;
-    if (open <= 0) return;
-    ctx.save();
-    ctx.globalAlpha = open;
-    ctx.fillStyle = '#0e0a08';
-    ctx.fillRect(BODY, y, width, height);
-    ctx.strokeStyle = C.ink3;
-    ctx.lineWidth = 2;
-    ctx.strokeRect(BODY + 1, y + 1, width - 2, height - 2);
-    ctx.fillStyle = C.clay;
-    ctx.fillRect(BODY, y, width * open, 5);
+    const count = Math.max(3, code.length), longest = Math.max(24, ...code.map((line) => line.length));
+    const open = ease((t - 0.2) / 0.6), width = RIGHT + 26 - BODY, high = Math.min(FLOOR - 22 - top, 64 + count * 42);
+    const y = top + (FLOOR - 22 - top - high) * 0.32;
+    f.panel(BODY, y, width, high, { open, fill: 'rgba(4, 9, 17, .94)' });
+    if (open < 1) return;
+    [C.cyan, C.teal, C.deep].forEach((color, i) => {
+      ctx.fillStyle = color;
+      ctx.fillRect(BODY + 26 + i * 18, y + 19, 9, 9);
+    });
     if (scene.note) {
-      const name = type.fit(plain(scene.note), { width: 260, max: 21, family: 'sans', weight: 600 });
-      type.draw(name, BODY + width - name.width - 18, y + 12, { color: C.clayHi });
+      const name = type.fit(plain(scene.note), { width: 260, max: 20, family: 'mono', weight: 600 });
+      type.draw(name, BODY + width - name.width - 28, y + 23 - name.height / 2, { color: C.faint });
     }
-    const pitch = (height - 58) / rows;
-    const size = Math.floor(Math.min(29, pitch * 0.72, (width - 92) / (longest * 0.602)));
+    const pitch = (high - 62) / count;
+    const size = Math.floor(Math.min(28, pitch * 0.7, (width - 92) / (longest * 0.602)));
     const total = code.reduce((sum, line) => sum + line.length + 1, 0);
     let left = unit((t - lead - 0.1) / Math.max(1.4, clip.seconds * 0.62)) * total;
     const done = left >= total;
     code.forEach((line, i) => {
       if (left <= 0 && i > 0) return;
-      const base = y + 44 + pitch * (i + 0.5) + size * 0.34;
-      ctx.font = `400 ${size}px "Cascadia Code", Consolas, "Noto Sans Mono", monospace`;
+      const base = y + 46 + pitch * (i + 0.5) + size * 0.34;
+      ctx.font = `400 ${size}px "Cascadia Mono", "Cascadia Code", Consolas, "Noto Sans Mono", monospace`;
       ctx.textBaseline = 'alphabetic';
       ctx.textAlign = 'right';
-      ctx.fillStyle = C.ink3;
-      ctx.fillText(String(i + 1), BODY + 46, base);
+      ctx.fillStyle = '#3c5d74';
+      ctx.fillText(String(i + 1), BODY + 48, base);
       ctx.textAlign = 'left';
-      let x = BODY + 66, room = left;
+      let x = BODY + 68, room = left;
       for (const [text, color] of highlight(line, scene.note)) {
         const shown = text.slice(0, Math.max(0, Math.ceil(room)));
         ctx.fillStyle = color;
@@ -261,253 +154,189 @@ const KINDS = {
       }
       left -= line.length + 1;
       if ((left <= 0 || (done && i === code.length - 1)) && Math.floor(t * 2.2) % 2 === 0) {
-        ctx.fillStyle = C.gold;
+        ctx.fillStyle = C.cyan;
         ctx.fillRect(x + 2, base - size * 0.86, size * 0.5, size * 1.08);
       }
     });
-    ctx.restore();
   },
 
   formula(f, entry, t) {
-    const { ctx, type } = f, { scene } = entry;
-    const top = f.heading(entry, t), items = scene.items;
-    const area = items.length ? 190 : 330;
+    const { type } = f, { scene } = entry;
+    const top = f.heading(entry, t), { items } = scene, area = items.length ? 186 : 330;
     f.brackets(BODY, top + 4, RIGHT + 20 - BODY, area - 8, ease((t - 0.3) / 0.8));
-    type.formula(plain(scene.body), (BODY + RIGHT) / 2 + 10, top + area / 2, { width: RIGHT - BODY - 70, max: 104, color: C.clayLo, reveal: ease((t - 0.7) / 1.3) });
+    type.formula(plain(scene.body), (BODY + RIGHT) / 2 + 10, top + area / 2, { width: RIGHT - BODY - 80, max: 100, color: C.tint, glow: 'rgba(0, 226, 236, .7)', reveal: ease((t - 0.7) / 1.3) });
     if (!items.length) return;
-    for (const [k, { block, y }] of f.rows(items.map(raise), { x: BODY + 50, top: top + area + 14, max: 33, loose: 18 }).entries()) {
-      f.appear(f.cue(entry, t, k), 26, () => {
-        ctx.fillStyle = C.clay;
-        f.diamond(BODY + 22, y + block.pitch / 2, 9);
-        type.draw(block, BODY + 50, y, { color: C.ink });
-      });
-    }
+    f.rows(items.map(raise), { x: BODY + 54, top: top + area + 16, max: 31, loose: 18 }).forEach((row, k) => {
+      const { p, lit } = f.item(entry, t, k, row, BODY + 54);
+      f.diamond(BODY + 26, row.y + row.block.pitch / 2, 8, p, lit);
+    });
   },
 
   chart(f, entry, t) {
     const { ctx, type } = f, { scene } = entry, { labels, values } = scene;
     let top = f.heading(entry, t);
-    const last = entry.lead + entry.cues.at(-1);
     if (scene.note) {
-      const note = type.fit(plain(scene.note), { width: RIGHT - LEFT, max: 27, min: 18, rows: 2, style: 'italic' });
-      f.appear((t - last - 0.7) / 0.6, 0, () => type.draw(note, LEFT + 2, top - 22, { color: C.faint }), 10);
-      top += note.height - 10;
+      const note = type.fit(plain(scene.note), { width: RIGHT - LEFT, max: 25, min: 17, rows: 2 });
+      f.appear((t - entry.lead - entry.cues.at(-1) - 0.7) / 0.6, 0, () => type.draw(note, LEFT + 2, top - 20, { color: C.muted }), 10);
+      top += note.height - 6;
     }
-    const slot = (RIGHT + 20 - BODY) / labels.length, wide = Math.min(118, slot * 0.54);
-    const names = labels.map((label) => type.fit(plain(label), { width: slot - 14, height: 58, max: 27, min: 16, rows: 2, weight: 600, leading: 1.06, balance: true }));
+    const span = RIGHT + 20 - BODY, slot = span / labels.length, wide = Math.min(58, slot * 0.42);
+    const names = labels.map((label) => type.fit(plain(label), { width: slot - 14, height: 60, max: 25, min: 15, rows: 2, weight: 600, leading: 1.14, balance: true }));
     const high = Math.max(0, ...values), low = Math.min(0, ...values);
-    const bottom = FLOOR - 14 - Math.max(...names.map((name) => name.height)), room = bottom - top - (low < 0 ? 100 : 56);
-    const zero = top + 46 + room * (high / (high - low || 1));
-    const best = values.indexOf(Math.max(...values));
-    const digit = Math.min(40, ...values.map((value) => type.fit(f.amount(value, scene.unit, value), { width: slot - 10, max: 40, rows: 1, weight: 700 }).size));
-    ctx.fillStyle = C.ink;
-    ctx.fillRect(BODY, zero, (RIGHT + 20 - BODY) * ease((t - 0.3) / 0.8), 5);
-    labels.forEach((label, k) => {
-      const p = ease((t - entry.lead - entry.cues[k]) / 1.1);
-      const x = BODY + slot * (k + 0.5);
-      f.appear((t - 0.6 - k * 0.12) / 0.5, 0, () => type.draw(names[k], x, bottom + 8, { color: C.ink, align: 'center' }), 10);
+    const bottom = FLOOR - 12 - Math.max(...names.map((name) => name.height)), room = bottom - top - (low < 0 ? 100 : 56);
+    const zero = top + 46 + room * (high / (high - low || 1)), best = values.indexOf(Math.max(...values));
+    const digit = Math.min(38, ...values.map((value) => type.fit(f.amount(value, scene.unit, value), { width: slot - 10, max: 38, rows: 1, weight: 700, family: 'display' }).size));
+    const now = f.latest(entry, t);
+    values.forEach((value, k) => {
+      const p = ease((t - entry.lead - entry.cues[k]) / 1.1), x = BODY + slot * (k + 0.5);
+      f.appear((t - 0.6 - k * 0.12) / 0.5, 0, () => type.draw(names[k], x, bottom + 8, { color: C.muted, align: 'center' }), 10);
       if (p <= 0) return;
-      const size = (Math.abs(values[k]) / (high - low || 1)) * room * p;
-      f.column(x, zero, wide, values[k] < 0 ? -size : size, values[k] < 0 ? C.wine : k === best ? C.clayLo : C.ink);
-      const text = type.fit(f.amount(values[k] * p, scene.unit, values[k]), { width: slot, max: digit, rows: 1, weight: 700 });
-      type.draw(text, x, values[k] < 0 ? zero + size + 6 : zero - size - text.height - 4, { color: k === best ? C.clayLo : C.ink, align: 'center' });
+      const size = (Math.abs(value) / (high - low || 1)) * room * p;
+      // Tek dizi, tek vurgu: en yüksek değer parlar, ötekiler geride durur.
+      f.bar(x, zero, wide, value < 0 ? -size : size, value < 0 ? C.violet : C.deep, k === best);
+      const text = type.fit(f.amount(value * p, scene.unit, value), { width: slot, max: digit, rows: 1, weight: 700, family: 'display' });
+      const tip = value < 0 ? zero + size + 6 : zero - size - text.height - 4;
+      type.draw(text, x, tip, { color: k === best ? '#ffffff' : C.text, align: 'center' });
+      if (k === now) f.target = { x: x - text.width / 2 - 6, top: tip, bottom: tip + text.height };
     });
+    ctx.fillStyle = '#4b7288';
+    ctx.fillRect(BODY, zero, span * ease((t - 0.3) / 0.8), 2);
   },
 
   diagram(f, entry, t) {
     const top = f.heading(entry, t);
-    diagram(f, entry, t, { x: BODY, y: top, width: RIGHT + 26 - BODY, height: 594 - top });
+    diagram(f, entry, t, { x: BODY, y: top, width: RIGHT + 26 - BODY, height: 596 - top });
   },
 
   example(f, entry, t) {
     const { ctx, type } = f, { scene } = entry;
-    const top = f.heading(entry, t);
-    const body = type.fit(plain(scene.body), { width: RIGHT - BODY - 40, height: 122, max: 37, min: 21, rows: 4, weight: 600, leading: 1.2 });
-    const height = body.height + 58, open = ease((t - 0.25) / 0.6);
-    ctx.save();
-    ctx.globalAlpha = open;
-    ctx.fillStyle = '#f8efdb';
-    ctx.fillRect(BODY, top, RIGHT + 24 - BODY, height);
-    ctx.strokeStyle = C.ink;
-    ctx.lineWidth = 3;
-    ctx.strokeRect(BODY + 1.5, top + 1.5, RIGHT + 21 - BODY, height - 3);
-    ctx.lineWidth = 1;
-    ctx.strokeRect(BODY + 8, top + 8, RIGHT + 8 - BODY, height - 16);
-    const tag = type.fit(f.labels.example, { width: 260, max: 23, weight: 700 });
-    ctx.fillStyle = C.clayLo;
-    ctx.fillRect(BODY + 22, top - 15, tag.width + 28, 33);
-    type.draw(tag, BODY + 36, top - 15 + (33 - tag.height) / 2, { color: '#fff4e0' });
-    type.draw(body, BODY + 30, top + 32, { color: C.ink, reveal: ease((t - 0.5) / 1) });
-    ctx.restore();
+    const top = f.heading(entry, t) + 6, width = RIGHT + 24 - BODY;
+    const body = type.fit(plain(scene.body), { width: width - 60, height: 124, max: 33, min: 19, rows: 4, weight: 600, leading: 1.28 });
+    const high = body.height + 62, open = ease((t - 0.25) / 0.6);
+    f.panel(BODY, top, width, high, { open });
+    f.tag(BODY + 26, top - 18, f.labels.example, (t - 0.45) / 0.4, 21);
+    f.write(body, BODY + 30, top + 36, ease((t - 0.5) / 1));
     if (!scene.items.length) return;
-    const rows = f.rows(scene.items, { x: BODY + 84, top: top + height + 20, max: 35, loose: 20 });
-    rows.forEach(({ block, y }, k) => {
-      const p = f.cue(entry, t, k), cy = y + block.pitch / 2;
-      if (p <= 0) return;
-      if (k) {
-        const from = rows[k - 1].y + rows[k - 1].block.pitch / 2 + 22;
-        ctx.fillStyle = C.clayLo;
-        ctx.fillRect(BODY + 38.5, from, 3, (cy - 22 - from) * ease(p));
-      }
-      ctx.fillStyle = C.clayLo;
-      ctx.beginPath();
-      ctx.arc(BODY + 40, cy, 21 * spring(p), 0, 7);
-      ctx.fill();
-      const number = type.fit(String(k + 1), { width: 40, max: 27, weight: 700 });
-      f.appear(p, 0, () => type.draw(number, BODY + 40, cy - number.height / 2, { color: '#fff4e0', align: 'center' }));
-      f.appear(p, 28, () => type.draw(block, BODY + 84, y, { color: C.ink }));
+    const rows = f.rows(scene.items, { x: BODY + 78, top: top + high + 22, max: 35, loose: 34 });
+    f.wire(BODY + 36, rows.map(({ block, y }) => y + block.pitch / 2), 20, (k) => f.cue(entry, t, k));
+    rows.forEach((row, k) => {
+      const { p, lit } = f.item(entry, t, k, row, BODY + 78), cy = row.y + row.block.pitch / 2;
+      f.disc(BODY + 36, cy, 19, p, lit);
+      const number = type.fit(String(k + 1), { width: 40, max: 24, weight: 700, family: 'display' });
+      f.appear(p, 0, () => type.draw(number, BODY + 36, cy - number.height / 2, { color: lit > 0.5 ? C.on : C.soft, align: 'center' }));
+      ctx.globalAlpha = 1;
     });
   },
 
   recap(f, entry, t) {
-    const { ctx, type } = f;
-    f.wreath(BODY + 430, 366, 236, unit((t - 0.2) / Math.max(3, entry.length * 0.7)));
+    const { ctx } = f;
+    f.wreath(BODY + 470, 356, 232, unit((t - 0.2) / Math.max(3, entry.length * 0.7)));
     const top = f.heading(entry, t);
-    for (const [k, { block, y }] of f.rows(entry.scene.items, { x: BODY + 74, top, max: 45, weight: 600, loose: 44 }).entries()) {
-      const p = f.cue(entry, t, k), cy = y + block.pitch / 2;
-      if (p <= 0) continue;
+    f.rows(entry.scene.items, { x: BODY + 78, top, max: 40, weight: 600, loose: 44 }).forEach((row, k) => {
+      const { p, lit } = f.item(entry, t, k, row, BODY + 78);
+      if (p <= 0) return;
+      f.disc(BODY + 34, row.y + row.block.pitch / 2, 22, p, 1);
       ctx.save();
-      ctx.translate(BODY + 30, cy);
-      ctx.fillStyle = C.gold;
-      ctx.beginPath();
-      ctx.arc(0, 0, 24 * spring(p), 0, 7);
-      ctx.fill();
-      ctx.strokeStyle = C.ink;
-      ctx.lineWidth = 5.5;
-      ctx.lineCap = 'butt';
+      ctx.translate(BODY + 34, row.y + row.block.pitch / 2);
+      ctx.strokeStyle = C.on;
+      ctx.globalAlpha = 0.85 + 0.15 * lit;
+      ctx.lineWidth = 5;
       ctx.setLineDash([36 * ease((p - 0.35) / 0.65), 100]);
       ctx.beginPath();
-      ctx.moveTo(-11, 1);
-      ctx.lineTo(-3, 9);
-      ctx.lineTo(12, -9);
+      ctx.moveTo(-10, 1);
+      ctx.lineTo(-3, 8);
+      ctx.lineTo(11, -8);
       ctx.stroke();
       ctx.restore();
-      f.appear(p, 30, () => type.draw(block, BODY + 74, y, { color: C.bone }));
-    }
+    });
   },
 
-  /** Dersin sonunda uygulamanın adı taşa kazınır. */
+  /** Dersin sonunda uygulamanın adı şifresi çözülür gibi yazılır. */
   ending(f, entry, t) {
-    const { ctx } = f;
-    f.sun(800, 330 - 40 * ease(t / 1.4), 210, t);
-    f.temple(576, 612, 1.12);
-    const word = (glyphs, x, y, size, delay, color) => glyphs.forEach((glyph, i) => {
-      const p = ease((t - delay - i * 0.045) / 0.45);
-      if (p <= 0 || glyph === ' ') return;
-      ctx.save();
-      ctx.translate(x + i * GLYPH_STEP * size, y);
-      ctx.scale(size, size);
-      ctx.strokeStyle = color;
-      ctx.lineWidth = 0.92;
-      ctx.lineJoin = 'miter';
-      ctx.setLineDash([40 * p, 40]);
-      ctx.stroke(f.path(GLYPHS[glyph]));
-      ctx.restore();
+    const { ctx, type } = f;
+    const small = type.fit('PATH OF', { width: 500, max: 38, weight: 600, family: 'display' });
+    f.appear((t - 0.1) / 0.5, -20, () => type.draw(small, LEFT + 6, 208, { color: C.soft }));
+    const random = randomFrom(Math.floor(t * 18) * 77 + 3), size = 126;
+    const light = ctx.createLinearGradient(0, 250, 0, 390);
+    light.addColorStop(0, '#ffffff');
+    light.addColorStop(1, C.cyan);
+    ctx.save();
+    ctx.font = type.fit('50cr4735', { width: 900, max: size, weight: 700, family: 'display' }).font;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'alphabetic';
+    ctx.shadowColor = 'rgba(0, 226, 236, .6)';
+    ctx.shadowBlur = 34;
+    let x = LEFT;
+    NAME.forEach((letter, i) => {
+      const width = ctx.measureText(letter).width, done = t > 0.45 + i * 0.09;
+      ctx.globalAlpha = unit((t - i * 0.04) / 0.2);
+      ctx.fillStyle = done ? light : C.teal;
+      ctx.fillText(done ? letter : NOISE[Math.floor(random() * NOISE.length)], x + width / 2, 364);
+      x += width;
     });
-    word([...'PATH OF'], BODY + 8, 96, 5.4, 0, C.ink);
-    word([...'50CR4735'], BODY + 8, 160, 16, 0.15, C.ink);
+    ctx.restore();
+    f.rule(LEFT + 4, 398, x - LEFT - 8, ease((t - 0.3) / 1));
   },
 };
-
-// Dile özgü olmayan yalın renklendirme: yorum, metin, sayı ve sık anahtar sözcükler.
-const KEYWORDS = /^(?:abstract|and|as|async|await|boolean|break|case|catch|char|class|const|continue|def|default|del|do|double|elif|else|end|enum|except|export|extends|false|False|final|finally|float|fn|for|foreach|from|func|function|global|if|impl|import|in|include|int|interface|is|lambda|let|long|loop|match|mod|move|mut|namespace|new|nil|None|not|null|or|package|pass|print|println|private|protected|pub|public|raise|return|select|self|SELECT|FROM|WHERE|static|string|String|struct|super|switch|this|throw|trait|true|True|try|type|typeof|union|use|using|val|var|void|while|with|yield)$/;
-
-function highlight(line, language) {
-  const hash = /python|ruby|bash|shell|yaml|toml|perl|^r$/i.test(language);
-  const comment = hash ? /#.*/ : /sql|lua|haskell/i.test(language) ? /--.*/ : /\/\/.*|\/\*.*?\*\//;
-  const pattern = new RegExp(`(${comment.source})|("(?:\\\\.|[^"\\\\])*"|'(?:\\\\.|[^'\\\\])*'|\`[^\`]*\`)|(\\b\\d[\\w.]*)|([\\p{L}_]\\w*)|([^\\p{L}\\d"'\`#/-]+|.)`, 'gu');
-  return [...line.matchAll(pattern)].map(([text, note, string, number, word]) => [
-    text, note ? '#a08f7a' : string ? C.olive : number ? C.gold : word && KEYWORDS.test(word) ? C.clayHi : C.bone,
-  ]);
-}
 
 // ---- Film ---------------------------------------------------------------------
 
 export class Film {
-  /** `plan`: timeline() sonucu. `mouth`: kare başına ses düzeyi (0..1). */
-  constructor(ctx, { plan, lang, labels, mouth }) {
-    Object.assign(this, { ctx, plan, lang, labels, mouth });
+  /** `plan`: timeline() sonucu. `mouth`: kare başına ses düzeyi (0..1). `portrait`: loadPortrait() sonucu. */
+  constructor(ctx, { plan, lang, labels, mouth, portrait }) {
+    Object.assign(this, { ctx, plan, lang, labels });
     this.type = new Type(ctx);
-    this.paths = new Map();
-    this.grounds = Object.fromEntries(Object.entries(GROUNDS).map(([name, paint]) => [name, sheet(W, FLOOR, (c) => {
-      paint(c, randomFrom(50));
-      frieze(c, 0, 0, W, 36, TONES[name].band, TONES[name].key, 5);
-    })]));
-    // İki sahnenin arasından geçen dikey bant.
-    this.pillar = sheet(BAND, FLOOR, (c) => {
-      c.translate(BAND, 0);
-      c.rotate(Math.PI / 2);
-      frieze(c, 0, 0, FLOOR, BAND, C.ink, C.clay, 6.4);
-      c.fillStyle = C.clay;
-      c.fillRect(0, 3, FLOOR, 2.5);
-      c.fillRect(0, BAND - 5.5, FLOOR, 2.5);
-    });
-    // İlerleme şeridi: geçilmemiş ve geçilmiş hâli.
-    [this.ahead, this.passed] = ['#5e3a26', C.gold].map((color) => sheet(W, STRIP - FLOOR, (c) => {
-      frieze(c, 0, 0, W, STRIP - FLOOR, C.ink, color, 3.6);
-      c.fillStyle = C.clay;
-      c.fillRect(0, 0, W, 2);
-    }));
-    this.plates = new Map();
-    this.voiced = mouth.some((value) => value > 0);
+    this.ground = new Ground();
+    this.sage = new Sage(portrait, mouth);
+    this.signs = new Map();
     this.entries = plan.scenes.map((entry, index) => ({ ...entry, index, kind: entry.scene.kind }));
     this.entries.push({ kind: 'ending', index: this.entries.length, start: plan.ending, lead: 0, length: plan.seconds - plan.ending, cues: [], scene: {}, clip: { seconds: 0, words: [] } });
     for (const entry of this.entries) {
-      entry.acts = this.acting(entry);
-      entry.captions = this.captions(entry);
+      entry.acts = acting(entry);
+      entry.captions = entry.scene.narration ? captions(this.type, entry.scene.narration, entry.clip.words) : [];
     }
-  }
-
-  path(d) {
-    if (!this.paths.has(d)) this.paths.set(d, new Path2D(d));
-    return this.paths.get(d);
+    // İlerleme çubuğu: her sahne süresince bir dilim.
+    this.slices = this.entries.slice(0, -1).map(({ start, length }) => [(start / plan.ending) * W, ((start + length) / plan.ending) * W - 5]);
+    this.current = ctx.createLinearGradient(0, 0, W, 0);
+    this.current.addColorStop(0, C.cyan);
+    this.current.addColorStop(1, C.teal);
   }
 
   draw(time) {
-    const { ctx, entries } = this;
+    const { ctx, entries, ground, sage } = this;
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     let i = entries.length - 1;
     while (i > 0 && time < entries[i].start - TURN / 2) i -= 1;
-    const turn = i ? swing((time - entries[i].start + TURN / 2) / TURN) : 1;
-    const shift = turn * (W + BAND);
-    if (turn < 1) {
-      this.scene(entries[i - 1], time, -shift);
-      this.scene(entries[i], time, W + BAND - shift);
-      ctx.drawImage(this.pillar, W - shift, 0);
-    } else this.scene(entries[i], time, 0);
+    const entry = entries[i], before = entries[i - 1];
+    const turn = before ? unit((time - entry.start + TURN / 2) / TURN) : 1;
+    const stand = sage.stand(time, before, entry, turn);
+    ground.draw(ctx, time, sage.light(stand));
+    sage.draw(ctx, time, entry, stand, this.target);
+    this.target = null;
+    if (turn < 1) ground.tear(ctx, turn, time, () => this.scene(before, time), () => this.scene(entry, time));
+    else {
+      this.scene(entry, time);
+      sage.beam(ctx, this.target);
+    }
+    this.frame(entry);
     this.strip(time);
-    this.socrates(time, entries[i]);
-    this.caption(time, entries[i]);
+    caption(ctx, this.type, entry.scene.narration, entry.captions, entry.clip.words, time - entry.start - entry.lead, entry.clip.seconds);
     const dark = Math.max(1 - time / 0.5, 1 - (this.plan.seconds - time) / 0.45);
     if (dark > 0) {
       ctx.globalAlpha = unit(dark);
-      ctx.fillStyle = C.ink;
+      ctx.fillStyle = C.bg;
       ctx.fillRect(0, 0, W, H);
       ctx.globalAlpha = 1;
     }
   }
 
-  scene(entry, time, x) {
-    const { ctx } = this, ground = entry.kind === 'ending' ? 'clay' : GROUND_OF[entry.kind] ?? 'paper';
-    ctx.save();
-    ctx.translate(x, 0);
-    ctx.beginPath();
-    ctx.rect(0, 0, W, FLOOR);
-    ctx.clip();
-    ctx.drawImage(this.grounds[ground], 0, 0);
-    this.tone = TONES[ground];
+  scene(entry, time) {
+    this.ctx.save();
     KINDS[entry.kind](this, entry, time - entry.start);
-    ctx.restore();
+    this.ctx.restore();
   }
 
-  // ---- Sahnelerin ortak parçaları ----
-
-  /** Başlığı yazar; içeriğin başlayabileceği yüksekliği döndürür. */
-  heading(entry, t) {
-    const block = this.type.fit(plain(entry.scene.heading), { width: RIGHT - LEFT + 20, height: 124, max: 60, min: 30, rows: 2, weight: 700, leading: 1.04, balance: true });
-    this.type.draw(block, LEFT, 68, { color: this.tone.heading, reveal: ease((t - 0.1) / 0.8) });
-    return 68 + block.height + 34;
-  }
+  // ---- Zamanlama ----
 
   /** k. öğenin belirme oranı. */
   cue(entry, t, k, seconds = 0.55) {
@@ -521,6 +350,11 @@ export class Film {
     return k;
   }
 
+  /** Öğenin ışığı: anlatılırken 1, sıradaki belirince söner. */
+  lit(entry, t, k) {
+    return this.cue(entry, t, k) * (k + 1 < entry.cues.length ? 1 - this.cue(entry, t, k + 1) : 1);
+  }
+
   appear(p, dx, draw, dy = 0) {
     if (p <= 0) return;
     const { ctx } = this, e = ease(p);
@@ -531,15 +365,66 @@ export class Film {
     ctx.restore();
   }
 
+  // ---- Yazı ----
+
+  /** Başlığı yazar; içeriğin başlayabileceği yüksekliği döndürür. */
+  heading(entry, t) {
+    const block = this.type.fit(plain(entry.scene.heading), { width: RIGHT - LEFT + 10, height: 124, max: 56, min: 28, rows: 2, weight: 700, family: 'display', leading: 1.08, balance: true });
+    this.neon(block, LEFT, 66, ease((t - 0.1) / 0.8));
+    this.rule(LEFT, 66 + block.height + 10, 150, ease((t - 0.35) / 0.7));
+    return 66 + block.height + 40;
+  }
+
+  /** Işıklı başlık: parıltısıyla bir kez çizilir, sonra satır satır açılır. */
+  neon(block, x, y, reveal) {
+    if (reveal <= 0) return;
+    const { ctx } = this, pad = 44, count = block.lines.length;
+    if (!this.signs.has(block)) {
+      this.signs.set(block, sheet(block.width + pad * 2, block.height + pad * 2, (c) => {
+        const light = c.createLinearGradient(0, pad, 0, pad + block.height);
+        light.addColorStop(0, '#ffffff');
+        light.addColorStop(1, '#7df3fa');
+        c.shadowColor = 'rgba(0, 214, 228, .55)';
+        c.shadowBlur = 26;
+        this.type.draw(block, pad, pad, { color: light, ctx: c });
+      }));
+    }
+    const sign = this.signs.get(block);
+    block.lines.forEach((line, i) => {
+      const part = unit(reveal * count - i);
+      if (part <= 0) return;
+      const top = i ? pad + i * block.pitch : 0, high = (i === count - 1 ? sign.height : pad + (i + 1) * block.pitch) - top;
+      const wide = part < 1 ? pad + line.width * part : sign.width;
+      ctx.drawImage(sign, 0, top, wide, high, x - pad, y - pad + top, wide, high);
+      if (part < 1) this.cursor({ x: x + line.width * part, top: y + i * block.pitch, bottom: y + (i + 1) * block.pitch });
+    });
+  }
+
+  /** Metni tarayarak yazar. */
+  write(block, x, y, reveal) {
+    const edge = this.type.draw(block, x, y, { color: C.text, reveal });
+    if (edge) this.cursor(edge);
+  }
+
+  cursor({ x, top, bottom }) {
+    const { ctx } = this;
+    ctx.fillStyle = C.cyan;
+    ctx.fillRect(x, top + 5, 3, bottom - top - 10);
+    ctx.save();
+    ctx.globalAlpha *= 0.16;
+    ctx.fillRect(x - 16, top + 5, 16, bottom - top - 10);
+    ctx.restore();
+  }
+
   /** Satırları aynı boyda dizer ve verilen alana dikey olarak yerleştirir. */
-  rows(texts, { x, right = RIGHT + 14, top, bottom = 598, max, weight = 400, loose = 34 }) {
-    const options = { width: right - x, min: 17, weight, leading: 1.16 };
+  rows(texts, { x, right = RIGHT + 12, top, bottom = 596, max, weight = 400, loose = 34 }) {
+    const options = { width: right - x, min: 16, weight, leading: 1.22 };
     let size = max, blocks, total;
     do {
       blocks = texts.map((text) => this.type.fit(plain(text), { ...options, max: size }));
       size = Math.min(size, ...blocks.map((block) => block.size)) - 1;
       total = blocks.reduce((sum, block) => sum + block.height, 0) + 12 * (texts.length - 1);
-    } while (total > bottom - top && size >= 17);
+    } while (total > bottom - top && size >= 16);
     // En küçük boya düşen satır varsa hepsi o boya iner.
     const common = Math.min(...blocks.map((block) => block.size));
     blocks = blocks.map((block, i) => (block.size === common ? block : this.type.fit(plain(texts[i]), { ...options, max: common })));
@@ -553,101 +438,27 @@ export class Film {
     });
   }
 
-  diamond(x, y, r) {
-    const { ctx } = this;
-    ctx.beginPath();
-    ctx.moveTo(x - r, y);
-    ctx.lineTo(x, y - r);
-    ctx.lineTo(x + r, y);
-    ctx.lineTo(x, y + r);
-    ctx.fill();
-  }
-
-  /** Panellerin altındaki meander kuşağı. */
-  plate(width, ground, color) {
-    if (!this.plates.has(ground)) this.plates.set(ground, sheet(width, 24, (c) => frieze(c, 0, 0, width, 24, ground, color, 3.4)));
-    return this.plates.get(ground);
-  }
-
-  /** Tek bir meander motifi: çizilerek beliren madde imi. */
-  key(x, y, size, p, color) {
-    if (p <= 0) return;
-    const { ctx } = this;
+  /** Anlatım sırası gelince taranarak beliren satır; sıradaki gelene kadar ışıklı kalır. */
+  item(entry, t, k, { block, y }, x, { from = BODY - 2, to = RIGHT + 24, accent = C.cyan } = {}) {
+    const { ctx } = this, p = this.cue(entry, t, k), lit = this.lit(entry, t, k);
+    if (lit > 0) {
+      const light = ctx.createLinearGradient(from, 0, to, 0);
+      light.addColorStop(0, `${accent}30`);
+      light.addColorStop(1, `${accent}00`);
+      ctx.save();
+      ctx.globalAlpha *= lit;
+      ctx.fillStyle = light;
+      ctx.fillRect(from, y - 9, to - from, block.height + 18);
+      ctx.fillStyle = accent;
+      ctx.fillRect(from, y - 9, 3, block.height + 18);
+      ctx.restore();
+      this.target = { x: from, top: y, bottom: y + block.height };
+    }
     ctx.save();
-    ctx.translate(x, y);
-    ctx.scale(size, size);
-    ctx.strokeStyle = color;
-    ctx.lineWidth = 0.62;
-    ctx.setLineDash([26 * ease(p), 40]);
-    ctx.stroke(this.path('M0 4.3V0H4V3H2V2H3V1H1V4H5.2'));
+    ctx.globalAlpha *= 0.8 + 0.2 * lit;
+    this.write(block, x, y, ease(p));
     ctx.restore();
-  }
-
-  brackets(x, y, width, height, p) {
-    const { ctx } = this, long = 46 * p;
-    ctx.strokeStyle = C.ink;
-    ctx.lineWidth = 5;
-    ctx.beginPath();
-    for (const [cx, cy, sx, sy] of [[x, y, 1, 1], [x + width, y, -1, 1], [x, y + height, 1, -1], [x + width, y + height, -1, -1]]) {
-      ctx.moveTo(cx + long * sx, cy);
-      ctx.lineTo(cx, cy);
-      ctx.lineTo(cx, cy + long * sy);
-    }
-    if (p > 0) ctx.stroke();
-  }
-
-  /** Kırık çömlek parçası: ortası (0, 0). */
-  shard(w, h) {
-    const { ctx } = this;
-    const edge = [[-0.5, -0.3], [-0.42, -0.5], [-0.05, -0.44], [0.3, -0.52], [0.47, -0.36], [0.44, 0.02], [0.51, 0.3], [0.36, 0.5], [0.02, 0.45], [-0.3, 0.53], [-0.47, 0.34], [-0.44, 0.05]];
-    for (const [dx, dy, color] of [[5, 9, 'rgba(60, 26, 8, .4)'], [0, 5, C.clayLo], [0, 0, C.clay]]) {
-      ctx.beginPath();
-      edge.forEach(([x, y], i) => ctx[i ? 'lineTo' : 'moveTo'](x * w + dx, y * h + dy));
-      ctx.closePath();
-      ctx.fillStyle = color;
-      ctx.fill();
-    }
-    ctx.strokeStyle = C.ink;
-    ctx.lineWidth = 3;
-    ctx.beginPath();
-    ctx.moveTo(-0.38 * w, -0.33 * h);
-    ctx.lineTo(0.37 * w, -0.36 * h);
-    ctx.moveTo(-0.37 * w, 0.35 * h);
-    ctx.lineTo(0.38 * w, 0.33 * h);
-    ctx.stroke();
-  }
-
-  /** Grafikteki çubuk: yivli bir Dor sütunu. `size` negatifse aşağı uzar. */
-  column(x, base, width, size, color) {
-    const { ctx } = this;
-    const long = Math.abs(size), cap = Math.min(20, long * 0.4), neck = width * 0.42, foot = width * 0.5;
-    ctx.save();
-    ctx.translate(x, base);
-    if (size < 0) ctx.scale(1, -1);
-    ctx.fillStyle = color;
-    ctx.beginPath();
-    ctx.moveTo(-foot, 0);
-    ctx.lineTo(-neck, cap - long);
-    ctx.lineTo(neck, cap - long);
-    ctx.lineTo(foot, 0);
-    ctx.fill();
-    ctx.beginPath();
-    ctx.moveTo(-neck, cap - long + 0.5);
-    ctx.lineTo(-width * 0.6, cap * 0.45 - long);
-    ctx.lineTo(-width * 0.6, -long);
-    ctx.lineTo(width * 0.6, -long);
-    ctx.lineTo(width * 0.6, cap * 0.45 - long);
-    ctx.lineTo(neck, cap - long + 0.5);
-    ctx.fill();
-    ctx.strokeStyle = 'rgba(239, 225, 198, .55)';
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    for (const part of [-0.6, -0.2, 0.2, 0.6]) {
-      ctx.moveTo(part * foot, -3);
-      ctx.lineTo(part * neck, cap - long + 5);
-    }
-    if (long > 34) ctx.stroke();
-    ctx.restore();
+    return { p, lit };
   }
 
   /** "56 %", "%56", "3,2 km": sayı ve birim dersin dilinde yazılır. */
@@ -658,135 +469,260 @@ export class Film {
     return `${new Intl.NumberFormat(this.lang, options).format(value)}${name ? ` ${plain(name)}` : ''}`;
   }
 
-  dust(from, to, y, p, seed) {
-    const { ctx } = this, random = randomFrom(seed * 97 + 5);
-    ctx.save();
-    ctx.globalAlpha = (1 - p) * 0.55;
-    ctx.fillStyle = '#b89a6c';
-    for (let i = 0; i < 26; i++) {
-      const x = from + random() * (to - from), drift = (random() - 0.5) * 70, up = random() * 34;
-      ctx.beginPath();
-      ctx.arc(x + drift * ease(p), y - up * ease(p), (2 + random() * 6) * (0.5 + p), 0, 7);
-      ctx.fill();
-    }
-    ctx.restore();
+  // ---- Şekiller ----
+
+  /** Köşeleri kesik levhanın çevresi. */
+  outline(x, y, w, h, cut) {
+    const { ctx } = this;
+    ctx.beginPath();
+    ctx.moveTo(x + cut, y);
+    ctx.lineTo(x + w, y);
+    ctx.lineTo(x + w, y + h - cut);
+    ctx.lineTo(x + w - cut, y + h);
+    ctx.lineTo(x, y + h);
+    ctx.lineTo(x, y + cut);
+    ctx.closePath();
   }
 
-  sun(x, y, r, t) {
+  /** Ortasından iki yana açılan hologram levhası. */
+  panel(x, y, w, h, { accent = C.cyan, open = 1, fill = 'rgba(11, 25, 43, .84)' } = {}) {
+    if (open <= 0) return;
+    const { ctx } = this, high = h * open, top = y + (h - high) / 2;
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(x - 3, top - 2, w + 6, high + 4);
+    ctx.clip();
+    this.outline(x, y, w, h, 18);
+    ctx.fillStyle = fill;
+    ctx.fill();
+    const light = ctx.createLinearGradient(0, y, 0, y + Math.min(h, 130));
+    light.addColorStop(0, `${accent}26`);
+    light.addColorStop(1, `${accent}00`);
+    ctx.fillStyle = light;
+    ctx.fill();
+    ctx.strokeStyle = `${accent}80`;
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+    ctx.strokeStyle = accent;
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(x + w - 30, y);
+    ctx.lineTo(x + w, y);
+    ctx.lineTo(x + w, y + 30);
+    ctx.moveTo(x, y + h - 30);
+    ctx.lineTo(x, y + h);
+    ctx.lineTo(x + 30, y + h);
+    ctx.stroke();
+    ctx.restore();
+    if (open < 1) {
+      ctx.fillStyle = C.tint;
+      ctx.fillRect(x, top - 1, w, 2);
+      ctx.fillRect(x, top + high - 1, w, 2);
+    }
+  }
+
+  /** Merdivenin bir basamağı. */
+  slab(x, y, w, h, lit) {
     const { ctx } = this;
+    this.outline(x, y, w, h, 12);
+    const fill = ctx.createLinearGradient(x, 0, x + w, 0);
+    fill.addColorStop(0, '#15304a');
+    fill.addColorStop(1, '#0c1a2c');
+    ctx.fillStyle = fill;
+    ctx.fill();
+    if (lit > 0) {
+      const light = ctx.createLinearGradient(x, 0, x + w, 0);
+      light.addColorStop(0, `${C.cyan}3d`);
+      light.addColorStop(1, `${C.cyan}00`);
+      ctx.save();
+      ctx.globalAlpha *= lit;
+      ctx.fillStyle = light;
+      ctx.fill();
+      ctx.restore();
+    }
+    ctx.fillStyle = lit > 0.5 ? C.cyan : '#1e8499';
+    ctx.fillRect(x + 12, y, w - 12, 3);
+  }
+
+  /** Eğik kenarlı ışıklı etiket. */
+  tag(x, y, text, p, max = 25) {
+    const { type, ctx } = this, block = type.fit(text, { width: 420, max, rows: 1, weight: 600, family: 'display' });
+    const w = block.width + 46, h = block.size + 17;
+    this.appear(p, -24, () => {
+      const light = ctx.createLinearGradient(x, 0, x + w, 0);
+      light.addColorStop(0, C.cyan);
+      light.addColorStop(1, C.teal);
+      ctx.fillStyle = light;
+      ctx.beginPath();
+      ctx.moveTo(x + 11, y);
+      ctx.lineTo(x + w, y);
+      ctx.lineTo(x + w - 11, y + h);
+      ctx.lineTo(x, y + h);
+      ctx.fill();
+      type.draw(block, x + w / 2, y + (h - block.height) / 2, { color: C.on, align: 'center' });
+    });
+  }
+
+  /** Başlık altı çizgisi: ucunda lehim noktası. */
+  rule(x, y, width, p) {
+    if (p <= 0) return;
+    const { ctx } = this, end = x + width * p;
+    const light = ctx.createLinearGradient(x, 0, x + width, 0);
+    light.addColorStop(0, C.cyan);
+    light.addColorStop(1, `${C.cyan}55`);
+    ctx.fillStyle = light;
+    ctx.fillRect(x, y, width * p, 3);
+    ctx.fillStyle = C.soft;
+    ctx.beginPath();
+    ctx.arc(end + 4, y + 1.5, 4, 0, 7);
+    ctx.fill();
+  }
+
+  /** Öğeleri birbirine bağlayan hat. */
+  wire(x, stops, r, shown) {
+    const { ctx } = this;
+    ctx.fillStyle = '#22687c';
+    for (let k = 1; k < stops.length; k++) {
+      const p = ease(shown(k));
+      if (p > 0) ctx.fillRect(x - 1, stops[k - 1] + r, 2, (stops[k] - stops[k - 1] - 2 * r) * p);
+    }
+  }
+
+  /** Devre noktası: madde imi. */
+  pad(x, y, r, p, lit) {
+    if (p <= 0) return;
+    const { ctx } = this, k = spring(p);
     ctx.save();
     ctx.translate(x, y);
-    ctx.fillStyle = C.gold;
+    ctx.scale(k, k);
+    ctx.fillStyle = C.bg;
+    ctx.strokeStyle = lit > 0.5 ? C.cyan : '#2f93aa';
+    ctx.lineWidth = 3;
     ctx.beginPath();
     ctx.arc(0, 0, r, 0, 7);
     ctx.fill();
-    ctx.rotate(t * 0.05);
-    ctx.strokeStyle = '#d98a2b';
-    ctx.lineWidth = 3;
-    ctx.beginPath();
-    ctx.arc(0, 0, r * 0.9, 0, 7);
-    ctx.moveTo(r * 0.68, 0);
-    ctx.arc(0, 0, r * 0.68, 0, 7);
     ctx.stroke();
-    ctx.fillStyle = '#d98a2b';
-    for (let i = 0; i < 28; i++) {
-      ctx.rotate((Math.PI * 2) / 28);
-      ctx.beginPath();
-      ctx.moveTo(r * 0.71, -r * 0.055);
-      ctx.lineTo(r * 0.87, 0);
-      ctx.lineTo(r * 0.71, r * 0.055);
-      ctx.fill();
-    }
-    ctx.restore();
-  }
-
-  /** Koşan dalgalar; `front` öndeki koyu sıra. */
-  sea(t, front) {
-    const { ctx } = this, size = front ? 1 : 0.8, step = 74 * size, y = front ? 556 : 528;
-    ctx.save();
-    ctx.translate(-((t * (front ? 26 : -15)) % step) - step, y);
-    ctx.fillStyle = front ? C.ink : C.clayLo;
+    ctx.fillStyle = C.cyan;
+    ctx.globalAlpha *= 0.45 + 0.55 * lit;
     ctx.beginPath();
-    for (let x = 0; x < W + step * 3; x += step) {
-      const p = (dx, dy) => [x + dx * size, dy * size];
-      ctx.moveTo(...p(0, 34));
-      ctx.bezierCurveTo(...p(10, 8), ...p(30, -4), ...p(47, 1));
-      ctx.bezierCurveTo(...p(66, 6), ...p(68, 28), ...p(53, 31));
-      ctx.bezierCurveTo(...p(42, 32), ...p(38, 20), ...p(47, 16));
-      ctx.bezierCurveTo(...p(34, 14), ...p(28, 34), ...p(74.5, 34));
-      ctx.lineTo(...p(74.5, 120));
-      ctx.lineTo(...p(0, 120));
-    }
+    ctx.arc(0, 0, r * 0.4, 0, 7);
     ctx.fill();
     ctx.restore();
   }
 
-  ship(x, y, size, t) {
-    const { ctx } = this;
+  /** Dolu yuvarlak: numara ya da onay imi taşır. */
+  disc(x, y, r, p, lit) {
+    if (p <= 0) return;
+    const { ctx } = this, light = ctx.createLinearGradient(x, y - r, x, y + r);
+    light.addColorStop(0, C.cyan);
+    light.addColorStop(1, C.teal);
+    ctx.beginPath();
+    ctx.arc(x, y, r * spring(p), 0, 7);
+    ctx.fillStyle = '#123149';
+    ctx.fill();
     ctx.save();
-    ctx.translate(x, y + Math.sin(t * 1.3) * 4);
-    ctx.rotate(Math.sin(t * 1.1) * 0.018);
-    ctx.scale(size, size);
-    ctx.translate(-SHIP.size[0] / 2, -190);
-    const stroke = (d, color, width) => { ctx.strokeStyle = color; ctx.lineWidth = width; ctx.stroke(this.path(d)); };
-    const fill = (d, color) => { ctx.fillStyle = color; ctx.fill(this.path(d)); };
-    stroke(SHIP.ropes, C.ink, 1.4);
-    fill(SHIP.sail, C.paper);
-    stroke(SHIP.sailLines, '#c9a878', 1.6);
-    ctx.save();
-    ctx.translate(133, 72);
-    ctx.scale(7.2, 7.2);
-    stroke(meanderPath(1), '#b8481f', 0.55);
+    ctx.globalAlpha *= lit;
+    ctx.fillStyle = light;
+    ctx.fill();
     ctx.restore();
-    fill(SHIP.mast + SHIP.hull, C.ink);
-    stroke(SHIP.cuts, C.clay, 2);
+    ctx.strokeStyle = C.teal;
+    ctx.lineWidth = 2;
+    ctx.stroke();
+  }
+
+  diamond(x, y, r, p, lit, color = C.cyan) {
+    if (p <= 0) return;
+    const { ctx } = this, k = r * spring(p);
     ctx.save();
-    ctx.translate(Math.sin(t * 1.9) * 6, Math.cos(t * 1.9) * 2);
-    stroke(SHIP.oars, C.ink, 3.2);
+    ctx.globalAlpha *= 0.6 + 0.4 * lit;
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    ctx.moveTo(x - k, y);
+    ctx.lineTo(x, y - k);
+    ctx.lineTo(x + k, y);
+    ctx.lineTo(x, y + k);
+    ctx.fill();
     ctx.restore();
-    for (const [r, color] of [[6.5, C.bone], [3, C.ink]]) {
-      ctx.fillStyle = color;
-      ctx.beginPath();
-      ctx.arc(...SHIP.eye, r, 0, 7);
-      ctx.fill();
+  }
+
+  brackets(x, y, width, height, p) {
+    if (p <= 0) return;
+    const { ctx } = this, long = 46 * p;
+    ctx.strokeStyle = C.cyan;
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    for (const [cx, cy, sx, sy] of [[x, y, 1, 1], [x + width, y, -1, 1], [x, y + height, 1, -1], [x + width, y + height, -1, -1]]) {
+      ctx.moveTo(cx + long * sx, cy);
+      ctx.lineTo(cx, cy);
+      ctx.lineTo(cx, cy + long * sy);
     }
-    ctx.restore();
+    ctx.stroke();
   }
 
-  temple(x, y, size) {
-    const { ctx } = this, { fill, cuts } = this.house ??= templePaths(6, 400, 250);
+  /** Grafik çubuğu: tabanı düz, ucu yuvarlak. `size` negatifse aşağı uzar. */
+  bar(x, base, width, size, color, best) {
+    const { ctx } = this, long = Math.abs(size), r = Math.min(7, long);
     ctx.save();
-    ctx.translate(x, y - 250 * size);
-    ctx.scale(size, size);
-    ctx.fillStyle = C.ink;
-    ctx.fill(this.path(fill));
-    ctx.strokeStyle = C.clay;
-    ctx.lineWidth = 1.6;
-    ctx.stroke(this.path(cuts));
+    ctx.translate(x - width / 2, base);
+    if (size < 0) ctx.scale(1, -1);
+    ctx.beginPath();
+    ctx.roundRect(0, -long, width, long, [r, r, 0, 0]);
+    if (best) {
+      const light = ctx.createLinearGradient(0, -long, 0, 0);
+      light.addColorStop(0, C.cyan);
+      light.addColorStop(1, '#00a79a');
+      ctx.fillStyle = light;
+      ctx.shadowColor = 'rgba(0, 226, 236, .5)';
+      ctx.shadowBlur = 24;
+    } else ctx.fillStyle = color;
+    ctx.fill();
     ctx.restore();
   }
 
-  /** Arka plandaki soluk defne çelengi: yaprakları özet ilerledikçe açılır. */
+  /** Basamak yerine oturunca sıçrayan kıvılcımlar. */
+  sparks(from, to, y, p, seed) {
+    const { ctx } = this, random = randomFrom(seed * 97 + 5);
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    ctx.globalAlpha = (1 - p) * 0.9;
+    ctx.strokeStyle = C.soft;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    for (let i = 0; i < 30; i++) {
+      const x = from + random() * (to - from), side = (random() - 0.5) * 80 * ease(p), up = (8 + random() * 52) * ease(p), long = (5 + random() * 12) * (1 - p);
+      ctx.moveTo(x + side, y - up);
+      ctx.lineTo(x + side * 1.12, y - up - long);
+    }
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  /** Özetin arkasındaki neon defne çelengi: yaprakları özet ilerledikçe açılır. */
   wreath(x, y, r, p) {
     const { ctx } = this, count = 17;
     ctx.save();
     ctx.translate(x, y);
+    ctx.lineWidth = 2;
+    ctx.strokeStyle = 'rgba(0, 210, 200, .24)';
+    ctx.fillStyle = 'rgba(0, 196, 190, .06)';
     for (const side of [-1, 1]) {
       for (let i = 0; i < count; i++) {
-        const grow = ease(p * (count + 4) / 4 - i / 4);
+        const grow = ease((p * (count + 4)) / 4 - i / 4);
         if (grow <= 0) break;
         const angle = Math.PI / 2 - side * (0.16 + i * 0.158);
         for (const tilt of [0.62, -0.62]) {
           ctx.save();
           ctx.rotate(angle);
           ctx.translate(r, 0);
-          ctx.rotate(-side * Math.PI / 2 + tilt);
-          ctx.fillStyle = tilt > 0 ? '#46511f' : '#38411b';
+          ctx.rotate((-side * Math.PI) / 2 + tilt);
           ctx.beginPath();
           ctx.moveTo(0, 0);
           ctx.quadraticCurveTo(28 * grow, -19 * grow, 62 * grow, 0);
           ctx.quadraticCurveTo(28 * grow, 19 * grow, 0, 0);
           ctx.fill();
+          ctx.moveTo(0, 0);
+          ctx.lineTo(46 * grow, 0);
+          ctx.stroke();
           ctx.restore();
         }
       }
@@ -794,112 +730,38 @@ export class Film {
     ctx.restore();
   }
 
-  // ---- Alt şerit, altyazı ve Sokrates ----
+  // ---- Çerçeve, ilerleme çubuğu ve altyazı ----
+
+  frame(entry) {
+    const { ctx } = this, total = this.entries.length - 1;
+    ctx.strokeStyle = 'rgba(0, 210, 222, .42)';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    for (const [x, side] of [[22, 1], [W - 22, -1]]) {
+      ctx.moveTo(x + 26 * side, 21);
+      ctx.lineTo(x, 21);
+      ctx.lineTo(x, 47);
+    }
+    ctx.stroke();
+    if (entry.index === total) return;
+    ctx.font = '600 15px "Cascadia Mono", Consolas, "Noto Sans Mono", monospace';
+    ctx.textBaseline = 'alphabetic';
+    ctx.fillStyle = C.faint;
+    ctx.textAlign = 'left';
+    ctx.fillText('50cr4735', 40, 41);
+    ctx.textAlign = 'right';
+    ctx.fillText(`${String(entry.index + 1).padStart(2, '0')}/${String(total).padStart(2, '0')}`, W - 40, 41);
+  }
 
   strip(time) {
-    const { ctx } = this, passed = Math.round(W * unit(time / this.plan.ending));
-    ctx.fillStyle = C.ink;
+    const { ctx } = this, at = W * unit(time / this.plan.ending);
+    ctx.fillStyle = '#04070e';
     ctx.fillRect(0, STRIP, W, H - STRIP);
-    ctx.drawImage(this.ahead, 0, FLOOR);
-    // Ders ilerledikçe meander altına döner.
-    if (passed) ctx.drawImage(this.passed, 0, 0, passed, STRIP - FLOOR, 0, FLOOR, passed, STRIP - FLOOR);
-  }
-
-  /** Anlatımı en çok iki satırlık altyazılara böler. */
-  captions({ scene, clip }) {
-    if (!scene.narration) return [];
-    const text = scene.narration, width = 1120, chunks = [];
-    this.captionFont ??= `600 27px "Segoe UI Variable Text", "Segoe UI", "Microsoft YaHei UI", "Microsoft YaHei", "Noto Sans", sans-serif`;
-    const split = (from, to) => this.type.lines(text.slice(from, to), this.captionFont, width).map((line) => ({ ...line, from: line.from + from, to: line.to + from }));
-    let from = 0, to = 0;
-    const flush = () => {
-      const lines = split(from, to);
-      for (let i = 0; i < lines.length; i += 2) chunks.push(lines.slice(i, i + 2));
-      from = to;
-    };
-    for (const { 0: sentence, index } of text.matchAll(/[^.!?…。！？]+(?:[.!?…。！？]+["”’»）)]*\s*|$)/g)) {
-      const end = index + sentence.length;
-      if (to > from && split(from, end).length > 2) flush();
-      to = end;
-    }
-    to = text.length;
-    if (to > from) flush();
-    return chunks.map((lines) => ({ lines, start: clip.words.find((word) => word.to > lines[0].from)?.start ?? 0 }));
-  }
-
-  caption(time, entry) {
-    const { ctx } = this, t = time - entry.start - entry.lead;
-    if (t < -0.35 || t > entry.clip.seconds + 0.5) return;
-    const chunk = entry.captions.findLast(({ start }) => start <= t + 0.04) ?? entry.captions[0];
-    if (!chunk) return;
-    const word = entry.clip.words.findLast(({ start }) => start <= t + 0.04);
-    const pitch = 35, top = STRIP + (H - STRIP - chunk.lines.length * pitch) / 2;
-    ctx.save();
-    ctx.globalAlpha = unit(Math.min((t + 0.35) / 0.25, (entry.clip.seconds + 0.5 - t) / 0.3));
-    ctx.font = this.captionFont;
-    ctx.textAlign = 'left';
-    ctx.textBaseline = 'alphabetic';
-    chunk.lines.forEach((line, i) => {
-      let x = (W - line.width) / 2;
-      const y = top + i * pitch + 26;
-      // Söylenmiş kısım, söylenen sözcük, kalan kısım.
-      const a = Math.min(line.to, Math.max(line.from, word?.from ?? 0)), b = Math.min(line.to, Math.max(line.from, word?.to ?? 0));
-      for (const [from, to, color] of [[line.from, a, C.bone], [a, b, C.gold], [b, line.to, '#a89a84']]) {
-        const text = entry.scene.narration.slice(from, to);
-        ctx.fillStyle = color;
-        ctx.fillText(text, x, y);
-        x += ctx.measureText(text).width;
-      }
-    });
-    ctx.restore();
-  }
-
-  /** Sahne boyunca duruşlar: { at, pose, smile, brow, laurel }. */
-  acting({ kind, lead, cues, clip, length }) {
-    const calm = { smile: 0.5, brow: 0, laurel: 0 };
-    const asks = kind === 'definition' || kind === 'example';
-    const acts = [{ at: -9, pose: 'rest', ...calm }, { at: 0.3, pose: kind === 'ending' ? 'up' : asks ? 'think' : 'open', ...calm, brow: asks ? 0.5 : 0.25 }];
-    if (kind === 'ending') return [acts[0], { ...acts[1], smile: 1, laurel: 1 }];
-    const talk = (from, to) => {
-      // Öğeler arasında uzun boşluk varsa el hareketleriyle konuşur.
-      for (let at = from + 1.5, k = 0; at < to - 1; at += 2.1, k += 1) acts.push({ at, pose: k % 2 ? 'open' : 'rest', ...calm });
-    };
-    let last = 0.6;
-    for (const cue of cues) {
-      const at = lead + cue - 0.12;
-      if (at - last > 0.5) {
-        talk(last, at);
-        acts.push({ at, pose: 'point', ...calm, brow: 0.3 });
-        last = at;
-      }
-    }
-    talk(last, lead + clip.seconds);
-    if (kind === 'recap') acts.push({ at: lead + clip.seconds - 0.6, pose: 'up', smile: 1, brow: 0.2, laurel: 1 });
-    return acts.filter((act) => act.at < length).sort((a, b) => a.at - b.at);
-  }
-
-  socrates(time, entry) {
-    const { ctx } = this, t = time - entry.start;
-    const now = Math.max(0, entry.acts.findLastIndex((act) => act.at <= t));
-    const act = entry.acts[now], from = entry.acts[now - 1] ?? act;
-    const blend = ease((t - act.at) / 0.42);
-    const mood = (key) => from[key] + (act[key] - from[key]) * blend;
-    const frame = Math.round(time * FPS);
-    let mouth = ((this.mouth[frame - 1] ?? 0) + 2 * (this.mouth[frame] ?? 0) + (this.mouth[frame + 1] ?? 0)) / 4;
-    const speaking = t > entry.lead && t < entry.lead + entry.clip.seconds;
-    if (!this.voiced && speaking) mouth = 0.2 + 0.6 * Math.abs(Math.sin(time * 8.3) * Math.sin(time * 4.7));
-    // Göz kırpmaları düzensiz ama her çizimde aynıdır.
-    const beat = time / 3.3, phase = (beat - Math.floor(beat)) * 3.3 - 0.4 - ((Math.floor(beat) * 0.618) % 1) * 2.4;
-    const pointing = (act.pose === 'point' ? blend : 0) + (from.pose === 'point' ? 1 - blend : 0);
-    ctx.fillStyle = 'rgba(27, 21, 18, .28)';
-    ctx.beginPath();
-    ctx.ellipse(168, FLOOR + 1, 116, 9, 0, 0, 7);
-    ctx.fill();
-    drawSocrates(ctx, {
-      x: 168, y: FLOOR + 3, scale: 1.16, flip: true, time, blend, pose: act.pose, from: from.pose, mouth,
-      blink: phase > 0 && phase < 0.17 ? Math.sin((phase / 0.17) * Math.PI) : 0,
-      lookX: -0.75 * pointing + 0.12 * Math.sin(time * 0.7), lookY: -0.35 * pointing,
-      smile: mood('smile') * (mouth > 0.25 ? 0.6 : 1), brow: mood('brow'), laurel: mood('laurel'),
-    });
+    ctx.fillStyle = '#16394a';
+    for (const [from, to] of this.slices) ctx.fillRect(from, STRIP - 6, to - from, 5);
+    ctx.fillStyle = this.current;
+    for (const [from, to] of this.slices) if (at > from) ctx.fillRect(from, STRIP - 6, Math.min(at, to) - from, 5);
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(at - 2, STRIP - 8, 4, 9);
   }
 }

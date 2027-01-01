@@ -1,7 +1,7 @@
-// Ses motoru. Hiç ses dosyası yok: lir telleri (Karplus-Strong), davul, deniz ve
-// efektlerin tamamı açılışta hesaplanır.
+// Ses motoru. Hiç ses dosyası yok: synth telleri, davul, hava ve efektlerin tamamı
+// açılışta hesaplanır.
 
-import { note, pluckSamples } from './strings.js';
+import { note, pluckSamples } from './synth.js';
 
 const RATE = 44100;
 let ctx = null;
@@ -54,51 +54,65 @@ function play(buffer, { gain = 1, at = 0, rate = 1, pan = 0, filter, bus = sfxBu
   return source;
 }
 
-const lyre = (degree, options) => play(pluck(note(degree)), options);
+const key = (degree, options) => play(pluck(note(degree)), options);
 
-function drum(at = 0, gain = 0.8, pitch = 92) {
+/** Kayan saf ton: bip, uyarı, enerji düşmesi. */
+function beep(from, to, time, { gain = 0.2, at = 0, type = 'sine' } = {}) {
   const tone = ctx.createOscillator();
   const level = ctx.createGain();
   const start = ctx.currentTime + at;
-  tone.frequency.setValueAtTime(pitch * 1.8, start);
-  tone.frequency.exponentialRampToValueAtTime(pitch, start + 0.07);
-  level.gain.setValueAtTime(gain, start);
-  level.gain.exponentialRampToValueAtTime(0.001, start + 0.42);
+  tone.type = type;
+  tone.frequency.setValueAtTime(from, start);
+  tone.frequency.exponentialRampToValueAtTime(to, start + time);
+  level.gain.setValueAtTime(0.0001, start);
+  level.gain.exponentialRampToValueAtTime(gain, start + 0.006);
+  level.gain.exponentialRampToValueAtTime(0.0001, start + time);
   tone.connect(level).connect(sfxBus);
   tone.start(start);
-  tone.stop(start + 0.45);
+  tone.stop(start + time + 0.02);
+}
+
+function drum(at = 0, gain = 0.8, pitch = 92) {
+  beep(pitch * 2.2, pitch, 0.42, { at, gain });
   play(noise('skin', 0.06, (t) => Math.exp(-t * 90)), { at, gain: gain * 0.35, filter: { type: 'lowpass', from: 1800 } });
 }
 
-const whoosh = (from, to, time, gain) => play(
+const whoosh = (from, to, time, gain, at = 0) => play(
   noise('air', 1.2, (t) => Math.sin(Math.min(1, t / 0.5) * Math.PI / 2) * Math.exp(-Math.max(0, t - 0.3) * 5)),
-  { gain, filter: { type: 'bandpass', q: 1.4, from, to, time } },
+  { gain, at, filter: { type: 'bandpass', q: 1.4, from, to, time } },
+);
+
+const crackle = (gain, at = 0) => play(
+  noise('static', 0.3, (t) => (Math.sin(t * 410) * Math.sin(t * 173) > 0.1 ? 1 : 0.12) * Math.exp(-t * 9)),
+  { gain, at, filter: { type: 'bandpass', from: 2300, q: 0.7 } },
 );
 
 const EFFECTS = {
-  hover: () => play(pluck(note(14), 0.12, 0.3), { gain: 0.1 }),
-  tap: () => {
-    play(noise('wood', 0.05, (t) => Math.exp(-t * 130)), { gain: 0.5, filter: { type: 'bandpass', from: 1100, q: 3 } });
-    lyre(7, { gain: 0.16 });
-  },
-  type: () => play(noise('reed', 0.03, (t) => Math.exp(-t * 200)), { gain: 0.12, filter: { type: 'bandpass', from: 2600 + Math.random() * 900, q: 4 } }),
-  open: () => { whoosh(300, 1700, 0.45, 0.3); lyre(4, { gain: 0.3, at: 0.08 }); lyre(8, { gain: 0.26, at: 0.17 }); },
-  close: () => whoosh(1500, 260, 0.35, 0.22),
-  page: () => play(noise('page', 0.38, (t) => (0.35 + 0.65 * Math.abs(Math.sin(t * 38))) * Math.exp(-t * 8)), { gain: 0.42, filter: { type: 'highpass', from: 900, to: 3400, time: 0.3 } }),
-  correct: () => [7, 9, 11].forEach((degree, i) => lyre(degree, { gain: 0.5, at: i * 0.075, pan: i * 0.25 - 0.25 })),
-  combo: (n = 2) => [7, 9, 11, 14].forEach((degree, i) => lyre(degree + Math.min(n, 7) - 2, { gain: 0.46, at: i * 0.06 })),
-  wrong: () => { play(pluck(note(-3), 0.5, 0.25), { gain: 0.7 }); play(pluck(note(-2), 0.5, 0.25), { gain: 0.5, at: 0.02 }); drum(0.02, 0.5, 70); },
-  heart: () => { drum(0, 0.55, 60); drum(0.16, 0.38, 54); },
-  coin: () => [16, 21].forEach((degree, i) => play(pluck(note(degree), 0.7, 0.9), { gain: 0.3, at: i * 0.07 })),
-  step: () => { play(noise('stone', 0.5, (t) => Math.exp(-t * 7) * (0.6 + 0.4 * Math.sin(t * 160))), { gain: 0.5, filter: { type: 'lowpass', from: 700, to: 180, time: 0.4 } }); drum(0.3, 0.7, 64); lyre(7, { at: 0.34, gain: 0.4 }); lyre(11, { at: 0.42, gain: 0.4 }); },
-  // Oylama pulu: dolu mil "tak", oyuk mil "tok".
-  ballot: (met) => { drum(0, 0.4, met ? 150 : 88); play(pluck(note(met ? 14 : 3), 0.6, 0.9), { gain: 0.34 }); },
+  hover: () => play(pluck(note(21), 0.1, 0.3), { gain: 0.1 }),
+  tap: () => { beep(1500, 900, 0.05, { gain: 0.14 }); key(7, { gain: 0.16 }); },
+  type: () => beep(1900 + Math.random() * 900, 1700, 0.022, { gain: 0.035 }),
+  open: () => { whoosh(300, 2100, 0.45, 0.3); key(4, { gain: 0.3, at: 0.08 }); key(8, { gain: 0.28, at: 0.17 }); },
+  close: () => whoosh(1700, 260, 0.35, 0.22),
+  page: () => { whoosh(700, 3600, 0.28, 0.24); beep(900, 1500, 0.09, { gain: 0.05, at: 0.05 }); },
+  correct: () => [7, 9, 11].forEach((degree, i) => key(degree, { gain: 0.55, at: i * 0.075, pan: i * 0.25 - 0.25 })),
+  combo: (n = 2) => [7, 9, 11, 14].forEach((degree, i) => key(degree + Math.min(n, 7) - 2, { gain: 0.5, at: i * 0.06 })),
+  wrong: () => { beep(190, 82, 0.4, { gain: 0.22, type: 'sawtooth' }); crackle(0.4); drum(0.02, 0.4, 62); },
+  cell: () => { beep(520, 130, 0.34, { gain: 0.16, type: 'triangle' }); crackle(0.2, 0.05); },
+  core: () => [16, 21].forEach((degree, i) => play(pluck(note(degree), 0.7, 0.8), { gain: 0.34, at: i * 0.07 })),
+  step: () => { whoosh(160, 900, 0.35, 0.35); drum(0.26, 0.7, 58); key(7, { at: 0.3, gain: 0.42 }); key(11, { at: 0.38, gain: 0.42 }); },
+  // Değerlendirme ölçütü: karşılandıysa parlak, eksikse boğuk.
+  verdict: (met) => { drum(0, 0.36, met ? 130 : 78); play(pluck(note(met ? 14 : 3), 0.6, 0.8), { gain: 0.36 }); },
+  // Oyun: geri sayım, başlangıç, doğru yakalama (`n` arttıkça incelir), kartın dönmesi.
+  tick: () => beep(880, 870, 0.07, { gain: 0.3 }),
+  go: () => { beep(880, 1760, 0.22, { gain: 0.26 }); whoosh(400, 2600, 0.4, 0.26); },
+  catch: (n = 0) => play(pluck(note(9 + Math.min(n, 12)), 0.5, 0.7), { gain: 1.05 }),
+  flip: () => { whoosh(900, 2400, 0.14, 0.16); beep(1200, 1500, 0.05, { gain: 0.06 }); },
   fanfare: () => {
-    [0, 4, 7, 9, 11, 14].forEach((degree, i) => { lyre(degree, { gain: 0.55, at: i * 0.11, pan: (i % 2) * 0.5 - 0.25 }); });
-    [0, 7, 11, 14, 18].forEach((degree) => lyre(degree, { gain: 0.42, at: 0.86 }));
-    drum(0, 0.6, 70); drum(0.44, 0.6, 70); drum(0.86, 0.9, 62);
+    [0, 4, 7, 9, 11, 14].forEach((degree, i) => { key(degree, { gain: 0.55, at: i * 0.11, pan: (i % 2) * 0.5 - 0.25 }); });
+    [0, 7, 11, 14, 18].forEach((degree) => key(degree, { gain: 0.42, at: 0.86 }));
+    drum(0, 0.6, 62); drum(0.44, 0.6, 62); drum(0.86, 0.9, 54); whoosh(300, 3000, 0.8, 0.24, 0.1);
   },
-  journey: () => { [0, 2, 4, 7, 9, 11, 14, 16, 18].forEach((degree, i) => lyre(degree, { gain: 0.42, at: i * 0.085 })); whoosh(240, 2400, 1, 0.32); drum(0.8, 0.8, 58); },
+  journey: () => { [0, 2, 4, 7, 9, 11, 14, 16, 18].forEach((degree, i) => key(degree, { gain: 0.42, at: i * 0.085 })); whoosh(240, 2800, 1, 0.34); drum(0.8, 0.8, 52); },
 };
 
 /** Efekt çalar. Ses henüz açılmadıysa sessizce geçer. */
@@ -106,40 +120,52 @@ export function sfx(name, ...args) {
   if (ctx?.state === 'running' && volumes.sfx > 0) EFFECTS[name]?.(...args);
 }
 
-// ---- Arka plan müziği: dem sesi, deniz ve rastgele gezinen lir -------------------
+/** Hazır örnekleri çalar; `make()` bir kez çağrılır ve { rate, sides: [sol, sağ] } verir. */
+export function clip(name, make, gain = 1) {
+  if (ctx?.state !== 'running' || volumes.sfx <= 0) return;
+  if (!cache.has(name)) {
+    const { rate, sides } = make(), buffer = ctx.createBuffer(sides.length, sides[0].length, rate);
+    sides.forEach((side, channel) => buffer.copyToChannel(side, channel));
+    cache.set(name, buffer);
+  }
+  play(cache.get(name), { gain });
+}
+
+// ---- Arka plan müziği: nefes alan dem sesi, hafif hava ve gezinen synth ----------
 
 let music = null;
 
 function startMusic() {
   if (music) return;
-  const drone = [73.42, 110, 146.83].map((freq, i) => {
-    const osc = ctx.createOscillator();
-    osc.type = i === 2 ? 'sine' : 'triangle';
-    osc.frequency.value = freq * (1 + i * 0.0012);
-    const level = ctx.createGain();
-    level.gain.value = [0.085, 0.05, 0.028][i];
-    const soft = ctx.createBiquadFilter();
-    soft.type = 'lowpass';
-    soft.frequency.value = 420;
-    osc.connect(soft).connect(level).connect(musicBus);
-    osc.start();
-    return osc;
-  });
-
-  const sea = ctx.createBufferSource();
-  let brown = 0;
-  sea.buffer = render(9, () => (brown = (brown + (Math.random() * 2 - 1) * 0.035) / 1.02) * 3);
-  sea.loop = true;
-  const surf = ctx.createGain();
-  surf.gain.value = 0.1;
-  const swell = ctx.createOscillator();
+  const sweep = ctx.createBiquadFilter();
+  sweep.type = 'lowpass';
+  sweep.frequency.value = 340;
+  sweep.Q.value = 2.2;
+  sweep.connect(musicBus);
+  const breath = ctx.createOscillator();
   const depth = ctx.createGain();
-  swell.frequency.value = 0.09;
-  depth.gain.value = 0.06;
-  swell.connect(depth).connect(surf.gain);
-  sea.connect(surf).connect(musicBus);
-  sea.start();
-  swell.start();
+  breath.frequency.value = 0.055;
+  depth.gain.value = 170;
+  breath.connect(depth).connect(sweep.frequency);
+  breath.start();
+  for (const [freq, level] of [[73.42, 0.05], [73.8, 0.05], [110, 0.03], [146.5, 0.018]]) {
+    const osc = ctx.createOscillator();
+    osc.type = 'sawtooth';
+    osc.frequency.value = freq;
+    const gain = ctx.createGain();
+    gain.gain.value = level;
+    osc.connect(gain).connect(sweep);
+    osc.start();
+  }
+
+  const air = ctx.createBufferSource();
+  let brown = 0;
+  air.buffer = render(9, () => (brown = (brown + (Math.random() * 2 - 1) * 0.035) / 1.02) * 3);
+  air.loop = true;
+  const level = ctx.createGain();
+  level.gain.value = 0.045;
+  air.connect(level).connect(musicBus);
+  air.start();
 
   let degree = 7;
   const wander = () => {
@@ -148,13 +174,15 @@ function startMusic() {
       for (let i = 0; i < count; i++) {
         degree += [-2, -1, -1, 1, 1, 2, 4, -4][Math.floor(Math.random() * 8)];
         degree = degree < 1 ? 4 : degree > 15 ? 11 : degree;
-        lyre(degree, { gain: 0.14 + Math.random() * 0.1, at: i * 0.32, pan: Math.random() - 0.5, bus: musicBus });
+        const gain = 0.13 + Math.random() * 0.09, pan = Math.random() - 0.5, at = i * 0.36;
+        // Her notanın ardından uzaktan iki yankısı gelir.
+        for (let echo = 0; echo < 3; echo++) key(degree, { gain: gain * 0.42 ** echo, at: at + echo * 0.42, pan: pan * (1 - echo * 0.8), bus: musicBus });
       }
-      if (Math.random() < 0.35) lyre(0, { gain: 0.2, bus: musicBus });
+      if (Math.random() < 0.35) key(0, { gain: 0.2, bus: musicBus });
     }
-    music.timer = setTimeout(wander, 1500 + Math.random() * 2600);
+    music.timer = setTimeout(wander, 1700 + Math.random() * 2800);
   };
-  music = { drone, sea, swell, timer: setTimeout(wander, 900) };
+  music = { timer: setTimeout(wander, 900) };
 }
 
 function reverb() {

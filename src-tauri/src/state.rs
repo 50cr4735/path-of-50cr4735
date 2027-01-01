@@ -2,32 +2,35 @@
 
 use std::collections::{HashMap, HashSet};
 use std::path::PathBuf;
-use std::sync::{Mutex, MutexGuard};
+use std::sync::{Arc, Mutex, MutexGuard};
 
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 
 use crate::ai::Client;
+use crate::ai::chat::Desk;
 use crate::error::{AppError, Result};
 use crate::model::{ProviderId, Settings};
 use crate::quiz::QuizSession;
+use crate::rehearsal::Trials;
 use crate::secrets;
 use crate::store::Store;
 use crate::video::Upload;
 
 /// Bir basamağın ayrı ayrı hazırlanan parçaları.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum Piece {
     Notes,
     Pdf,
     Script,
     Voice,
+    Game,
     Quiz,
 }
 
 impl Piece {
-    pub const ALL: [Piece; 5] =
-        [Piece::Notes, Piece::Pdf, Piece::Script, Piece::Voice, Piece::Quiz];
+    pub const ALL: [Piece; 6] =
+        [Piece::Notes, Piece::Pdf, Piece::Script, Piece::Voice, Piece::Game, Piece::Quiz];
 
     /// Parça hazır olduğunda diskte bulunan dosya.
     pub fn file(self) -> &'static str {
@@ -36,6 +39,7 @@ impl Piece {
             Piece::Pdf => "lesson.pdf",
             Piece::Script => "script.json",
             Piece::Voice => "voice.json",
+            Piece::Game => "game.json",
             Piece::Quiz => "quiz.json",
         }
     }
@@ -45,9 +49,20 @@ impl Piece {
 #[serde(tag = "state", rename_all = "lowercase")]
 pub enum Status {
     Missing,
-    Working,
+    Working { step: Step },
     Ready,
     Failed { error: AppError },
+}
+
+/// Hazırlanan parçanın o anki adımı; uzun süren film ve oyunda ekranda yazar.
+#[derive(Debug, Clone, Copy, PartialEq, Serialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Step {
+    Making,
+    /// Program yazılıyor, deneniyor, kusurları gideriliyor.
+    Writing,
+    Trying,
+    Polishing,
 }
 
 type Place = (String, usize);
@@ -62,6 +77,10 @@ pub struct State {
     pub upload: Mutex<Option<Upload>>,
     pub creating: tokio::sync::Mutex<()>,
     pub cancel_creating: tokio::sync::Notify,
+    /// Arayüzde denenmekte olan programlar.
+    pub trials: Trials,
+    /// Kullanıcının kendi sohbetinden cevabı beklenen istekler.
+    pub desk: Arc<Desk>,
     /// Dosya pencerelerinde en son kullanılan klasör.
     pub folder: Mutex<Option<PathBuf>>,
 }
@@ -74,6 +93,7 @@ pub fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
 impl State {
     pub fn new(store: Store) -> Self {
         Self {
+            desk: Arc::new(Desk::new(store.root().join("chat"))),
             store,
             preparing: Default::default(),
             pieces: Default::default(),
@@ -81,6 +101,7 @@ impl State {
             upload: Default::default(),
             creating: Default::default(),
             cancel_creating: Default::default(),
+            trials: Default::default(),
             folder: Default::default(),
         }
     }
@@ -114,19 +135,20 @@ impl State {
     pub fn status(&self, id: &str, stage: usize, piece: Piece) -> Status {
         let ready =
             self.store.stage_dir(id, stage).is_ok_and(|dir| dir.join(piece.file()).is_file());
-        if ready {
-            return Status::Ready;
-        }
-        match lock(&self.pieces).get(&((id.to_string(), stage), piece)) {
+        match lock(&self.pieces).get(&((id.to_string(), stage), piece)).cloned() {
+            // Yeniden yapılan parçanın eskisi, yenisi bitene kadar diskte durur.
+            Some(status @ Status::Working { .. }) => status,
+            _ if ready => Status::Ready,
             Some(Status::Ready) | None => Status::Missing,
-            Some(status) => status.clone(),
+            Some(status) => status,
         }
     }
 
     /// Seçili sağlayıcının istemcisi; anahtar ya da model eksikse hata.
     pub fn client(&self) -> Result<Client> {
         let settings = self.settings();
-        let client = client(&settings, settings.provider, settings.model(), None)?;
+        let mut client = client(&settings, settings.provider, settings.model(), None)?;
+        client.desk = self.desk.clone();
         client.ready()?;
         Ok(client)
     }
@@ -150,7 +172,9 @@ pub fn client(
 ) -> Result<Client> {
     let key = match key {
         Some(key) => key,
-        None if matches!(provider, ProviderId::Ollama | ProviderId::Demo) => String::new(),
+        None if matches!(provider, ProviderId::Ollama | ProviderId::Demo | ProviderId::Chat) => {
+            String::new()
+        }
         None => secrets::get(provider)?.unwrap_or_default(),
     };
     let base_url = match provider {

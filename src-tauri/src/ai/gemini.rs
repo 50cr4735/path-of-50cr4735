@@ -108,7 +108,8 @@ pub async fn models(client: &Client) -> Result<Vec<ModelInfo>> {
 /// Metni seslendirir, WAV (24 kHz, tek kanal) döner.
 pub async fn speak(client: &Client, text: &str, voice: &str, lang: Lang) -> Result<Vec<u8>> {
     let style = format!(
-        "A warm, clear teacher speaking {} at a calm pace, with natural pauses",
+        "A warm, clear teacher speaking {} at a calm pace, with natural pauses \
+         and a full second of silence between paragraphs",
         lang.prompt_name()
     );
     let body = json!({

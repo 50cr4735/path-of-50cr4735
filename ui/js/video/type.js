@@ -1,9 +1,10 @@
 // Tuvalde metin dizgisi: satırlara bölme, kutuya sığdırma ve dengeli başlıklar.
 
 const SERIF = '"Libertinus Serif", "Noto Serif SC", "Microsoft YaHei", serif';
+const DISPLAY = 'Bahnschrift, "DIN Alternate", "Segoe UI Variable Display", "Microsoft YaHei UI", "Microsoft YaHei", "Noto Sans SC", "Noto Sans", sans-serif';
 const SANS = '"Segoe UI Variable Text", "Segoe UI", "Microsoft YaHei UI", "Microsoft YaHei", "Noto Sans", sans-serif';
-const MONO = '"Cascadia Code", Consolas, "Noto Sans Mono", "Microsoft YaHei", monospace';
-const FAMILY = { serif: SERIF, sans: SANS, mono: MONO };
+const MONO = '"Cascadia Mono", "Cascadia Code", Consolas, "Noto Sans Mono", "Microsoft YaHei", monospace';
+const FAMILY = { display: DISPLAY, sans: SANS, mono: MONO, serif: SERIF };
 
 // Satır sonunda bölünebilecek parçalar: boşlukla ayrılan sözcükler ve tek tek Çince
 // karakterler. Noktalama öncekine, açılış işaretleri sonrakine yapışır.
@@ -13,7 +14,7 @@ const PIECES = /[（《“‘「【]*(?:\p{Script=Han}|[^\s\p{Script=Han}（《�
 export const plain = (text) => String(text ?? '').replaceAll('**', '').replaceAll('`', '').trim();
 
 /** Formüldeki `x^2`, `e^(-t/S)`, `a_n` gibi yazımları üst ve alt simgelere ayırır: [metin, düzey][] */
-export function scripts(formula) {
+function scripts(formula) {
   const runs = [];
   for (const [text, mark, braces, brackets, single] of formula.matchAll(/([\^_])(?:\{([^}]*)\}|\(([^()]*(?:\([^()]*\)[^()]*)*)\)|([−-]?[\p{L}\p{N}]+))|[^^_]+|[\^_]/gu)) {
     if (mark) runs.push([braces ?? brackets ?? single, mark === '^' ? 1 : -1]);
@@ -33,14 +34,14 @@ export class Type {
     this.cache = new Map();
   }
 
-  /** Her satır kaynak metindeki yerini de bilir: { text, from, to, width } */
-  lines(text, font, width) {
+  /** Her satır kaynak metindeki yerini de bilir: { text, from, to, width }. `breaks`: metindeki satır sonlarına uyulur. */
+  lines(text, font, width, breaks = false) {
     const { ctx } = this;
     ctx.font = font;
     const lines = [];
     for (const { 0: piece, index } of text.matchAll(PIECES)) {
       const last = lines.at(-1);
-      if (last && ctx.measureText((last.text + piece).trimEnd()).width <= width) last.text += piece;
+      if (last && !(breaks && last.text.includes('\n')) && ctx.measureText((last.text + piece).trimEnd()).width <= width) last.text += piece;
       else lines.push({ text: piece, from: index });
     }
     return lines.map(({ text: line, from }) => {
@@ -60,18 +61,18 @@ export class Type {
     return block;
   }
 
-  compose(text, { width, height = Infinity, max, min = 17, rows = 20, weight = 400, style = 'normal', family = 'serif', leading = 1.22, balance = false }) {
+  compose(text, { width, height = Infinity, max, min = 17, rows = 20, weight = 400, family = 'sans', leading = 1.26, balance = false, breaks = false }) {
     let size = max, font, lines;
     for (; ; size -= 1) {
-      font = `${style} ${weight} ${size}px ${FAMILY[family]}`;
-      lines = this.lines(text, font, width);
+      font = `${weight} ${size}px ${FAMILY[family]}`;
+      lines = this.lines(text, font, width, breaks);
       const fits = lines.length <= rows && lines.length * size * leading <= height && lines.every((line) => line.width <= width);
       if (fits || size <= min) break;
     }
     if (balance && lines.length > 1) {
       // Satır sayısı artmadan daraltılabildiği kadar: tek sözcüklük son satır kalmaz.
       for (let narrow = width * 0.96; narrow > width * 0.4; narrow -= width * 0.04) {
-        const tighter = this.lines(text, font, narrow);
+        const tighter = this.lines(text, font, narrow, breaks);
         if (tighter.length > lines.length || tighter.some((line) => line.width > narrow)) break;
         lines = tighter;
       }
@@ -81,7 +82,7 @@ export class Type {
   }
 
   /** Tek satırlık formül; (x, y) ortasıdır. */
-  formula(text, x, y, { width, max, color, reveal }) {
+  formula(text, x, y, { width, max, color, glow, reveal }) {
     if (reveal <= 0) return;
     const { ctx } = this, runs = scripts(text);
     const measure = (size) => runs.map(([run, level]) => {
@@ -96,9 +97,11 @@ export class Type {
     }
     ctx.save();
     ctx.beginPath();
-    ctx.rect(x - total / 2 - 8, y - size, (total + 16) * reveal, size * 2);
+    ctx.rect(x - total / 2 - 30, y - size, (total + 60) * reveal, size * 2);
     ctx.clip();
     ctx.fillStyle = color;
+    ctx.shadowColor = glow;
+    ctx.shadowBlur = 28;
     ctx.textAlign = 'left';
     ctx.textBaseline = 'alphabetic';
     let at = x - total / 2;
@@ -110,10 +113,10 @@ export class Type {
     ctx.restore();
   }
 
-  /** `reveal` 0..1: metin soldan sağa, satır satır açılır. */
-  draw(block, x, y, { color, align = 'left', reveal = 1 }) {
-    if (reveal <= 0) return;
-    const { ctx } = this;
+  /** `reveal` 0..1: metin soldan sağa, satır satır açılır. Açılmakta olan satırın ucunu döndürür. */
+  draw(block, x, y, { color, align = 'left', reveal = 1, ctx = this.ctx }) {
+    if (reveal <= 0) return null;
+    let edge = null;
     ctx.font = block.font;
     ctx.fillStyle = color;
     ctx.textAlign = 'left';
@@ -128,9 +131,11 @@ export class Type {
         ctx.beginPath();
         ctx.rect(left - 6, top - 10, (line.width + 12) * part, block.pitch + 20);
         ctx.clip();
+        edge = { x: left - 6 + (line.width + 12) * part, top, bottom: top + block.pitch };
       }
-      ctx.fillText(line.text, left, top + block.pitch / 2 + block.size * 0.33);
+      ctx.fillText(line.text, left, top + block.pitch / 2 + block.size * 0.35);
       if (part < 1) ctx.restore();
     });
+    return edge;
   }
 }

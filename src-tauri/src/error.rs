@@ -28,6 +28,7 @@ pub enum Code {
     Busy,
     Locked,
     Secret,
+    Closed,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, thiserror::Error)]

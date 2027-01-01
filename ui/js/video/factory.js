@@ -1,7 +1,11 @@
-// Video atölyesi: seslendirmesi hazır olan dersleri sırayla videoya çevirir.
+// Video atölyesi: seslendirmesi hazır olan dersleri sırayla videoya çevirir. Hazır sahneleri işçi çizer;
+// yapay zekânın yazdığı film kilitli alanda çizilir, işçiye yalnızca kareleri gelir.
 // `change` olayı: { journey, stage, done }
 import { language, loadWords } from '../i18n.js';
 import { asset, call, on } from '../api.js';
+import { open } from '../lab/lab.js';
+import { pace } from '../pace.js';
+import { loadPortrait } from '../portrait.js';
 import { RATE } from './mix.js';
 
 const keyOf = (journey, stage) => `${journey}/${stage}`;
@@ -26,12 +30,13 @@ class Factory extends EventTarget {
 
   state(journey, stage) { return this.jobs.get(keyOf(journey, stage)); }
 
-  /** Ders videosu eksik ama malzemesi hazırsa sıraya alır. */
+  /** Ders videosu eksik ya da eskimiş, malzemesi de hazırsa sıraya alır. */
   async ensure(journey, stage, view) {
     const key = keyOf(journey, stage);
     if (this.jobs.has(key)) return;
     const found = view ?? await call('open_stage', { id: journey, stage, prepare: false });
-    if (found.video || found.pieces.voice.state !== 'ready' || this.jobs.has(key)) return;
+    // Senaryo ya da ses yeniden yapılıyorsa eldekiler eskiyecek: çizim yenilerini bekler.
+    if ((found.video && !found.stale) || ['script', 'voice'].some((piece) => found.pieces[piece].state !== 'ready') || this.jobs.has(key)) return;
     this.jobs.set(key, { journey, stage, progress: 0, preview: null, error: null });
     this.queue.push(key);
     this.tell(key);
@@ -66,12 +71,18 @@ class Factory extends EventTarget {
 
   async work() {
     if (this.active) return;
-    this.active = true;
+    this.active = pace.busy = true;
     while (this.queue.length) {
       const key = this.queue.shift(), job = this.jobs.get(key);
       if (!job) continue;
       try {
-        job.ended = this.render(key, job);
+        job.ended = this.render(key, job).catch(async (error) => {
+          if (job.stopped) throw error;
+          // Ekran kartı sıfırlanınca film yarıda kalır: toparlanması beklenip bir kez baştan çizilir.
+          console.warn(error);
+          await new Promise((done) => setTimeout(done, 2500));
+          return this.render(key, job);
+        });
         await job.ended;
         this.tell(key, true);
         this.jobs.delete(key);
@@ -82,7 +93,7 @@ class Factory extends EventTarget {
         this.tell(key);
       }
     }
-    this.active = false;
+    this.active = pace.busy = false;
   }
 
   async render(key, job) {
@@ -97,10 +108,14 @@ class Factory extends EventTarget {
       const decoder = new OfflineAudioContext(1, 1, RATE);
       return (await decoder.decodeAudioData(await file.arrayBuffer())).getChannelData(0).slice();
     }));
+    const { script, voice } = view, buffers = clips.filter(Boolean).map((clip) => clip.buffer);
     const words = await loadWords(info.language ?? language());
     const labels = { step: words['path.step'].replace('{n}', stage + 1), example: words['video.example'] };
+    // Ekran kartı yeni sıfırlandıysa portre filmde donuk kalmasın.
+    await (await loadPortrait()).revive();
     const upload = await call('video_begin', { id: journey, stage });
     const worker = new Worker(new URL('./worker.js', import.meta.url), { type: 'module' });
+    let cell;
     try {
       await new Promise((resolve, reject) => {
         let writing = Promise.resolve();
@@ -122,17 +137,22 @@ class Factory extends EventTarget {
             Object.assign(job, { progress: data.progress, preview: data.preview });
             this.tell(key);
           } else if (data.type === 'failed') reject(new Error(data.message));
-          else writing.then(() => call('video_finish', { upload, format: data.format })).then(resolve, reject);
+          else writing.then(() => call('video_finish', { upload, format: data.format, chapters: data.chapters })).then(resolve, reject);
         };
-        worker.postMessage(
-          { type: 'start', script: view.script, voice: view.voice, clips, lang: info.language, labels, base: document.baseURI },
-          clips.filter(Boolean).map((clip) => clip.buffer),
-        );
+        if (!script.program) return void worker.postMessage({ type: 'start', script, voice, clips, lang: info.language, labels, base: document.baseURI }, buffers);
+        const { port1, port2 } = new MessageChannel(), told = voice.clips.map(({ seconds, words: times }, i) => ({ text: script.lines[i], seconds, words: times }));
+        worker.postMessage({ type: 'start', port: port1, clips }, [port1, ...buffers]);
+        open(script.program, { mode: 'film', lang: info.language, density: 1.5, clips: told }, port2).then((made) => {
+          cell = made;
+          cell.broken.catch(reject);
+          if (job.stopped) cell.close();
+        }, reject);
       });
     } catch (error) {
       await call('video_finish', { upload, format: null }).catch(() => {});
       throw error;
     } finally {
+      cell?.close();
       await retire(worker);
       job.preview?.close();
       job.preview = null;
@@ -142,7 +162,7 @@ class Factory extends EventTarget {
 
 export const factory = new Factory();
 
-/** Basamak arka planda hazırlanırken sesi biten dersler kendiliğinden videoya dönüşür. */
+/** Basamak arka planda hazırlanırken sesi biten dersler kendiliğinden videoya dönüşür; önceki sesin yarım ya da hatalı çizimi bırakılır. */
 export const startFactory = () => on('stage', ({ journey, stage, piece, status }) => {
-  if (piece === 'voice' && status.state === 'ready') factory.ensure(journey, stage).catch(console.error);
+  if (piece === 'voice' && status.state === 'ready') factory.retry(journey, stage).catch(console.error);
 });

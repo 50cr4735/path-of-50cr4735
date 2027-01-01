@@ -1,0 +1,15 @@
+# Okur'un metin bölümü: https://github.com/ahmethakanbesel/okur-tts (frontend-rs, Apache-2.0).
+# Tarayıcı için olan bölüm çıkarıldı, gerisi olduğu gibidir. `voice/` Okur v1.0'ın ses dosyalarıdır (CC BY 4.0).
+[package]
+name = "okur-frontend"
+version = "1.0.0"
+authors = ["Ahmet Hakan Beşel"]
+edition = "2024"
+rust-version = "1.94"
+license = "Apache-2.0"
+description = "Turkish TTS text frontend: written Turkish in, the model's letters out. Same output as okur.frontend (Python)."
+publish = false
+
+[dependencies]
+normalizer-tr = "=0.4.0"
+unicode-normalization = "0.1.25"

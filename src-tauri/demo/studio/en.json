@@ -1,0 +1,403 @@
+[
+ {
+  "film": {
+   "chapters": [
+    "The vanishing page",
+    "Recognise or recall?",
+    "A path in your memory",
+    "An experiment",
+    "Four steps",
+    "Your turn",
+    "Recap"
+   ],
+   "say": [
+    "You have read a page {three times}. By now every sentence feels {familiar}.",
+    "The next day the page is {closed}. So what is {left} in your mind?",
+    "While the text is in {front} of you, every sentence feels familiar. But that is only {recognising}.",
+    "In an exam there is {no text}. You have to find the answer in your own {memory}. That is called {recall}.",
+    "Think of your memory as a {forest}. The knowledge is there, but the path to it is very {faint}.",
+    "Every time you recall something, you {walk} that path again. With each walk it gets {clearer}, and the knowledge is easier to reach.",
+    "In two thousand six, researchers tested this. One group {read} a text again, the other closed it and {wrote down} what they remembered.",
+    "A week later the readers remembered {forty two} percent, and the writers {fifty six}.",
+    "It is easy to do. First {read} a short section, then {close} the text.",
+    "{Write down} everything you remember. Then open the text and {compare}.",
+    "Your turn. Your book has this {heading}. Can you turn it into a question?",
+    "Which stages does {photosynthesis} have? Now answer {without looking}.",
+    "{Recognising} is not knowing. {Recalling} makes the path stronger. {Read}, close, write and compare.",
+    "Now pick a page and {try it} yourself!"
+   ],
+   "label": {
+    "title": "Study by Recalling",
+    "recognise": "recognise",
+    "recall": "recall",
+    "answer": "answer",
+    "term": "Recall",
+    "termText": "Bringing a fact out of memory without looking at the source.",
+    "knowledge": "knowledge",
+    "readers": "read it again",
+    "writers": "closed it and wrote",
+    "reread": "readers",
+    "recalled": "writers",
+    "steps": [
+     "read",
+     "close",
+     "write",
+     "compare"
+    ],
+    "heading": "The stages of photosynthesis",
+    "asks": [
+     "What?",
+     "Why?",
+     "Which?",
+     "How?"
+    ],
+    "question": "Which **stages** does photosynthesis have?",
+    "recap": [
+     "Recognising is **not knowing**",
+     "Recalling strengthens the **path**",
+     "**Read, close, write, compare**"
+    ],
+    "close": "Close it and try!"
+   }
+  },
+  "play": {
+   "title": "Close and Recall",
+   "intro": "The knowledge is in your head, but the path to it is faint. Find the right method and the path opens up.",
+   "rounds": [
+    {
+     "goal": "Make the path to the knowledge clear. Set the text and choose what you do.",
+     "hint": "The path opens when you walk it. Does your memory walk while the answer is in front of you?",
+     "why": "When you recall with the text closed, you walk the path yourself. Every walk makes it a little clearer."
+    },
+    {
+     "goal": "Put the four steps of the method in order.",
+     "hint": "You must not see the text while you write. To compare, you have to open it again.",
+     "why": "Remembering is the hard part, and that is what does the work."
+    },
+    {
+     "goal": "You have opened the text again. Which line is missing on your paper? Tap it in the text.",
+     "hint": "Go through the lines of the text one by one and look for each on your paper.",
+     "why": "You added the missing line in another colour. Now you know what to study again."
+    },
+    {
+     "goal": "Remember the experiment. A week later the readers still knew 42% of the text. And those who closed it and wrote?",
+     "hint": "Clearly more than the readers, but not twice as much.",
+     "why": "56%. After five minutes the readers were ahead, but after a week the writers had overtaken them."
+    },
+    {
+     "goal": "Turn the headings into questions for yourself.",
+     "hint": "What is the heading about: stages, how something forms, or a reason?",
+     "why": "Every heading you turn into a question becomes a small test for you."
+    }
+   ],
+   "label": {
+    "acts": [
+     "Text open",
+     "read it again",
+     "recall and write",
+     "underline it"
+    ],
+    "act": "What do you do?",
+    "topic": "The water cycle",
+    "paper": "Your paper",
+    "facts": [
+     "The sun warms the sea",
+     "Water evaporates",
+     "Vapour rises and cools",
+     "Clouds form",
+     "Rain falls",
+     "Water returns to the sea"
+    ],
+    "knowledge": "knowledge",
+    "readers": "read it again",
+    "writers": "closed it and wrote",
+    "first": "First step at the top",
+    "steps": [
+     "Read a short section",
+     "Close the text",
+     "Write what you remember",
+     "Open it and compare"
+    ],
+    "tap": "Missing line",
+    "turn": "Heading and question",
+    "headings": [
+     "The stages of photosynthesis",
+     "The formation of rain",
+     "The fall of Rome"
+    ],
+    "questions": [
+     "Which stages are there?",
+     "How does it form?",
+     "Why did it fall?"
+    ]
+   }
+  }
+ },
+ {
+  "film": {
+   "chapters": [
+    "The same four hours",
+    "The forgetting curve",
+    "A review in between",
+    "Watering a plant",
+    "Your calendar",
+    "Your turn",
+    "Recap"
+   ],
+   "say": [
+    "An {owl} and a {turtle} are studying for the same exam. Each of them has {four hours}.",
+    "The owl packed everything into {one night}. The turtle studied {one hour} every day.",
+    "{The next day} both did fine. {A month} later, very little was left in the owl's mind.",
+    "{Ebbinghaus} was the first to study why. He memorised {syllables} without meaning and measured how much he forgot.",
+    "After one day only {a third} was left. Then the loss {slowed down}.",
+    "Put a {review} in between, just before you {forget}. The knowledge is fresh again, and this time it fades more slowly.",
+    "With {every review} the curve gets flatter. This is called the {spacing effect}.",
+    "Think of a plant. If you pour a month of water on it {in one day}, it overflows and the plant {hangs its head}.",
+    "Give the same water {little by little}, and the plant grows and {blooms}. Your memory works the same way.",
+    "To start, these days are enough. After learning, review on day {one}, day {three}, day {seven} and day {twenty one}.",
+    "Take {ten minutes} each time. Before you open the book, try to {remember}.",
+    "It is day three, and you have {forgotten} the topic. Which day do you go to now?",
+    "Back to {day one}. If you had remembered it, you would {stretch} the gap and go on to day seven.",
+    "Forgetting is fastest in the {first days}. Every review {slows} it down. {One}, three, seven, twenty one.",
+    "Don't cram, {spread it out}!"
+   ],
+   "label": {
+    "title": "Spaced Repetition",
+    "days": [
+     "Mon",
+     "Tue",
+     "Wed",
+     "Thu"
+    ],
+    "next": "the next day",
+    "month": "a month later",
+    "day": "day",
+    "left": "remembered",
+    "without": "no review",
+    "term": "Spacing effect",
+    "termText": "Reviews spread over time last longer.",
+    "calendar": "days after learning",
+    "ten": "10 minutes",
+    "recall": "recall first",
+    "recap": [
+     "Forgetting is fast **at first**",
+     "Every review **slows** it",
+     "**1, 3, 7, 21**"
+    ],
+    "close": "Spread it out!"
+   }
+  },
+  "play": {
+   "title": "Just in Time",
+   "intro": "You have a fixed amount of effort. Which days you spend it on changes everything.",
+   "rounds": [
+    {
+     "goal": "You have four drops of water for the plant. Spread them over the days so that it blooms.",
+     "hint": "The soil can only drink one drop a day.",
+     "why": "Water given little by little reaches the roots. Four hours of study also last when you spread them over four days."
+    },
+    {
+     "goal": "You learned something new today. Put the first review on a day before it falls into the forgetting zone.",
+     "hint": "The curve drops most in the first days. When does it enter the zone?",
+     "why": "Forgetting is fastest on the first day. A review the next day lifts the curve back up."
+    },
+    {
+     "goal": "On day three you remembered the topic easily. When is the next review? Tap the calendar.",
+     "hint": "Remember the pattern: one, three, … The gap gets longer every time.",
+     "why": "One, three, seven, twenty one. The gap grows as long as you remember."
+    },
+    {
+     "goal": "You did the review on day seven. What do you do after each result?",
+     "hint": "The better you remembered, the longer you can wait.",
+     "why": "The calendar follows you. Easy: a longer gap. Hard: the same gap. Forgotten: start again."
+    },
+    {
+     "goal": "The first review is on day one. Place the other three so that nothing falls into the zone for thirty days.",
+     "hint": "Look at the first part that turns red. The review after it comes too late.",
+     "why": "You started with short gaps and made them longer. Four short reviews were enough for a month."
+    }
+   ],
+   "label": {
+    "day": "day",
+    "left": "remembered",
+    "danger": "forgetting zone",
+    "spread": "Over how many days?",
+    "first": "Day of the first review",
+    "tapDay": "Next review",
+    "then": "Result and next step",
+    "results": [
+     "I remembered it easily",
+     "It was hard",
+     "I had forgotten it"
+    ],
+    "moves": [
+     "Make the gap longer",
+     "Keep the same gap",
+     "Back to day 1"
+    ],
+    "reviews": [
+     "Day of the 2nd review",
+     "Day of the 3rd review",
+     "Day of the 4th review"
+    ]
+   }
+  }
+ },
+ {
+  "film": {
+   "chapters": [
+    "A child's question",
+    "The same basket",
+    "Four steps",
+    "The missing piece",
+    "Where the analogy ends",
+    "Your turn",
+    "The cycle",
+    "Recap"
+   ],
+   "say": [
+    "Your ten year old {cousin} has a question. What does {inflation} mean?",
+    "You {recite} the sentence you memorised. But your cousin does not {understand} a word.",
+    "And you, did you really {understand} it?",
+    "Try it like this. Last year this basket cost {one hundred}. This year {the same basket} costs {one hundred and fifty}.",
+    "Your hundred no longer pays for {all of it}. And {that} is inflation.",
+    "This way of learning is called the {Feynman technique}. {Choose} a topic, and {explain} it as if to a child.",
+    "Find the place where you {get stuck}, and go back to the source. Then explain it more {simply}.",
+    "The place where you get stuck is a {gap}. That is not bad news, because now you know what is {missing}.",
+    "Go back to {the source}, {find} the missing piece and {put it} in its place.",
+    "Analogies help a lot. An electric {current} is like {water} in a pipe.",
+    "But every analogy has a {limit}. {Cut} the pipe, and water runs out. {Cut} the cable, and nothing runs out, the current stops.",
+    "Your turn. How would you explain the {forgetting curve} to a ten year old?",
+    "Maybe like this. Memory is like {writing} in the sand. A wave comes and {washes} it away.",
+    "Each time you {trace} the letters again they get deeper, until they {stay}.",
+    "{Recall} a fact, {space} your reviews and {explain} it. The gap you find sends you {back} to recalling.",
+    "{Explain} it simply, find {the gap}, and say where the analogy {ends}.",
+    "Now you have a method for {every subject}!"
+   ],
+   "label": {
+    "title": "Learn by Explaining",
+    "ask": "What does **inflation** mean?",
+    "fancy": "A sustained rise in the general price level.",
+    "clear": "I get it!",
+    "before": "last year",
+    "today": "this year",
+    "from": 100,
+    "to": 150,
+    "unit": "",
+    "steps": [
+     "choose",
+     "explain",
+     "find the gap",
+     "simplify"
+    ],
+    "term": "Feynman technique",
+    "termText": "Explaining simply to find what you do not understand.",
+    "source": "source",
+    "water": "water in a pipe",
+    "current": "current in a cable",
+    "riddle": "Forgetting curve",
+    "cycle": [
+     "recall",
+     "space out",
+     "explain"
+    ],
+    "recap": [
+     "Explain it **simply**",
+     "Find **the gap**",
+     "Say where the analogy **ends**"
+    ],
+    "close": "Now you explain it!"
+   }
+  },
+  "play": {
+   "title": "Explain It to Your Cousin",
+   "intro": "Your ten year old cousin asks about everything. If your cousin gets it, so do you.",
+   "rounds": [
+    {
+     "goal": "Last year 100 paid for the whole basket. This year it pays for exactly four items. Find the new price of the basket.",
+     "hint": "If you can buy four of six items, your money covers two thirds of the basket.",
+     "why": "Two thirds of 150 is 100. The basket is the same, but your money buys less. That is inflation."
+    },
+    {
+     "goal": "Match the heavy words with words your cousin understands.",
+     "hint": "Think of an example for each: the shop, an exam, a calendar.",
+     "why": "What you can say in your own words, you really know."
+    },
+    {
+     "goal": "Put the four steps of the Feynman technique in order.",
+     "hint": "To see where you get stuck, you must have explained it first.",
+     "why": "Choose, explain, find the gap, simplify. If needed, go round once more."
+    },
+    {
+     "goal": "One link is missing in this explanation, and your cousin is lost there. Tap the gap.",
+     "hint": "Every link has to lead to the next one. Where would you ask “How come?”",
+     "why": "Vapour does not turn into rain by itself. First it cools and becomes a cloud. The missing link shows you what to learn."
+    },
+    {
+     "goal": "Electricity is like water in a pipe. But what spills when you cut both? Set it, then cut.",
+     "hint": "Think of a broken lamp cable. Does electricity pile up on the floor?",
+     "why": "Water spills, electricity does not, the current stops. Saying where an analogy ends is part of explaining."
+    }
+   ],
+   "label": {
+    "puzzled": "How come?",
+    "cheers": [
+     "My money shrank!",
+     "Now I get it!",
+     "Always explain it like that!",
+     "Oh, it became a cloud!",
+     "So that is the difference!"
+    ],
+    "jump": "You lost me somewhere.",
+    "limit": "Just like water?",
+    "price": "Price of the basket",
+    "unit": "",
+    "money": 100,
+    "start": 100,
+    "low": 100,
+    "high": 300,
+    "step": 10,
+    "answer": 150,
+    "simpler": "In simple words",
+    "terms": [
+     "Inflation",
+     "Recall",
+     "Spacing effect"
+    ],
+    "plain": [
+     "The same money buys less",
+     "You think of it without the book",
+     "Spread over days, it stays"
+    ],
+    "first": "First step at the top",
+    "steps": [
+     "Choose a topic",
+     "Explain it as if to a child",
+     "Find the gap, go to the source",
+     "Explain it more simply"
+    ],
+    "tap": "The gap",
+    "chain": [
+     "The sun warms the sea",
+     "Water evaporates",
+     "Rain falls",
+     "Rivers fill up",
+     "Water returns to the sea"
+    ],
+    "between": [
+     "between 1 and 2",
+     "between 2 and 3",
+     "between 3 and 4",
+     "between 4 and 5"
+    ],
+    "found": "Vapour cools into a cloud",
+    "water": "water in a pipe",
+    "current": "current in a cable",
+    "spills": [
+     "Water spills",
+     "Electricity spills"
+    ]
+   }
+  }
+ }
+]

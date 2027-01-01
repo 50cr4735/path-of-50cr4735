@@ -3,8 +3,7 @@ import { $, wait } from './dom.js';
 import { call } from './api.js';
 import { setLanguage } from './i18n.js';
 import { setVolumes } from './audio.js';
-import { sky } from './sky.js';
-import { land } from './land.js';
+import { backdrop } from './backdrop.js';
 
 /** Açılışta Rust'tan gelen durum: profile, settings, providers, journeys, streak… */
 export const app = {};
@@ -17,12 +16,12 @@ export async function loadBoot() {
 }
 
 /** Ayarların arayüze yansıyan kısmı: dil, ses düzeyi, hareket. */
-export async function applySettings(settings) {
+async function applySettings(settings) {
   app.settings = settings;
   await setLanguage(settings.language);
   setVolumes({ sfx: settings.sfx_volume, music: settings.music_volume });
   document.documentElement.classList.toggle('calm', settings.reduced_motion);
-  sky.calm = settings.reduced_motion;
+  backdrop.calm = settings.reduced_motion;
 }
 
 export async function saveSettings(changes) {
@@ -37,18 +36,25 @@ export async function earn(command, args) {
   return result;
 }
 
+// Ekran değişince son dokunulan yerden bir ışık dalgası yayılır.
+const touch = { x: 0.5, y: 0.5 };
+addEventListener('pointerdown', ({ clientX, clientY }) => Object.assign(touch, { x: clientX / innerWidth, y: clientY / innerHeight }), { passive: true });
+
 const makers = {};
 let current = null;
 let turn = 0;
 
-/** `make(params)` → { node, sky, land, enter?(), leave?() }; veri yüklüyorsa async olabilir. */
+/** `make(params)` → { node, scene, enter?(), leave?(), keep?() }; veri yüklüyorsa async olabilir. */
 export const register = (name, make) => { makers[name] = make; };
+
+/** Açık ekranın adı ve parametreleri. */
+export const screen = () => current ?? {};
 
 export async function go(name, params = {}) {
   const mine = (turn += 1);
   const next = await makers[name](params);
   // Beklerken başka bir ekrana geçildiyse bu ekran hiç gösterilmez.
-  if (mine !== turn) return next.leave?.();
+  if (mine !== turn) return next?.leave?.();
   const old = current;
   current = { ...next, name, params };
   if (old) {
@@ -61,12 +67,11 @@ export async function go(name, params = {}) {
   }
   next.node.classList.add('screen', `screen-${name}`);
   $('#screen').replaceChildren(next.node);
-  if (next.sky) sky.to(next.sky, !old || calm());
-  land.to(next.land ?? {});
+  if (next.scene) backdrop.to(next.scene, !old || calm());
+  if (old) backdrop.pulse(touch.x, touch.y);
   next.enter?.();
+  document.dispatchEvent(new Event('screen'));
 }
-
-export const currentScreen = () => current;
 
 /** Dil değişince açık ekran yeni dille yeniden kurulur. */
 export const refresh = () => go(current.name, current.keep?.() ?? current.params);

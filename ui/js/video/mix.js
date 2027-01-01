@@ -1,6 +1,6 @@
-// Videonun ses kanalı: seslendirme, altında kısık bir lir ve öğeler belirirken tel sesleri.
-import { note, pluckSamples } from '../strings.js';
-import { randomFrom } from '../shapes.js';
+// Videonun ses kanalı: seslendirme, altında kısık bir synth ve öğeler belirirken kısa sesler.
+import { randomFrom } from '../random.js';
+import { note, pluckSamples } from '../synth.js';
 import { FPS } from './timeline.js';
 
 export const RATE = 48000;
@@ -54,7 +54,7 @@ export function mix(plan, clips) {
   const spoken = clips.some(Boolean);
 
   const pluck = (degree, at, gain, seconds = 1.6) => {
-    if (!strings.has(degree)) strings.set(degree, pluckSamples(RATE, note(degree), seconds, 0.4, random));
+    if (!strings.has(degree)) strings.set(degree, pluckSamples(RATE, note(degree), seconds, 0.42));
     const samples = strings.get(degree), start = Math.round(at * RATE);
     for (let i = 0; i < samples.length && start + i < total; i++) out[start + i] += samples[i] * gain;
   };
@@ -63,6 +63,18 @@ export function mix(plan, clips) {
     for (let i = 0; i < RATE * 0.3 && start + i < total; i++) {
       const t = i / RATE;
       out[start + i] += Math.sin(2 * Math.PI * (62 * t + 5 * (1 - Math.exp(-t * 26)))) * Math.exp(-t * 15) * gain;
+    }
+  };
+
+  /** Sahne değişirken duyulan hışırtı: süzgeci açılıp kapanan gürültü. */
+  const sweep = (at, gain) => {
+    const start = Math.round((at - 0.45) * RATE), count = Math.round(0.9 * RATE);
+    let low = 0, band = 0;
+    for (let i = 0; i < count && start + i < total; i++) {
+      const part = Math.sin((Math.PI * i) / count), open = 2 * Math.sin((Math.PI * (380 + 3400 * part)) / RATE);
+      low += open * band;
+      band += open * (random() * 2 - 1 - low - 0.55 * band);
+      out[start + i] += band * part * part * gain;
     }
   };
 
@@ -76,6 +88,7 @@ export function mix(plan, clips) {
   }
   const accent = spoken ? 0.1 : 0.45;
   plan.scenes.forEach((entry, i) => {
+    if (i) sweep(entry.start, accent * 0.5);
     [7, 11, 14].forEach((degree, k) => pluck(degree + (i % 3), entry.start + 0.06 + k * 0.07, accent));
     entry.cues.forEach((cue, k) => {
       const at = entry.start + entry.lead + cue;
@@ -83,6 +96,7 @@ export function mix(plan, clips) {
       else pluck(9 + ((k * 2) % 8), at, accent * 0.7);
     });
   });
+  sweep(plan.ending, accent * 0.5);
   [0, 4, 7, 11, 14].forEach((degree, k) => pluck(degree, plan.ending + 0.1 + k * 0.09, spoken ? 0.2 : 0.4, 2.6));
 
   // Seslendirme: en yüksek nokta aynı düzeye getirilir.

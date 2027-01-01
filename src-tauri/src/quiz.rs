@@ -1,4 +1,4 @@
-//! Quiz motoru: soruları denetler, yanıtları puanlar, canları ve tekrar kuyruğunu yönetir.
+//! Quiz motoru: soruları denetler, yanıtları puanlar, enerji hücrelerini ve tekrar kuyruğunu yönetir.
 //!
 //! Doğru yanıtlar arayüze ancak kullanıcı yanıt verdikten sonra gider.
 
@@ -8,7 +8,7 @@ use rand::Rng;
 use rand::seq::SliceRandom;
 use serde::{Deserialize, Serialize};
 
-pub const HEARTS: u8 = 5;
+pub const CELLS: u8 = 5;
 /// Bir quizin kullanılabilir sayılması için gereken en az sağlam soru.
 pub const MIN_QUESTIONS: usize = 4;
 
@@ -271,7 +271,7 @@ fn parse_bool(text: &str) -> Option<bool> {
 }
 
 /// Karşılaştırma için: küçük harf, tek boşluk, sondaki noktalama yok.
-fn norm(text: &str) -> String {
+pub fn norm(text: &str) -> String {
     text.replace('İ', "i")
         .to_lowercase()
         .split_whitespace()
@@ -387,7 +387,7 @@ pub struct QuestionView {
 #[derive(Debug, Clone, Serialize)]
 pub struct QuizState {
     pub question: Option<QuestionView>,
-    pub hearts: u8,
+    pub cells: u8,
     pub solved: usize,
     pub total: usize,
     pub combo: u32,
@@ -399,7 +399,7 @@ pub struct AnswerResult {
     pub typo: bool,
     pub solution: Vec<String>,
     pub explanation: String,
-    pub hearts: u8,
+    pub cells: u8,
     pub combo: u32,
     pub solved: usize,
     pub total: usize,
@@ -416,7 +416,7 @@ pub struct QuizSession {
     views: Vec<QuestionView>,
     queue: VecDeque<usize>,
     first_try: Vec<Option<bool>>,
-    hearts: u8,
+    cells: u8,
     combo: u32,
     best_combo: u32,
 }
@@ -436,7 +436,7 @@ impl QuizSession {
             first_try: vec![None; questions.len()],
             views,
             questions,
-            hearts: HEARTS,
+            cells: CELLS,
             combo: 0,
             best_combo: 0,
         }
@@ -447,18 +447,18 @@ impl QuizSession {
     }
 
     pub fn passed(&self) -> bool {
-        self.queue.is_empty() && self.hearts > 0
+        self.queue.is_empty() && self.cells > 0
     }
 
     pub fn state(&self) -> QuizState {
-        let question = self.queue.front().filter(|_| self.hearts > 0).map(|&index| {
+        let question = self.queue.front().filter(|_| self.cells > 0).map(|&index| {
             let mut view = self.views[index].clone();
             view.retry = self.first_try[index].is_some();
             view
         });
         QuizState {
             question,
-            hearts: self.hearts,
+            cells: self.cells,
             solved: self.solved(),
             total: self.questions.len(),
             combo: self.combo,
@@ -467,7 +467,7 @@ impl QuizSession {
 
     /// Sıradaki soruyu yanıtlar. Oturum bittiyse `None`.
     pub fn answer(&mut self, given: &[String]) -> Option<AnswerResult> {
-        if self.hearts == 0 {
+        if self.cells == 0 {
             return None;
         }
         let index = self.queue.pop_front()?;
@@ -481,7 +481,7 @@ impl QuizSession {
             self.best_combo = self.best_combo.max(self.combo);
         } else {
             self.combo = 0;
-            self.hearts -= 1;
+            self.cells -= 1;
             self.queue.push_back(index);
         }
 
@@ -497,12 +497,12 @@ impl QuizSession {
             typo: grade == Grade::Typo,
             solution,
             explanation: question.explanation.clone(),
-            hearts: self.hearts,
+            cells: self.cells,
             combo: self.combo,
             solved: self.solved(),
             total: self.questions.len(),
             finished: self.passed(),
-            failed: self.hearts == 0,
+            failed: self.cells == 0,
             score: self.score(),
             best_combo: self.best_combo,
         })
@@ -670,11 +670,11 @@ mod tests {
     }
 
     #[test]
-    fn wrong_answers_cost_a_heart_and_come_back() {
+    fn wrong_answers_cost_a_cell_and_come_back() {
         let mut s = session();
         let r = s.answer(&strings(&["y"])).unwrap();
         assert!(!r.correct && !r.finished);
-        assert_eq!((r.hearts, r.solved, r.solution), (4, 0, strings(&["x"])));
+        assert_eq!((r.cells, r.solved, r.solution), (4, 0, strings(&["x"])));
 
         assert!(s.answer(&strings(&["y"])).unwrap().correct);
         let state = s.state();
@@ -697,11 +697,11 @@ mod tests {
     }
 
     #[test]
-    fn running_out_of_hearts_fails_the_quiz() {
+    fn running_out_of_cells_fails_the_quiz() {
         let mut s = session();
-        for left in (0..HEARTS).rev() {
+        for left in (0..CELLS).rev() {
             let r = s.answer(&strings(&["yanlis"])).unwrap();
-            assert_eq!(r.hearts, left);
+            assert_eq!(r.cells, left);
             assert_eq!(r.failed, left == 0);
         }
         assert!(s.state().question.is_none());

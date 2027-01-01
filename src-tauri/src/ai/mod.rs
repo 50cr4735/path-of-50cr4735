@@ -1,6 +1,7 @@
 //! Yapay zeka katmanı. Uygulamanın geri kalanı hangi sağlayıcının seçildiğini bilmez:
 //! bir istek ve bir JSON şeması verir, şemaya uyan bir Rust değeri alır.
 
+pub mod chat;
 mod claude;
 mod compatible;
 pub mod demo;
@@ -9,15 +10,18 @@ pub mod json;
 mod ollama;
 mod openai;
 pub mod prompts;
+pub mod studio;
 #[cfg(test)]
-mod wire;
+pub mod wire;
 
+use std::sync::Arc;
 use std::time::Duration;
 
 use serde::Serialize;
 use serde::de::DeserializeOwned;
 use serde_json::Value;
 
+use crate::attach::ReadsPdf;
 use crate::error::{AppError, Code, Result};
 use crate::model::{Lang, ProviderId};
 
@@ -27,10 +31,17 @@ pub enum Part {
     Pdf { name: String, data: Vec<u8> },
 }
 
+#[derive(Default)]
 pub struct Request {
     pub system: String,
     pub parts: Vec<Part>,
-    /// İşin adı: plan, notes, script, assessment, review.
+    /// Baştan kaç parçanın sonraki istekte aynen yineleneceği. Claude bunları önbelleğinde
+    /// tutar ve ikinci kez ucuza okur; diğer sağlayıcılar bunu kendiliğinden yapar.
+    pub shared: usize,
+    /// Baştan kaç parçanın aynı konuşmada zaten söylendiği; yalnızca sohbet modu kullanır.
+    pub said: usize,
+    /// İşin adı: lesson, plan, transcript, notes, audit, script, film, play, repair, game, assessment,
+    /// review.
     pub name: &'static str,
     pub schema: Value,
     pub lang: Lang,
@@ -54,6 +65,7 @@ impl ModelInfo {
 /// sağlayıcının kendi listesi bunların yerini alır.
 pub fn known_models(provider: ProviderId) -> Vec<ModelInfo> {
     let list: &[(&str, &str)] = match provider {
+        ProviderId::Chat => &[("gemini", "Gemini"), ("chatgpt", "ChatGPT"), ("claude", "Claude")],
         ProviderId::Anthropic => &[
             ("claude-opus-5-6", "Claude Opus 5.6"),
             ("claude-sonnet-5-6", "Claude Sonnet 5.6"),
@@ -84,6 +96,7 @@ pub fn default_model(provider: ProviderId) -> &'static str {
         ProviderId::Openai => "gpt-6.2-sol",
         ProviderId::Gemini => "gemini-helium",
         ProviderId::Demo => "demo",
+        ProviderId::Chat => "gemini",
         ProviderId::Ollama | ProviderId::Compatible => "",
     }
 }
@@ -95,6 +108,9 @@ pub struct Client {
     pub key: String,
     /// Boşsa sağlayıcının kendi adresi kullanılır.
     pub base_url: String,
+    /// Sohbet modunda isteklerin bıraktığı yer ve hangi basamağın hazırlandığı.
+    pub desk: Arc<chat::Desk>,
+    pub place: Option<chat::Place>,
     http: reqwest::Client,
 }
 
@@ -117,6 +133,8 @@ impl Client {
             model: model.trim().to_string(),
             key: key.trim().to_string(),
             base_url: base_url.trim().trim_end_matches('/').to_string(),
+            desk: Default::default(),
+            place: None,
             http,
         })
     }
@@ -135,9 +153,18 @@ impl Client {
         Ok(())
     }
 
-    /// PDF'yi sayfa görüntüleriyle birlikte okuyabilen sağlayıcılar.
-    pub fn reads_pdf(&self) -> bool {
+    /// Filmin karelerine kesinlikle bakabilen sağlayıcılar.
+    pub fn sees(&self) -> bool {
         self.provider.needs_key()
+    }
+
+    /// PDF'yi sayfa görüntüleriyle birlikte okuyabilen sağlayıcılar.
+    pub fn reads_pdf(&self) -> ReadsPdf {
+        match self.provider {
+            ProviderId::Chat => ReadsPdf::Scanned,
+            provider if provider.needs_key() => ReadsPdf::Always,
+            _ => ReadsPdf::Never,
+        }
     }
 
     async fn complete(&self, request: &Request) -> Result<String> {
@@ -149,6 +176,7 @@ impl Client {
             ProviderId::Ollama => ollama::complete(self, request).await,
             ProviderId::Compatible => compatible::complete(self, request).await,
             ProviderId::Demo => demo::complete(request).await,
+            ProviderId::Chat => unreachable!("sohbet generate icinde ayrilir"),
         }
     }
 
@@ -159,6 +187,10 @@ impl Client {
         mut request: Request,
         check: impl Fn(&mut T) -> std::result::Result<(), String>,
     ) -> Result<T> {
+        if self.provider == ProviderId::Chat {
+            self.ready()?;
+            return self.desk.talk(&request, self.place.clone(), check).await;
+        }
         let mut problem = String::new();
         for attempt in 0..ATTEMPTS {
             if attempt > 0 {
@@ -195,7 +227,7 @@ impl Client {
             ProviderId::Gemini => gemini::models(self).await,
             ProviderId::Ollama => ollama::models(self).await,
             ProviderId::Compatible => compatible::models(self).await,
-            ProviderId::Demo => Ok(known_models(ProviderId::Demo)),
+            ProviderId::Demo | ProviderId::Chat => Ok(known_models(self.provider)),
         }
     }
 

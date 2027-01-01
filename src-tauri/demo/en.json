@@ -83,6 +83,26 @@
           {"kind": "recap", "heading": "Keep in mind", "items": ["Familiar is not enough", "Effort is a good sign", "Read, close, write, compare"], "narration": "Let's sum up. Feeling familiar does not mean you know it. Struggling to remember is good. Read, close, write and compare. Now it is your turn, so move on to the notes."}
         ]
       },
+      "game": {
+        "rule": "Catch every way of recalling from memory",
+        "hits": ["Close the text and write", "Answer without looking", "Quiz yourself", "Flip flashcards", "Summarise from memory", "Take a practice test", "Explain what you remember", "Review with the book shut"],
+        "misses": ["Underline sentences", "Read it again", "Copy your notes", "Skim the chapter", "Rewatch the video", "Photograph the page", "Read a ready summary"],
+        "pairs": [
+          {"term": "Recall", "meaning": "Bringing a fact back without looking"},
+          {"term": "Illusion of fluency", "meaning": "Easy to read, so it seems learned"},
+          {"term": "Testing effect", "meaning": "Quizzing yourself makes learning last"},
+          {"term": "Rereading", "meaning": "Feels easy but leaves little behind"},
+          {"term": "Flashcard", "meaning": "Question in front, answer on the back"},
+          {"term": "Effort", "meaning": "The strain that strengthens the path to a fact"}
+        ],
+        "words": [
+          {"word": "memory", "hint": "The place facts are stored in and called back from."},
+          {"word": "illusion", "hint": "The false impression a fluent text gives you."},
+          {"word": "effort", "hint": "What remembering costs you, and why it works."},
+          {"word": "question", "hint": "What you turn a heading into."},
+          {"word": "clue", "hint": "A small pointer that exams rarely give you."}
+        ]
+      },
       "questions": [
         {"kind": "choice", "prompt": "Everything feels familiar when you read your notes a second time. What does that mostly show?", "options": ["You recognise the text", "You have learned the topic", "You are ready for the exam"], "answers": ["You recognise the text"], "pairs": [], "explanation": "Familiarity does not mean you can remember it without a hint."},
         {"kind": "truefalse", "prompt": "If remembering feels hard, the method is not working.", "options": [], "answers": ["false"], "pairs": [], "explanation": "That effort is exactly what strengthens memory."},
@@ -149,6 +169,26 @@
           {"kind": "recap", "heading": "Keep in mind", "items": ["Fast at first, then slower", "Don't cram, space", "1, 3, 7, 21"], "narration": "Let's pull it together. Forgetting is fastest in the first days. Don't cram, spread your study out. One, three, seven, twenty one. In a moment you will make your own calendar."}
         ]
       },
+      "game": {
+        "rule": "Catch every plan that spreads reviews over days",
+        "hits": ["Days 1, 3, 7 and 21", "Ten minutes every day", "Three short reviews weekly", "One hour on four days", "Again after a week", "A quick check every other day", "Gaps that keep growing", "A last review next month"],
+        "misses": ["Four hours last night", "Everything in one sitting", "First look on exam day", "One topic all day long", "All of it on Sunday", "Study once, then drop it", "Ten hours once a month"],
+        "pairs": [
+          {"term": "Forgetting curve", "meaning": "Shows how learning fades over time"},
+          {"term": "Spacing effect", "meaning": "Spread reviews last longer"},
+          {"term": "Cramming", "meaning": "All the study in a single session"},
+          {"term": "Ebbinghaus", "meaning": "Measured forgetting in 1885"},
+          {"term": "First days", "meaning": "When forgetting is fastest"},
+          {"term": "Short review", "meaning": "Ten minutes of recall"}
+        ],
+        "words": [
+          {"word": "calendar", "hint": "The chart you write your review days on."},
+          {"word": "interval", "hint": "The time that passes between two reviews."},
+          {"word": "cramming", "hint": "Leaving everything to the last night."},
+          {"word": "syllable", "hint": "A meaningless piece of sound Ebbinghaus learned by heart."},
+          {"word": "curve", "hint": "The shape that shows how fast you forget."}
+        ]
+      },
       "questions": [
         {"kind": "choice", "prompt": "When is forgetting fastest?", "options": ["In the first days", "After a month", "It is always the same speed"], "answers": ["In the first days"], "pairs": [], "explanation": "The curve drops steeply at first and then slows down. That is why the first review comes early."},
         {"kind": "blank", "prompt": "The starting pattern: days 1, 3, ___ and ___.", "options": ["7", "21", "5", "60"], "answers": ["7", "21"], "pairs": [], "explanation": "The gap gets a little longer after every review."},
@@ -213,6 +253,26 @@
           {"kind": "example", "heading": "Where an analogy ends", "body": "Electricity is like water in a pipe.", "items": ["Pressure is like voltage", "A narrow pipe is like resistance", "But a cut cable does not leak"], "narration": "Analogies are very useful. You can compare electricity to water in a pipe. But every analogy breaks somewhere. Water runs out of a cut pipe, electricity does not run out of a cut cable. Say that too."},
           {"kind": "diagram", "heading": "All three steps together", "links": [{"from": "Recall", "to": "Review", "label": "space it out"}, {"from": "Review", "to": "Explain", "label": "simplify"}, {"from": "Explain", "to": "Recall", "label": "find the gap"}], "narration": "Now let's put it all together. Study by recalling, spread your reviews over days, then explain the topic. The gap you find while explaining sends you back to recalling. It is a cycle."},
           {"kind": "recap", "heading": "Keep in mind", "items": ["Explain it simply", "Find the gap", "Name the limit of the analogy"], "narration": "In short, explain it simply, find the gap, and say where the analogy ends. You now have a method you can use for any subject. Show it in the final task."}
+        ]
+      },
+      "game": {
+        "rule": "Catch the sentences anyone can understand",
+        "hits": ["Prices keep rising", "Hot water turns to steam", "Plants make food from light", "The heart pumps blood", "A battery stores power", "Ice melts in the sun", "Walking uphill is tiring", "Sound travels through air"],
+        "misses": ["Inflationary dynamics", "Photosynthetic fixation", "Thermodynamic equilibrium", "Cardiovascular circulation", "Electrochemical storage", "Acoustic propagation", "A paradigm shift"],
+        "pairs": [
+          {"term": "Feynman technique", "meaning": "Explain simply to find what you miss"},
+          {"term": "Analogy", "meaning": "Ties something new to something known"},
+          {"term": "Gap", "meaning": "The point where you get stuck"},
+          {"term": "Jargon", "meaning": "Expert words that can hide confusion"},
+          {"term": "Back to the source", "meaning": "The step to take once you are stuck"},
+          {"term": "Water in a pipe", "meaning": "A picture for electric current"}
+        ],
+        "words": [
+          {"word": "physicist", "hint": "Richard Feynman’s profession."},
+          {"word": "analogy", "hint": "It links electricity to water in a pipe."},
+          {"word": "gap", "hint": "What shows up where you get stuck."},
+          {"word": "simple", "hint": "Free of decoration, so that anyone understands."},
+          {"word": "jargon", "hint": "Words that only insiders use."}
         ]
       },
       "questions": [

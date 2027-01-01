@@ -12,23 +12,23 @@ use super::{Client, Part, Request};
 use crate::error::Code;
 use crate::model::{Lang, ProviderId, Task};
 
-struct Seen {
+pub struct Seen {
     line: String,
     headers: HashMap<String, String>,
     body: Value,
 }
 
-struct Reply {
+pub struct Reply {
     status: u16,
     headers: &'static str,
     body: String,
 }
 
-fn ok(body: Value) -> Reply {
+pub fn ok(body: Value) -> Reply {
     Reply { status: 200, headers: "content-type: application/json\r\n", body: body.to_string() }
 }
 
-fn error(status: u16, message: &str) -> Reply {
+pub fn error(status: u16, message: &str) -> Reply {
     Reply {
         status,
         headers: "content-type: application/json\r\nretry-after: 1\r\n",
@@ -37,7 +37,7 @@ fn error(status: u16, message: &str) -> Reply {
 }
 
 /// Sıradaki her isteğe sıradaki yanıtı verir; gelen istekler kanaldan okunur.
-fn serve(replies: Vec<Reply>) -> (String, Receiver<Seen>) {
+pub fn serve(replies: Vec<Reply>) -> (String, Receiver<Seen>) {
     let listener = TcpListener::bind("127.0.0.1:0").unwrap();
     let address = format!("http://{}", listener.local_addr().unwrap());
     let (sender, seen) = channel();
@@ -72,7 +72,7 @@ fn serve(replies: Vec<Reply>) -> (String, Receiver<Seen>) {
     (address, seen)
 }
 
-fn client(provider: ProviderId, model: &str, url: &str) -> Client {
+pub fn client(provider: ProviderId, model: &str, url: &str) -> Client {
     Client::new(provider, model.into(), "gizli-anahtar".into(), url.into()).unwrap()
 }
 
@@ -86,7 +86,7 @@ fn request() -> Request {
         name: "task",
         schema: json!({"type": "object", "properties": {"title": {"type": "string"}}}),
         lang: Lang::En,
-        stage: 0,
+        ..Default::default()
     }
 }
 

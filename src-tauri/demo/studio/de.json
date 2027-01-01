@@ -1,0 +1,403 @@
+[
+ {
+  "film": {
+   "chapters": [
+    "Die verschwundene Seite",
+    "Wiedererkennen oder erinnern?",
+    "Ein Pfad im Gedächtnis",
+    "Ein Experiment",
+    "Vier Schritte",
+    "Du bist dran",
+    "Kurz gesagt"
+   ],
+   "say": [
+    "Du hast eine Seite {dreimal} gelesen. Jeder Satz kommt dir jetzt {vertraut} vor.",
+    "Am nächsten Tag ist die Seite {zu}. Was ist in deinem Kopf {geblieben}?",
+    "Solange der Text vor dir {liegt}, wirkt jeder Satz vertraut. Doch das ist nur {Wiedererkennen}.",
+    "In der Prüfung gibt es {keinen Text}. Du musst die Antwort im eigenen {Gedächtnis} finden. Das heißt {Abrufen}.",
+    "Stell dir dein Gedächtnis wie einen {Wald} vor. Das Wissen ist da, aber der Weg dorthin ist kaum zu {sehen}.",
+    "Jedes Mal, wenn du dich erinnerst, {gehst} du diesen Weg noch einmal. So wird er immer {deutlicher}, und du findest das Wissen leichter.",
+    "Zweitausendsechs wurde das geprüft. Eine Gruppe las einen Text {noch einmal}, die andere schloss ihn und {schrieb auf}, was sie noch wusste.",
+    "Eine Woche später wussten die Lesenden noch {zweiundvierzig} Prozent, die Schreibenden {sechsundfünfzig}.",
+    "So einfach geht es. {Lies} zuerst einen kurzen Abschnitt, dann {schließe} den Text.",
+    "{Schreib} alles auf, was du noch weißt. Dann öffne den Text und {vergleiche}.",
+    "Du bist dran. In deinem Buch steht diese {Überschrift}. Kannst du eine Frage daraus machen?",
+    "Welche Phasen hat die {Fotosynthese}? Antworte jetzt, {ohne nachzusehen}.",
+    "{Wiedererkennen} ist noch kein Wissen. {Abrufen} stärkt den Weg. {Lesen}, schließen, schreiben, vergleichen.",
+    "Such dir jetzt eine Seite aus und {probier es} selbst!"
+   ],
+   "label": {
+    "title": "Lernen durch Abrufen",
+    "recognise": "wiedererkennen",
+    "recall": "erinnern",
+    "answer": "Antwort",
+    "term": "Abrufen",
+    "termText": "Etwas aus dem Gedächtnis holen, ohne in die Quelle zu schauen.",
+    "knowledge": "Wissen",
+    "readers": "noch einmal lesen",
+    "writers": "schließen und schreiben",
+    "reread": "Lesende",
+    "recalled": "Schreibende",
+    "steps": [
+     "lesen",
+     "schließen",
+     "schreiben",
+     "vergleichen"
+    ],
+    "heading": "Die Phasen der Fotosynthese",
+    "asks": [
+     "Was?",
+     "Warum?",
+     "Welche?",
+     "Wie?"
+    ],
+    "question": "Welche **Phasen** hat die Fotosynthese?",
+    "recap": [
+     "Wiedererkennen ist **nicht Wissen**",
+     "Abrufen stärkt den **Weg**",
+     "**Lesen, schließen, schreiben, vergleichen**"
+    ],
+    "close": "Buch zu und ausprobieren!"
+   }
+  },
+  "play": {
+   "title": "Buch zu, Kopf an",
+   "intro": "Das Wissen ist da, aber der Weg dorthin ist kaum zu sehen. Mit der richtigen Methode wird er frei.",
+   "rounds": [
+    {
+     "goal": "Mach den Weg zum Wissen frei. Stell den Text ein und wähle, was du tust.",
+     "hint": "Der Weg öffnet sich, wenn du ihn gehst. Geht dein Gedächtnis ihn, solange die Antwort vor dir liegt?",
+     "why": "Wenn du dich bei geschlossenem Text erinnerst, gehst du den Weg selbst. Jedes Mal wird er etwas deutlicher."
+    },
+    {
+     "goal": "Bring die vier Schritte der Methode in die richtige Reihenfolge.",
+     "hint": "Beim Schreiben darfst du den Text nicht sehen. Zum Vergleichen musst du ihn wieder öffnen.",
+     "why": "Das Erinnern ist der mühsame Teil, und genau der bringt dich weiter."
+    },
+    {
+     "goal": "Der Text ist wieder offen. Welche Zeile fehlt auf deinem Blatt? Tippe sie im Text an.",
+     "hint": "Geh die Zeilen im Text einzeln durch und such jede auf deinem Blatt.",
+     "why": "Das Fehlende steht jetzt in einer anderen Farbe da. So weißt du, was du noch einmal lernen musst."
+    },
+    {
+     "goal": "Denk an das Experiment. Nach einer Woche wussten die Lesenden noch 42 % des Textes. Und wer ihn schloss und schrieb?",
+     "hint": "Deutlich mehr als die Lesenden, aber nicht doppelt so viel.",
+     "why": "56 %. Nach fünf Minuten lagen die Lesenden vorn, nach einer Woche die Schreibenden."
+    },
+    {
+     "goal": "Mach aus den Überschriften Fragen an dich selbst.",
+     "hint": "Worum geht es in der Überschrift: um Phasen, um eine Entstehung oder um einen Grund?",
+     "why": "Jede Überschrift, die zur Frage wird, ist ein kleiner Test für dich."
+    }
+   ],
+   "label": {
+    "acts": [
+     "Text offen",
+     "noch einmal lesen",
+     "erinnern und schreiben",
+     "unterstreichen"
+    ],
+    "act": "Was tust du?",
+    "topic": "Der Wasserkreislauf",
+    "paper": "Dein Blatt",
+    "facts": [
+     "Die Sonne wärmt das Meer",
+     "Wasser verdunstet",
+     "Dampf steigt und kühlt ab",
+     "Wolken entstehen",
+     "Es regnet",
+     "Wasser fließt ins Meer"
+    ],
+    "knowledge": "Wissen",
+    "readers": "noch einmal gelesen",
+    "writers": "geschlossen und geschrieben",
+    "first": "Erster Schritt oben",
+    "steps": [
+     "Kurzen Abschnitt lesen",
+     "Text schließen",
+     "Aufschreiben, was du weißt",
+     "Öffnen und vergleichen"
+    ],
+    "tap": "Fehlende Zeile",
+    "turn": "Überschrift und Frage",
+    "headings": [
+     "Die Phasen der Fotosynthese",
+     "Die Entstehung des Regens",
+     "Der Untergang Roms"
+    ],
+    "questions": [
+     "Welche Phasen gibt es?",
+     "Wie entsteht er?",
+     "Warum kam es dazu?"
+    ]
+   }
+  }
+ },
+ {
+  "film": {
+   "chapters": [
+    "Die gleichen vier Stunden",
+    "Die Vergessenskurve",
+    "Wiederholen dazwischen",
+    "Eine Pflanze gießen",
+    "Dein Kalender",
+    "Du bist dran",
+    "Kurz gesagt"
+   ],
+   "say": [
+    "Eine {Eule} und eine {Schildkröte} lernen für dieselbe Prüfung. Beide haben {vier Stunden}.",
+    "Die Eule packte alles in {eine Nacht}. Die Schildkröte lernte jeden Tag {eine Stunde}.",
+    "{Am nächsten Tag} lief es bei beiden gut. {Einen Monat} später wusste die Eule fast nichts mehr.",
+    "{Ebbinghaus} hat als Erster untersucht, warum. Er lernte sinnlose {Silben} und maß, wie viel er vergaß.",
+    "Nach einem Tag war nur noch {ein Drittel} übrig. Danach ging das Vergessen {langsamer}.",
+    "Schieb kurz vor dem Vergessen eine {Wiederholung} ein. Das Wissen ist wieder {frisch} und verblasst diesmal langsamer.",
+    "Mit {jeder Wiederholung} wird die Kurve flacher. Das nennt man {Verteilungseffekt}.",
+    "Denk an eine Pflanze. Schüttest du das Wasser für einen Monat {auf einmal} hinein, läuft es über, und sie {lässt den Kopf hängen}.",
+    "Gibst du dasselbe Wasser {nach und nach}, wächst sie und {blüht}. So arbeitet auch dein Gedächtnis.",
+    "Für den Anfang genügen diese Tage. Wiederhole nach dem Lernen am {ersten}, {dritten}, {siebten} und {einundzwanzigsten} Tag.",
+    "Nimm dir jedes Mal {zehn Minuten}. Bevor du das Buch öffnest, versuch dich zu {erinnern}.",
+    "Es ist Tag drei, und du hast das Thema {vergessen}. Zu welchem Tag gehst du jetzt?",
+    "Zurück zu {Tag eins}. Hättest du es gewusst, würdest du den Abstand {vergrößern} und zu Tag sieben gehen.",
+    "In den {ersten Tagen} vergisst du am schnellsten. Jede Wiederholung {bremst} das Vergessen. {Eins}, drei, sieben, einundzwanzig.",
+    "Nicht pauken, {verteilen}!"
+   ],
+   "label": {
+    "title": "Verteiltes Wiederholen",
+    "days": [
+     "Mo",
+     "Di",
+     "Mi",
+     "Do"
+    ],
+    "next": "am nächsten Tag",
+    "month": "einen Monat später",
+    "day": "Tag",
+    "left": "noch gewusst",
+    "without": "ohne Wiederholung",
+    "term": "Verteilungseffekt",
+    "termText": "Verteiltes Wiederholen hält länger.",
+    "calendar": "Tage nach dem Lernen",
+    "ten": "10 Minuten",
+    "recall": "erst erinnern",
+    "recap": [
+     "Vergessen ist **anfangs** schnell",
+     "Wiederholen **bremst** es",
+     "**1, 3, 7, 21**"
+    ],
+    "close": "Verteilen statt pauken!"
+   }
+  },
+  "play": {
+   "title": "Rechtzeitig wiederholen",
+   "intro": "Deine Mühe ist begrenzt. Auf welche Tage du sie legst, ändert alles.",
+   "rounds": [
+    {
+     "goal": "Du hast vier Tropfen Wasser für die Pflanze. Verteile sie so auf die Tage, dass sie blüht.",
+     "hint": "Die Erde kann pro Tag nur einen Tropfen aufnehmen.",
+     "why": "Nach und nach gegossen, erreicht das Wasser die Wurzeln. Auch vier Stunden Lernen halten, wenn du sie auf vier Tage verteilst."
+    },
+    {
+     "goal": "Heute hast du etwas Neues gelernt. Leg die erste Wiederholung auf einen Tag, bevor es in die Vergessenszone fällt.",
+     "hint": "Die Kurve fällt in den ersten Tagen am stärksten. Wann erreicht sie die Zone?",
+     "why": "Am ersten Tag vergisst du am schnellsten. Eine Wiederholung am nächsten Tag hebt die Kurve wieder an."
+    },
+    {
+     "goal": "An Tag drei wusstest du alles noch gut. Wann ist die nächste Wiederholung? Tippe im Kalender.",
+     "hint": "Denk an das Muster: eins, drei, … Der Abstand wird jedes Mal größer.",
+     "why": "Eins, drei, sieben, einundzwanzig. Solange du dich erinnerst, wächst der Abstand."
+    },
+    {
+     "goal": "Du hast an Tag sieben wiederholt. Was tust du nach welchem Ergebnis?",
+     "hint": "Je besser du dich erinnerst, desto länger kannst du warten.",
+     "why": "Der Kalender richtet sich nach dir. Leicht: größerer Abstand. Mühsam: gleicher Abstand. Vergessen: von vorn."
+    },
+    {
+     "goal": "Die erste Wiederholung ist an Tag eins. Setz die drei anderen so, dass dreißig Tage lang nichts in die Zone fällt.",
+     "hint": "Schau auf das erste rote Stück. Die Wiederholung danach kommt zu spät.",
+     "why": "Erst kurze Abstände, dann immer längere. So reichten vier kurze Wiederholungen für einen Monat."
+    }
+   ],
+   "label": {
+    "day": "Tag",
+    "left": "noch gewusst",
+    "danger": "Vergessenszone",
+    "spread": "Auf wie viele Tage?",
+    "first": "Tag der ersten Wiederholung",
+    "tapDay": "Nächste Wiederholung",
+    "then": "Ergebnis und nächster Schritt",
+    "results": [
+     "Leicht erinnert",
+     "Es war mühsam",
+     "Alles vergessen"
+    ],
+    "moves": [
+     "Abstand vergrößern",
+     "Gleicher Abstand",
+     "Zurück zu Tag 1"
+    ],
+    "reviews": [
+     "Tag der 2. Wiederholung",
+     "Tag der 3. Wiederholung",
+     "Tag der 4. Wiederholung"
+    ]
+   }
+  }
+ },
+ {
+  "film": {
+   "chapters": [
+    "Eine Kinderfrage",
+    "Derselbe Einkauf",
+    "Vier Schritte",
+    "Das fehlende Teil",
+    "Wo der Vergleich endet",
+    "Du bist dran",
+    "Der Kreislauf",
+    "Kurz gesagt"
+   ],
+   "say": [
+    "Ein zehnjähriges {Kind} fragt dich etwas. Was heißt eigentlich {Inflation}?",
+    "Du {sagst} den Satz auf, den du auswendig gelernt hast. Aber das Kind versteht {kein Wort}.",
+    "Und du? Hast du ihn wirklich {verstanden}?",
+    "Versuch es so. Letztes Jahr kostete dieser Einkauf {hundert Euro}. Dieses Jahr kostet {derselbe} Einkauf {hundertfünfzig}.",
+    "Deine hundert Euro reichen nicht mehr für {alles}. Genau {das} ist Inflation.",
+    "Dieser Weg heißt {Feynman-Methode}. {Wähle} ein Thema und {erkläre} es, als wäre es für ein Kind.",
+    "Finde die Stelle, an der du {stockst}, und geh zurück zur Quelle. Dann erkläre es noch {einfacher}.",
+    "Wo du stockst, ist eine {Lücke}. Das ist keine schlechte Nachricht, denn jetzt weißt du, was {fehlt}.",
+    "Geh zurück zur {Quelle}, {finde} das fehlende Teil und {setz es} ein.",
+    "Vergleiche helfen sehr. Elektrischer {Strom} ist wie {Wasser} in einem Rohr.",
+    "Aber jeder Vergleich hat eine {Grenze}. Ist das {Rohr} durchtrennt, läuft Wasser aus. Ist das {Kabel} durchtrennt, läuft nichts aus, der Strom hört einfach auf.",
+    "Du bist dran. Wie würdest du einem Kind die {Vergessenskurve} erklären?",
+    "Vielleicht so. Das Gedächtnis ist wie {Schrift} im Sand. Eine Welle kommt und {wischt} sie weg.",
+    "Jedes Mal, wenn du sie {nachziehst}, wird sie tiefer, bis sie {bleibt}.",
+    "{Erinnere} dich, {verteile} die Wiederholungen und {erkläre}. Die Lücke, die du findest, führt dich {zurück} zum Erinnern.",
+    "{Erkläre} einfach, finde {die Lücke} und nenne {die Grenze} des Vergleichs.",
+    "Jetzt hast du eine Methode für {jedes Thema}!"
+   ],
+   "label": {
+    "title": "Lernen durch Erklären",
+    "ask": "Was heißt **Inflation**?",
+    "fancy": "Ein anhaltender Anstieg des allgemeinen Preisniveaus.",
+    "clear": "Ach so!",
+    "before": "letztes Jahr",
+    "today": "dieses Jahr",
+    "from": 100,
+    "to": 150,
+    "unit": "€",
+    "steps": [
+     "wählen",
+     "erklären",
+     "Lücke finden",
+     "vereinfachen"
+    ],
+    "term": "Feynman-Methode",
+    "termText": "Einfach erklären und so finden, was man nicht versteht.",
+    "source": "Quelle",
+    "water": "Wasser im Rohr",
+    "current": "Strom im Kabel",
+    "riddle": "Vergessenskurve",
+    "cycle": [
+     "erinnern",
+     "verteilen",
+     "erklären"
+    ],
+    "recap": [
+     "**Einfach** erklären",
+     "**Die Lücke** finden",
+     "**Die Grenze** nennen"
+    ],
+    "close": "Jetzt erklärst du!"
+   }
+  },
+  "play": {
+   "title": "Erklär es einem Kind",
+   "intro": "Ein zehnjähriges Kind fragt dich nach allem. Wenn es dich versteht, hast du es auch verstanden.",
+   "rounds": [
+    {
+     "goal": "Letztes Jahr reichten 100 € für den ganzen Korb. Dieses Jahr reichen sie für genau vier Dinge. Finde den neuen Preis des Korbs.",
+     "hint": "Wenn du vier von sechs Dingen kaufen kannst, reicht dein Geld für zwei Drittel des Korbs.",
+     "why": "Zwei Drittel von 150 € sind 100 €. Der Korb ist derselbe, aber dein Geld kauft weniger. Das ist Inflation."
+    },
+    {
+     "goal": "Ordne den schweren Wörtern Worte zu, die ein Kind versteht.",
+     "hint": "Denk an ein Beispiel: Supermarkt, Prüfung, Kalender.",
+     "why": "Was du mit eigenen Worten sagen kannst, hast du wirklich verstanden."
+    },
+    {
+     "goal": "Bring die vier Schritte der Feynman-Methode in die richtige Reihenfolge.",
+     "hint": "Wo du stockst, merkst du erst, wenn du erklärt hast.",
+     "why": "Wählen, erklären, Lücke finden, vereinfachen. Wenn nötig, noch eine Runde."
+    },
+    {
+     "goal": "In dieser Erklärung fehlt ein Glied, und dort steigt das Kind aus. Tippe auf die Lücke.",
+     "hint": "Jedes Glied muss zum nächsten führen. Wo würdest du fragen: „Wie das denn?“",
+     "why": "Dampf wird nicht von selbst zu Regen. Erst kühlt er ab und wird zur Wolke. Das fehlende Glied zeigt dir, was du lernen musst."
+    },
+    {
+     "goal": "Strom ist wie Wasser im Rohr. Aber was läuft aus, wenn du beides durchschneidest? Stell es ein und schneide.",
+     "hint": "Denk an ein kaputtes Lampenkabel. Sammelt sich Strom auf dem Boden?",
+     "why": "Wasser läuft aus, Strom nicht, er hört auf zu fließen. Die Grenze des Vergleichs gehört zur Erklärung."
+    }
+   ],
+   "label": {
+    "puzzled": "Wie das denn?",
+    "cheers": [
+     "Mein Geld schrumpft!",
+     "Jetzt verstehe ich!",
+     "So musst du erklären!",
+     "Ach, eine Wolke!",
+     "Das ist also anders!"
+    ],
+    "jump": "Da komme ich nicht mit.",
+    "limit": "Genau wie Wasser?",
+    "price": "Preis des Korbs",
+    "unit": "€",
+    "money": 100,
+    "start": 100,
+    "low": 100,
+    "high": 300,
+    "step": 10,
+    "answer": 150,
+    "simpler": "Einfach gesagt",
+    "terms": [
+     "Inflation",
+     "Abrufen",
+     "Verteilungseffekt"
+    ],
+    "plain": [
+     "Das gleiche Geld kauft weniger",
+     "Ohne Buch daran denken",
+     "Auf Tage verteilt, bleibt es"
+    ],
+    "first": "Erster Schritt oben",
+    "steps": [
+     "Ein Thema wählen",
+     "Wie für ein Kind erklären",
+     "Lücke finden, zur Quelle gehen",
+     "Noch einfacher erklären"
+    ],
+    "tap": "Die Lücke",
+    "chain": [
+     "Die Sonne wärmt das Meer",
+     "Wasser verdunstet",
+     "Es regnet",
+     "Flüsse füllen sich",
+     "Wasser fließt ins Meer"
+    ],
+    "between": [
+     "zwischen 1 und 2",
+     "zwischen 2 und 3",
+     "zwischen 3 und 4",
+     "zwischen 4 und 5"
+    ],
+    "found": "Dampf kühlt ab, wird Wolke",
+    "water": "Wasser im Rohr",
+    "current": "Strom im Kabel",
+    "spills": [
+     "Wasser läuft aus",
+     "Strom läuft aus"
+    ]
+   }
+  }
+ }
+]

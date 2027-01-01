@@ -2,7 +2,7 @@
 // aynı hesabı kullanır.
 
 export const FPS = 30;
-const FIRST_LEAD = 1.5, LEAD = 0.75, TAIL = 0.75, ENDING = 1.8;
+const FIRST_LEAD = 1.5, LEAD = 0.75, TAIL = 0.75, ENDING = 2.6;
 
 /** Sahnenin sırayla beliren öğeleri. */
 export function parts(scene) {

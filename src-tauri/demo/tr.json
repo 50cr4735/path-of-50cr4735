@@ -83,6 +83,26 @@
           {"kind": "recap", "heading": "Aklında kalsın", "items": ["Tanıdık gelmesi yetmez", "Zorlanmak iyiye işaret", "Oku, kapat, yaz, karşılaştır"], "narration": "Özetleyelim. Tanıdık gelmesi, bildiğin anlamına gelmez. Hatırlarken zorlanmak iyidir. Oku, kapat, yaz ve karşılaştır. Şimdi sıra sende, notlara geçebilirsin."}
         ]
       },
+      "game": {
+        "rule": "Bellekten geri çağırma olan her çalışmayı yakala",
+        "hits": ["Metni kapatıp yazmak", "Bakmadan yanıtlamak", "Kendine soru sormak", "Bilgi kartı çevirmek", "Ezberden özet çıkarmak", "Deneme sınavı çözmek", "Hatırladığını anlatmak", "Kitap kapalı tekrar"],
+        "misses": ["Altını çizmek", "Yeniden okumak", "Notu kopyalamak", "Sayfaya göz gezdirmek", "Videoyu tekrar izlemek", "Sayfayı fotoğraflamak", "Hazır özeti okumak"],
+        "pairs": [
+          {"term": "Geri çağırma", "meaning": "Bilgiyi bakmadan bellekten çıkarma"},
+          {"term": "Akıcılık yanılsaması", "meaning": "Kolay okunanı öğrendim sanma"},
+          {"term": "Sınama etkisi", "meaning": "Kendini sınamanın kalıcı öğretmesi"},
+          {"term": "Yeniden okuma", "meaning": "Rahat gelir ama az iz bırakır"},
+          {"term": "Bilgi kartı", "meaning": "Önünde soru, arkasında yanıt vardır"},
+          {"term": "Zorlanma", "meaning": "Belleğe giden yolu güçlendiren çaba"}
+        ],
+        "words": [
+          {"word": "bellek", "hint": "Bilgilerin saklandığı ve geri çağrıldığı yer."},
+          {"word": "sınama", "hint": "Kendini yoklamanın başka adı."},
+          {"word": "çaba", "hint": "Hatırlarken harcadığın ve yolu güçlendiren şey."},
+          {"word": "yanılsama", "hint": "Akıcı bir metnin sende uyandırdığı yanlış izlenim."},
+          {"word": "ipucu", "hint": "Hatırlamayı kolaylaştıran, sınavda bulunmayan küçük işaret."}
+        ]
+      },
       "questions": [
         {"kind": "choice", "prompt": "Notlarını ikinci kez okurken her şey tanıdık geliyor. Bu en çok neyi gösterir?", "options": ["Metni tanıdığını", "Konuyu öğrendiğini", "Sınava hazır olduğunu"], "answers": ["Metni tanıdığını"], "pairs": [], "explanation": "Tanıdıklık, bilgiyi ipucu olmadan hatırlayabileceğin anlamına gelmez."},
         {"kind": "truefalse", "prompt": "Hatırlarken zorlanmak, yöntemin işe yaramadığını gösterir.", "options": [], "answers": ["false"], "pairs": [], "explanation": "Belleği güçlendiren şey tam olarak bu çabadır."},
@@ -149,6 +169,26 @@
           {"kind": "recap", "heading": "Aklında kalsın", "items": ["Unutma önce hızlı, sonra yavaş", "Yığma, yay", "1, 3, 7, 21"], "narration": "Toparlayalım. Unutma ilk günlerde en hızlıdır. Çalışmanı yığma, günlere yay. Bir, üç, yedi, yirmi bir. Birazdan kendi takvimini hazırlayacaksın."}
         ]
       },
+      "game": {
+        "rule": "Tekrarı günlere yayan her planı yakala",
+        "hits": ["1, 3, 7 ve 21. gün", "Her gün on dakika", "Haftada üç kısa tekrar", "Dört güne birer saat", "Bir hafta sonra yeniden", "Gün aşırı kısa yoklama", "Aralıkları giderek açmak", "Ay sonunda son tekrar"],
+        "misses": ["Son gece dört saat", "Tek oturumda hepsi", "Sınav sabahı ilk kez", "Bütün gün aynı konu", "Hepsini pazara bırakmak", "Bir kez çalışıp bırakmak", "Ayda bir, on saat"],
+        "pairs": [
+          {"term": "Unutma eğrisi", "meaning": "Bilginin zamanla azalışını gösteren çizgi"},
+          {"term": "Aralık etkisi", "meaning": "Yayılmış tekrarın daha kalıcı olması"},
+          {"term": "Yığma", "meaning": "Bütün çalışmayı tek oturuma sıkıştırma"},
+          {"term": "Ebbinghaus", "meaning": "Unutmayı 1885’te ölçen araştırmacı"},
+          {"term": "İlk günler", "meaning": "Unutmanın en hızlı olduğu zaman"},
+          {"term": "Kısa tekrar", "meaning": "On dakikalık bir geri çağırma"}
+        ],
+        "words": [
+          {"word": "takvim", "hint": "Tekrar günlerini üzerine yazdığın çizelge."},
+          {"word": "aralık", "hint": "İki tekrar arasında geçen süre."},
+          {"word": "yığma", "hint": "Her şeyi son geceye bırakmanın adı."},
+          {"word": "hece", "hint": "Ebbinghaus’un ezberlediği anlamsız ses parçası."},
+          {"word": "unutma", "hint": "Her başarılı tekrardan sonra yavaşlayan kayıp."}
+        ]
+      },
       "questions": [
         {"kind": "choice", "prompt": "Unutma ne zaman en hızlıdır?", "options": ["İlk günlerde", "Bir ay sonra", "Her zaman aynı hızda"], "answers": ["İlk günlerde"], "pairs": [], "explanation": "Eğri önce dik iner, sonra yavaşlar. İlk tekrar bu yüzden erken yapılır."},
         {"kind": "blank", "prompt": "Başlangıç düzeni: 1., 3., ___ ve ___ gün.", "options": ["7.", "21.", "5.", "60."], "answers": ["7.", "21."], "pairs": [], "explanation": "Aralıklar her tekrarda biraz daha açılır."},
@@ -213,6 +253,26 @@
           {"kind": "example", "heading": "Benzetmenin sınırı", "body": "Elektrik, borudaki su gibidir.", "items": ["Basınç, gerilime benzer", "Dar boru, dirence benzer", "Ama kesik kablodan elektrik akmaz"], "narration": "Benzetmeler çok işe yarar. Elektriği borudaki suya benzetebilirsin. Ama her benzetme bir yerde bozulur. Kesik borudan su akar, kesik kablodan elektrik akmaz. Bu sınırı da söyle."},
           {"kind": "diagram", "heading": "Üç basamak birlikte", "links": [{"from": "Hatırla", "to": "Tekrar et", "label": "günlere yay"}, {"from": "Tekrar et", "to": "Anlat", "label": "sadeleştir"}, {"from": "Anlat", "to": "Hatırla", "label": "boşluğu bul"}], "narration": "Şimdi öğrendiklerini birleştirelim. Hatırlayarak çalış, tekrarları günlere yay, sonra konuyu anlat. Anlatırken bulduğun boşluk seni yeniden hatırlamaya götürür. Bu bir döngüdür."},
           {"kind": "recap", "heading": "Aklında kalsın", "items": ["Sade anlat", "Boşluğu bul", "Benzetmenin sınırını söyle"], "narration": "Özetle, sade anlat, boşluğu bul, benzetmenin sınırını söyle. Artık her konuda kullanabileceğin bir yöntemin var. Son görevde bunu göster."}
+        ]
+      },
+      "game": {
+        "rule": "Herkesin anlayacağı sade anlatımları yakala",
+        "hits": ["Fiyatlar sürekli artıyor", "Su ısınınca buharlaşır", "Bitki ışıkla besin yapar", "Kalp kanı pompalar", "Pil elektrik saklar", "Buz ısınınca erir", "Yokuş çıkmak yorar", "Ses havada yayılır"],
+        "misses": ["Enflasyonist konjonktür", "Fotosentetik özümleme", "Termodinamik denge hâli", "Kardiyovasküler dolaşım", "Elektrokimyasal depolama", "Akustik propagasyon", "Paradigma kayması"],
+        "pairs": [
+          {"term": "Feynman yöntemi", "meaning": "Sade anlatıp anlamadığın yeri bulma"},
+          {"term": "Benzetme", "meaning": "Yeniyi bilinen bir şeye bağlama"},
+          {"term": "Boşluk", "meaning": "Anlatırken takıldığın nokta"},
+          {"term": "Terim", "meaning": "Anlamayı gizleyebilen uzman sözcüğü"},
+          {"term": "Kaynağa dönmek", "meaning": "Takıldığında atılacak adım"},
+          {"term": "Borudaki su", "meaning": "Elektrik akımı için kurulan bağ"}
+        ],
+        "words": [
+          {"word": "fizikçi", "hint": "Richard Feynman’ın mesleği."},
+          {"word": "benzetme", "hint": "Elektriği borudaki suya bağlayan anlatım aracı."},
+          {"word": "boşluk", "hint": "Anlatırken takıldığında ortaya çıkan eksik."},
+          {"word": "sade", "hint": "Süssüz ve herkesin anlayacağı biçimde."},
+          {"word": "terim", "hint": "Bir uzmanlık alanına özgü sözcük."}
         ]
       },
       "questions": [

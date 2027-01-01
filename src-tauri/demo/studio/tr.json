@@ -1,0 +1,403 @@
+[
+ {
+  "film": {
+   "chapters": [
+    "Kaybolan sayfa",
+    "Tanımak mı, hatırlamak mı?",
+    "Bellekteki patika",
+    "Bir deney",
+    "Dört adım",
+    "Sıra sende",
+    "Özet"
+   ],
+   "say": [
+    "Bir sayfayı {üç kez} okudun. Artık her cümle {tanıdık}.",
+    "Ertesi gün sayfa {kapalı}. Peki aklında ne {kaldı}?",
+    "Metin önündeyken her cümle tanıdık {gelir}. Ama bu yalnızca {tanımaktır}.",
+    "Sınavda metin {yoktur}. Bilgiyi kendi {belleğinden} bulup çıkarırsın. Buna {geri çağırma} denir.",
+    "Belleğini bir {orman} gibi düşün. Bilgi orada, ama ona giden yol çok {silik}.",
+    "Her hatırlayışında o yoldan bir kez daha {geçersin}. Geçtikçe yol {belirginleşir} ve bilgiye ulaşmak kolaylaşır.",
+    "Bunu iki bin altıda denediler. Bir grup metni {yeniden} okudu, öbür grup metni kapatıp {hatırladığını} yazdı.",
+    "Bir hafta sonra okuyanlar yüzde {kırk ikisini}, yazanlar yüzde {elli altısını} hatırladı.",
+    "Uygulaması kolay. Önce kısa bir bölüm {oku}, sonra metni {kapat}.",
+    "Aklında kalan her şeyi {yaz}. Ardından metni aç ve {karşılaştır}.",
+    "Sıra sende. Kitabında şu {başlık} var. Onu bir soruya çevirebilir misin?",
+    "{Fotosentez} hangi evrelerden oluşur? Şimdi yanıtı {bakmadan} ver.",
+    "{Tanımak}, bilmek değildir. Bellekten {çağırmak} yolu güçlendirir. {Oku}, kapat, yaz ve karşılaştır.",
+    "Şimdi bir sayfa seç ve kendin {dene}!"
+   ],
+   "label": {
+    "title": "Hatırlayarak Çalış",
+    "recognise": "tanımak",
+    "recall": "hatırlamak",
+    "answer": "yanıt",
+    "term": "Geri çağırma",
+    "termText": "Bilgiyi kaynağa bakmadan bellekten çıkarmak.",
+    "knowledge": "bilgi",
+    "readers": "yeniden okuyanlar",
+    "writers": "kapatıp yazanlar",
+    "reread": "okuyanlar",
+    "recalled": "yazanlar",
+    "steps": [
+     "oku",
+     "kapat",
+     "yaz",
+     "karşılaştır"
+    ],
+    "heading": "Fotosentezin evreleri",
+    "asks": [
+     "Ne?",
+     "Neden?",
+     "Hangi?",
+     "Nasıl?"
+    ],
+    "question": "Fotosentez **hangi evrelerden** oluşur?",
+    "recap": [
+     "Tanımak **bilmek değil**",
+     "Hatırlamak **yolu** güçlendirir",
+     "**Oku, kapat, yaz, karşılaştır**"
+    ],
+    "close": "Kapat ve dene!"
+   }
+  },
+  "play": {
+   "title": "Kapat ve Hatırla",
+   "intro": "Bilgi aklında, ama ona giden yol silik. Doğru yöntemi buldukça yol açılır.",
+   "rounds": [
+    {
+     "goal": "Bilgiye giden yolu belirginleştir. Metni ve ne yapacağını ayarla.",
+     "hint": "Yol, sen yürüdükçe açılır. Yanıt gözünün önündeyken belleğin yürümez.",
+     "why": "Metin kapalıyken hatırladığında o yoldan kendin geçersin. Her geçiş yolu biraz daha açar."
+    },
+    {
+     "goal": "Yöntemin dört adımını sıraya koy.",
+     "hint": "Yazarken metni görmemelisin. Karşılaştırmak için ise yeniden açman gerekir.",
+     "why": "Zor gelen kısım hatırlamaktır ve asıl işi o yapar."
+    },
+    {
+     "goal": "Metni açtın. Kâğıdında hangi satır eksik? Metinde ona dokun.",
+     "hint": "Metnin satırlarını tek tek kâğıdında ara.",
+     "why": "Eksiği başka bir renkle tamamladın. Artık neyi yeniden çalışacağını biliyorsun."
+    },
+    {
+     "goal": "Deneyi hatırla. Bir hafta sonra yeniden okuyanlar metnin yüzde 42’sini hatırladı. Peki kapatıp yazanlar?",
+     "hint": "Okuyanlardan belirgin biçimde fazlasını hatırladılar, ama iki katını değil.",
+     "why": "Yüzde 56’sını. Beş dakika sonra okuyanlar öndeydi, bir hafta sonra ise yazanlar öne geçti."
+    },
+    {
+     "goal": "Başlıkları, kendine soracağın sorulara çevir.",
+     "hint": "Başlık neyi anlatıyor: evreleri mi, oluşumu mu, nedeni mi?",
+     "why": "Soruya çevrilen her başlık, sana küçük bir sınav yapar."
+    }
+   ],
+   "label": {
+    "acts": [
+     "Metin açık",
+     "yeniden oku",
+     "hatırla ve yaz",
+     "altını çiz"
+    ],
+    "act": "Ne yapacaksın?",
+    "topic": "Su döngüsü",
+    "paper": "Kâğıdın",
+    "facts": [
+     "Güneş denizi ısıtır",
+     "Su buharlaşır",
+     "Buhar yükselip soğur",
+     "Bulutlar oluşur",
+     "Yağmur yağar",
+     "Su denize döner"
+    ],
+    "knowledge": "bilgi",
+    "readers": "yeniden okuyanlar",
+    "writers": "kapatıp yazanlar",
+    "first": "İlk adım en üstte",
+    "steps": [
+     "Kısa bir bölüm oku",
+     "Metni kapat",
+     "Hatırladığını yaz",
+     "Aç ve karşılaştır"
+    ],
+    "tap": "Eksik satır",
+    "turn": "Başlık ve sorusu",
+    "headings": [
+     "Fotosentezin evreleri",
+     "Yağmurun oluşumu",
+     "Roma’nın çöküşü"
+    ],
+    "questions": [
+     "Hangi evrelerden oluşur?",
+     "Nasıl oluşur?",
+     "Neden çöktü?"
+    ]
+   }
+  }
+ },
+ {
+  "film": {
+   "chapters": [
+    "Aynı dört saat",
+    "Unutma eğrisi",
+    "Araya giren tekrar",
+    "Bitkiyi sulamak",
+    "Takvimin",
+    "Sıra sende",
+    "Özet"
+   ],
+   "say": [
+    "{Baykuş} ile {kaplumbağa} aynı sınava çalışıyor. İkisinin de {dört saati} var.",
+    "Baykuş hepsini {bir geceye} sığdırdı. Kaplumbağa her gün {bir saat} çalıştı.",
+    "{Ertesi gün} ikisi de iyiydi. {Bir ay} sonra ise baykuşun aklında çok az şey kalmıştı.",
+    "Bunun nedenini ilk araştıran {Ebbinghaus} oldu. Anlamsız {heceler} ezberledi ve ne kadarını unuttuğunu ölçtü.",
+    "Bir gün sonra yalnızca {üçte biri} kalmıştı. Sonra kayıp {yavaşladı}.",
+    "Unutmadan hemen önce {araya} bir {tekrar} koyarsan bilgi tazelenir ve bu kez daha yavaş silinir.",
+    "Her {tekrarda} eğri biraz daha yatıklaşır. Buna {aralık etkisi} denir.",
+    "Bir bitkiyi düşün. Bir aylık suyu {bir günde} dökersen su taşar ve bitki {boynunu büker}.",
+    "Aynı suyu {azar azar} verirsen bitki büyür ve {çiçek açar}. Bellek de böyle çalışır.",
+    "Başlamak için şu günler yeter. Öğrendikten sonraki {birinci}, {üçüncü}, {yedinci} ve {yirmi birinci} gün.",
+    "Her tekrara {on dakika} ayır. Kitabı açmadan önce {hatırlamayı} dene.",
+    "Üçüncü gün geldi ve konuyu {unutmuşsun}. Şimdi hangi güne gidersin?",
+    "{Birinci güne} dönersin. Hatırlasaydın aralığı {uzatır}, yedinci güne geçerdin.",
+    "Unutma {ilk günlerde} en hızlıdır. Her tekrar onu {yavaşlatır}. {Bir}, üç, yedi, yirmi bir.",
+    "Bir geceye yığma, günlere {yay}!"
+   ],
+   "label": {
+    "title": "Aralıklı Tekrar",
+    "days": [
+     "pzt",
+     "sal",
+     "çar",
+     "per"
+    ],
+    "next": "ertesi gün",
+    "month": "bir ay sonra",
+    "day": "gün",
+    "left": "akılda kalan",
+    "without": "tekrarsız",
+    "term": "Aralık etkisi",
+    "termText": "Zamana yayılan tekrarlar daha kalıcıdır.",
+    "calendar": "öğrendiğin günden sonra",
+    "ten": "10 dakika",
+    "recall": "önce hatırla",
+    "recap": [
+     "Unutma **ilk günlerde** hızlıdır",
+     "Her tekrar onu **yavaşlatır**",
+     "**1, 3, 7, 21**"
+    ],
+    "close": "Yığma, günlere yay!"
+   }
+  },
+  "play": {
+   "title": "Zamanında Tekrar",
+   "intro": "Emeğin belli. Onu hangi günlere koyduğun ise her şeyi değiştirir.",
+   "rounds": [
+    {
+     "goal": "Bitkinin dört damla suyu var. Onları günlere öyle dağıt ki çiçek açsın.",
+     "hint": "Toprak bir günde ancak bir damlayı içebiliyor.",
+     "why": "Her gün azar azar verilen su köke ulaşır. Dört saatlik çalışma da dört güne yayılınca kalır."
+    },
+    {
+     "goal": "Bugün yeni bir şey öğrendin. İlk tekrarı, bilgi unutma bölgesine düşmeden önceki bir güne koy.",
+     "hint": "Eğri en çok ilk günlerde düşer. Bölgeye ne zaman giriyor?",
+     "why": "En hızlı ilk gün unutulur. Ertesi gün yapılan tekrar eğriyi yeniden yukarı taşır."
+    },
+    {
+     "goal": "Üçüncü gün konuyu kolayca hatırladın. Sıradaki tekrar hangi gün? Takvimde dokun.",
+     "hint": "Başlangıç düzenini hatırla: bir, üç, … Aralık her seferinde açılır.",
+     "why": "Bir, üç, yedi, yirmi bir. Hatırladıkça aralık büyür."
+    },
+    {
+     "goal": "Yedinci günün tekrarını yaptın. Her sonuçtan sonra ne yaparsın?",
+     "hint": "Ne kadar iyi hatırladıysan o kadar uzun bekleyebilirsin.",
+     "why": "Takvim sana uyar. Hatırladıysan aralık açılır, zorlandıysan aynı kalır, unuttuysan baştan başlar."
+    },
+    {
+     "goal": "İlk tekrar birinci günde. Kalan üçünü öyle yerleştir ki bilgi otuz gün boyunca bölgeye hiç düşmesin.",
+     "hint": "Kırmızıya dönen ilk parçaya bak. Ondan sonraki tekrar geç kalıyor.",
+     "why": "Kısa aralıkla başlayıp gittikçe açtın. Böylece dört kısa tekrar bir aya yetti."
+    }
+   ],
+   "label": {
+    "day": "gün",
+    "left": "akılda kalan",
+    "danger": "unutma bölgesi",
+    "spread": "Kaç güne yayılsın?",
+    "first": "İlk tekrarın günü",
+    "tapDay": "Sıradaki tekrar",
+    "then": "Sonuç ve yapacağın",
+    "results": [
+     "Kolayca hatırladım",
+     "Zorlandım",
+     "Hiç hatırlayamadım"
+    ],
+    "moves": [
+     "Aralığı aç",
+     "Aynı aralıkla yinele",
+     "1. güne dön"
+    ],
+    "reviews": [
+     "2. tekrarın günü",
+     "3. tekrarın günü",
+     "4. tekrarın günü"
+    ]
+   }
+  }
+ },
+ {
+  "film": {
+   "chapters": [
+    "Bir çocuğun sorusu",
+    "Aynı sepet",
+    "Dört adım",
+    "Eksik parça",
+    "Benzetmenin sınırı",
+    "Sıra sende",
+    "Döngü",
+    "Özet"
+   ],
+   "say": [
+    "On yaşındaki {kuzenin} sana soruyor. {Enflasyon} ne demek?",
+    "Ezberlediğin cümleyi {söylüyorsun}. Ama kuzenin hiçbir şey {anlamıyor}.",
+    "Peki sen gerçekten {anlamış mıydın}?",
+    "Bir de böyle dene. Geçen yıl bu sepet {yüz liraydı}. Bu yıl {aynı sepet} {yüz elli lira}.",
+    "Yüz liran artık sepetin {hepsini} almaya yetmiyor. İşte enflasyon {bu}.",
+    "Bu yolun adı {Feynman tekniği}. Bir konu {seç} ve onu bir çocuğa anlatır gibi {anlat}.",
+    "{Takıldığın} yeri bul ve kaynağa dön. Sonra daha {basit} anlat.",
+    "Takıldığın yer bir {boşluktur}. Bu kötü haber değil, çünkü artık neyin {eksik} olduğunu biliyorsun.",
+    "{Kaynağa} dön, eksik parçayı {bul} ve yerine {koy}.",
+    "Benzetmeler çok işe yarar. Elektrik {akımı}, borudaki {suya} benzer.",
+    "Ama her benzetmenin bir {sınırı} vardır. Boruyu {kesersen} su dökülür. Kabloyu {kesersen} elektrik dökülmez, akım durur.",
+    "Sıra sende. {Unutma eğrisini} on yaşındaki birine nasıl anlatırdın?",
+    "Örneğin şöyle. Bellek kuma {yazmaya} benzer. Dalga gelir ve yazıyı {siler}.",
+    "Üzerinden her {geçişinde} yazı biraz daha derinleşir ve sonunda {kalır}.",
+    "Bir bilgiyi {hatırla}, günlere {yay} ve {anlat}. Bulduğun boşluk seni yeniden {hatırlamaya} götürür.",
+    "Basitçe {anlat}, {boşluğu} bul ve benzetmenin {sınırını} söyle.",
+    "Artık her konu için bir yöntemin {var}!"
+   ],
+   "label": {
+    "title": "Anlatarak Öğren",
+    "ask": "**Enflasyon** ne demek?",
+    "fancy": "Fiyatlar genel düzeyinin sürekli artışı.",
+    "clear": "Anladım!",
+    "before": "geçen yıl",
+    "today": "bu yıl",
+    "from": 100,
+    "to": 150,
+    "unit": "lira",
+    "steps": [
+     "seç",
+     "anlat",
+     "takıldığın yeri bul",
+     "basitleştir"
+    ],
+    "term": "Feynman tekniği",
+    "termText": "Basitçe anlatarak neyi anlamadığını bulmak.",
+    "source": "kaynak",
+    "water": "borudaki su",
+    "current": "kablodaki akım",
+    "riddle": "Unutma eğrisi",
+    "cycle": [
+     "hatırla",
+     "günlere yay",
+     "anlat"
+    ],
+    "recap": [
+     "**Basitçe** anlat",
+     "**Boşluğu** bul",
+     "Benzetmenin **sınırını** söyle"
+    ],
+    "close": "Şimdi sen anlat!"
+   }
+  },
+  "play": {
+   "title": "Kuzenine Anlat",
+   "intro": "On yaşındaki kuzenin her şeyi soruyor. O anladıysa sen de anlamışsındır.",
+   "rounds": [
+    {
+     "goal": "Geçen yıl 100 lira bütün sepete yetiyordu. Bu yıl tam dört ürüne yetiyor. Sepetin yeni fiyatını bul.",
+     "hint": "Altı üründen dördünü alabiliyorsan paran sepetin üçte ikisine yetiyor.",
+     "why": "150 liranın üçte ikisi 100 liradır. Sepet aynı, ama paranla daha az şey alıyorsun. Enflasyon budur."
+    },
+    {
+     "goal": "Ağır sözleri, kuzeninin anlayacağı sözlerle eşle.",
+     "hint": "Her sözü bir örnekle düşün: market, sınav, takvim.",
+     "why": "Kendi sözlerinle söyleyebildiğin şeyi gerçekten biliyorsundur."
+    },
+    {
+     "goal": "Feynman tekniğinin dört adımını sıraya koy.",
+     "hint": "Nerede takıldığını görmek için önce anlatmış olman gerekir.",
+     "why": "Seç, anlat, takıldığın yeri bul, basitleştir. Gerekirse bir tur daha dönersin."
+    },
+    {
+     "goal": "Anlatımın bir yerinde halka eksik ve kuzenin orada kopuyor. O boşluğa dokun.",
+     "hint": "Her halka bir sonrakine yol açmalı. Nerede “Nasıl yani?” diye sorarsın?",
+     "why": "Buhar kendiliğinden yağmur olmaz, önce soğuyup bulut olur. Eksik halkayı bulmak, neyi öğreneceğini bulmaktır."
+    },
+    {
+     "goal": "Elektrik borudaki suya benzer. Peki ikisini de kesersen ne dökülür? Ayarla ve kes.",
+     "hint": "Kopan bir lamba kablosunu düşün. Yerde elektrik birikiyor mu?",
+     "why": "Su dökülür, elektrik dökülmez, akım durur. Benzetmenin sınırını söylemek de anlatmanın parçasıdır."
+    }
+   ],
+   "label": {
+    "puzzled": "Nasıl yani?",
+    "cheers": [
+     "Param küçülmüş!",
+     "Şimdi oldu!",
+     "Hep böyle anlat!",
+     "Ha, bulut olmuş!",
+     "Demek farkı bu!"
+    ],
+    "jump": "Bir yerde koptum.",
+    "limit": "Tıpkı su gibi mi?",
+    "price": "Sepetin fiyatı",
+    "unit": "lira",
+    "money": 100,
+    "start": 100,
+    "low": 100,
+    "high": 300,
+    "step": 10,
+    "answer": 150,
+    "simpler": "Kolay anlatımı",
+    "terms": [
+     "Enflasyon",
+     "Geri çağırma",
+     "Aralık etkisi"
+    ],
+    "plain": [
+     "Aynı para daha az şey alır",
+     "Kitaba bakmadan akla getirirsin",
+     "Günlere yayarsan unutmazsın"
+    ],
+    "first": "İlk adım en üstte",
+    "steps": [
+     "Bir konu seç",
+     "Bir çocuğa anlatır gibi anlat",
+     "Takıldığın yeri bul, kaynağa dön",
+     "Daha basit anlat"
+    ],
+    "tap": "Kopuk yer",
+    "chain": [
+     "Güneş denizi ısıtır",
+     "Su buharlaşır",
+     "Yağmur yağar",
+     "Nehirler dolar",
+     "Su denize döner"
+    ],
+    "between": [
+     "1 ile 2 arası",
+     "2 ile 3 arası",
+     "3 ile 4 arası",
+     "4 ile 5 arası"
+    ],
+    "found": "Buhar soğur, bulut olur",
+    "water": "borudaki su",
+    "current": "kablodaki akım",
+    "spills": [
+     "Su dökülür",
+     "Elektrik dökülür"
+    ]
+   }
+  }
+ }
+]

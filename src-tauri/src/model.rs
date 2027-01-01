@@ -83,6 +83,8 @@ pub struct Profile {
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize, Hash)]
 #[serde(rename_all = "lowercase")]
 pub enum ProviderId {
+    /// Kullanıcının kendi sohbeti: istek ve cevap panoyla taşınır, anahtar yoktur.
+    Chat,
     #[default]
     Anthropic,
     Openai,
@@ -93,7 +95,8 @@ pub enum ProviderId {
 }
 
 impl ProviderId {
-    pub const ALL: [ProviderId; 6] = [
+    pub const ALL: [ProviderId; 7] = [
+        ProviderId::Chat,
         ProviderId::Anthropic,
         ProviderId::Openai,
         ProviderId::Gemini,
@@ -104,6 +107,7 @@ impl ProviderId {
 
     pub fn as_str(self) -> &'static str {
         match self {
+            ProviderId::Chat => "chat",
             ProviderId::Anthropic => "anthropic",
             ProviderId::Openai => "openai",
             ProviderId::Gemini => "gemini",
@@ -121,7 +125,7 @@ impl ProviderId {
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum VoiceEngine {
-    /// Dile uygun Windows sesi varsa onu, yoksa Gemini anahtarı varsa onu kullan.
+    /// Bilgisayarda dile uygun ses varsa onu, yoksa Gemini anahtarı varsa onu kullan.
     #[default]
     Auto,
     System,
@@ -149,6 +153,8 @@ pub struct Settings {
     pub reduced_motion: bool,
     /// Windows'ta animasyonlar kapalıyken gösterilen soru yanıtlandı mı?
     pub motion_chosen: bool,
+    /// Film ve oyun her ders için baştan mı yazılsın? Seçilmediyse sağlayıcıya göre belirlenir.
+    pub animated: Option<bool>,
 }
 
 impl Default for Settings {
@@ -156,7 +162,8 @@ impl Default for Settings {
         Self {
             language: Lang::En,
             language_chosen: false,
-            provider: ProviderId::Anthropic,
+            // Anahtarı ve parası olmayan da başlayabilsin.
+            provider: ProviderId::Chat,
             models: Default::default(),
             ollama_url: "http://localhost:11434".into(),
             compatible_url: String::new(),
@@ -168,11 +175,17 @@ impl Default for Settings {
             video_volume: 1.0,
             reduced_motion: false,
             motion_chosen: false,
+            animated: None,
         }
     }
 }
 
 impl Settings {
+    /// Kullanıcının bilgisayarındaki küçük modeller bunu çoğunlukla başaramaz ve uzun sürer.
+    pub fn animates(&self) -> bool {
+        self.animated.unwrap_or(self.provider != ProviderId::Ollama)
+    }
+
     pub fn model(&self) -> String {
         self.models
             .get(self.provider.as_str())
@@ -196,6 +209,17 @@ pub fn level_name(level: u8) -> &'static str {
     }
 }
 
+/// Yüklenen belgelere ne kadar bağlı kalınacağı.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum SourceMode {
+    /// Belge temel alınır, belgede olmayan ilgili bilgiler de eklenebilir.
+    #[default]
+    Reference,
+    /// Yalnızca belgedeki bilgiler, ama hepsi öğretilir.
+    Strict,
+}
+
 #[derive(Debug, Clone, Deserialize)]
 pub struct JourneyRequest {
     pub topic: String,
@@ -203,6 +227,8 @@ pub struct JourneyRequest {
     pub goal: String,
     #[serde(default)]
     pub files: Vec<std::path::PathBuf>,
+    #[serde(default)]
+    pub source_mode: SourceMode,
     pub from_level: u8,
     pub to_level: u8,
     pub days: u32,
@@ -232,6 +258,9 @@ pub struct Attachment {
     pub pages: u32,
 }
 
+/// Ders videosu ile ders notunun şu anki görünümü. Çizimler değişince bir artırılır.
+pub const LOOK: u32 = 2;
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct Journey {
     pub id: String,
@@ -250,12 +279,17 @@ pub struct Journey {
     #[serde(default)]
     pub attachments: Vec<Attachment>,
     #[serde(default)]
+    pub source_mode: SourceMode,
+    #[serde(default)]
     pub units: Vec<Unit>,
     pub stages: Vec<Stage>,
     #[serde(default)]
     pub xp: u32,
     #[serde(default)]
     pub completed_at: Option<String>,
+    /// Derslerin hangi görünümle çizildiği; geride kalanlar yeniden çizilir (bkz. store.rs).
+    #[serde(default)]
+    pub look: u32,
 }
 
 impl Journey {
@@ -266,6 +300,15 @@ impl Journey {
 
     pub fn done(&self) -> usize {
         self.stages.iter().filter(|stage| stage.progress.completed_at.is_some()).count()
+    }
+
+    /// Oyun bölümü 0.2.0 ile geldi: quizi daha önce geçilmiş basamaklarda oynanmış sayılır.
+    pub fn upgraded(mut self) -> Self {
+        for stage in &mut self.stages {
+            let progress = &mut stage.progress;
+            progress.game_done |= progress.quiz_done || progress.completed_at.is_some();
+        }
+        self
     }
 }
 
@@ -287,6 +330,8 @@ pub struct Stage {
     pub task_idea: String,
     /// Kullanıcının belgelerinden bu basamağa düşen bilgiler.
     pub source_notes: String,
+    /// Yalnızca kaynağa bağlı yolculukta: bu basamağın öğrettiği kaynak bölümleri (0'dan başlar).
+    pub sources: Vec<usize>,
     pub day_start: u32,
     pub day_end: u32,
     pub progress: StageProgress,
@@ -297,6 +342,7 @@ pub struct Stage {
 pub struct StageProgress {
     pub video_done: bool,
     pub notes_done: bool,
+    pub game_done: bool,
     pub quiz_done: bool,
     pub quiz_attempts: u32,
     /// İlk denemede doğru yanıt yüzdesi (en iyi deneme).
@@ -385,17 +431,67 @@ pub struct Section {
     pub tip: String,
 }
 
-#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct Term {
     pub term: String,
     pub meaning: String,
 }
 
+/// Quizden önceki mini oyunların içeriği; kuralları `game.rs` denetler.
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Game {
+    /// Sinyal avı: yakalanacakların kuralı, kurala uyanlar ve uymayanlar.
+    pub rule: String,
+    pub hits: Vec<String>,
+    pub misses: Vec<String>,
+    /// Bellek matrisi: terim ve anlamı.
+    pub pairs: Vec<Term>,
+    /// Şifre çözücü: harfleri dizilecek sözcük ve ipucu.
+    pub words: Vec<Word>,
+    /// Konuya özel oyun; yazılamadıysa yalnızca yukarıdakiler oynanır.
+    pub lab: Option<Lab>,
+}
+
+/// Yapay zekânın bu ders için yazdığı oyun. Kod yalnızca arayüzün kilitli alanında çalışır.
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Lab {
+    pub title: String,
+    pub intro: String,
+    pub code: String,
+}
+
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Word {
+    pub word: String,
+    pub hint: String,
+}
+
+/// Dersin filmi: ya yapay zekânın bu ders için yazdığı program ya da hazır sahneler.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(default)]
 pub struct Script {
     pub scenes: Vec<Scene>,
+    /// Canlandırma kodu; yalnızca arayüzün kilitli alanında çalışır. Boşsa `scenes` çizilir.
+    pub program: String,
+    /// Programın sırayla anlattığı cümleler.
+    pub lines: Vec<String>,
+    /// Canlandırma istendi ama çalışan bir program çıkmadı.
+    pub fell_back: bool,
+}
+
+impl Script {
+    /// Seslendirilecek metinler, sırasıyla.
+    pub fn spoken(&self) -> Vec<&str> {
+        if self.program.is_empty() {
+            self.scenes.iter().map(|scene| scene.narration.as_str()).collect()
+        } else {
+            self.lines.iter().map(String::as_str).collect()
+        }
+    }
 }
 
 /// Ders videosunun bir sahnesi. Kullanılmayan alanlar boş gelir.
@@ -428,7 +524,7 @@ pub struct Link {
     pub label: String,
 }
 
-/// Sahnelerin seslendirmesi: her sahne için dosya, süre ve sözcük zamanları.
+/// Dersin seslendirmesi: her metin için dosya, süre ve sözcük zamanları.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(default)]
 pub struct Voice {
@@ -486,8 +582,24 @@ mod tests {
     }
 
     #[test]
+    fn journeys_from_before_the_game_part_keep_their_place() {
+        let journey: Journey = serde_json::from_str(
+            r#"{"id":"j","title":"T","topic":"K","language":"tr","from_level":0,"to_level":2,
+                "days":7,"minutes_per_day":30,"created_at":"","stages":[
+                {"progress":{"video_done":true,"notes_done":true,"quiz_done":true}},
+                {"progress":{"video_done":true,"notes_done":true}}]}"#,
+        )
+        .unwrap();
+        assert_eq!(journey.source_mode, SourceMode::Reference);
+        let played: Vec<_> =
+            journey.upgraded().stages.iter().map(|stage| stage.progress.game_done).collect();
+        assert_eq!(played, [true, false], "gecilmis quiz yeniden kilitlenmemeli");
+    }
+
+    #[test]
     fn settings_from_older_versions_still_load() {
-        let settings: Settings = serde_json::from_str(r#"{"language":"tr"}"#).unwrap();
+        let settings: Settings =
+            serde_json::from_str(r#"{"language":"tr","provider":"anthropic"}"#).unwrap();
         assert_eq!(settings.language, Lang::Tr);
         assert_eq!(settings.model(), "claude-opus-5-6");
         assert_eq!(settings.ollama_url, "http://localhost:11434");
