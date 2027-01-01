@@ -1,6 +1,7 @@
 // Yapay zekânın yazdığı programın kullanabildiği her şey. Adlar `src-tauri/src/ai/studio/` içindeki tanıtımla aynıdır.
 export { all, after, chain, curves, forever, stagger, tween, wait } from './flow.js';
 export { TINT, amount, blend, fade, glow, number, panel, sphere, tagged, word } from './draw.js';
+export { theme } from './theme.js';
 export { Drawing, Group, column, grid, ring, row } from './node.js';
 export { Arrow, Ball, Box, Bubble, Counter, Icon, Label, Meter, Particles, Path, Stream, Title, Wave } from './shapes.js';
 export { Cells, Change, Phrase, Recap, Steps, Table, Timeline } from './lists.js';

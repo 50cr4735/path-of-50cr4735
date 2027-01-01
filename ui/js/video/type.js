@@ -4,7 +4,8 @@ const SERIF = '"Libertinus Serif", "Noto Serif SC", "Microsoft YaHei", serif';
 const DISPLAY = 'Bahnschrift, "DIN Alternate", "Segoe UI Variable Display", "Microsoft YaHei UI", "Microsoft YaHei", "Noto Sans SC", "Noto Sans", sans-serif';
 const SANS = '"Segoe UI Variable Text", "Segoe UI", "Microsoft YaHei UI", "Microsoft YaHei", "Noto Sans", sans-serif';
 const MONO = '"Cascadia Mono", "Cascadia Code", Consolas, "Noto Sans Mono", "Microsoft YaHei", monospace';
-const FAMILY = { display: DISPLAY, sans: SANS, mono: MONO, serif: SERIF };
+/** Yazı aileleri; filmin görünümü `display` ailesini değiştirebilir. */
+export const FAMILY = { display: DISPLAY, sans: SANS, mono: MONO, serif: SERIF };
 
 // Satır sonunda bölünebilecek parçalar: boşlukla ayrılan sözcükler ve tek tek Çince
 // karakterler. Noktalama öncekine, açılış işaretleri sonrakine yapışır.

@@ -2,7 +2,8 @@
 import { randomFrom } from '../random.js';
 import { C, W, ease, lerp, unit } from '../video/look.js';
 import { curves, tween } from './flow.js';
-import { PLATE, TINT, amount, blend, emblem, fade, glow, lay, panel, rich, sphere, tagged, tone, type, upper, word } from './draw.js';
+import { amount, blend, emblem, fade, glow, lay, panel, rich, sphere, tagged, tone, type, upper, word } from './draw.js';
+import { mood } from './mood.js';
 import { Node, now } from './node.js';
 
 const point = (target) => (typeof target?.spot === 'function' ? target.spot() : target);
@@ -25,11 +26,11 @@ export class Title extends Node {
   draw(g) {
     const p = ease(this.shown), block = type.fit(this.text, { width: 620, height: 96, max: 46, min: 24, rows: 2, weight: 700, family: 'display', leading: 1.1, balance: true }), own = g.globalAlpha;
     const top = 62 - block.height;
-    g.fillStyle = C.cyan;
+    g.fillStyle = C.accent;
     g.fillRect(-250 * p, top - 12, 500 * p, 2);
     g.globalAlpha = own * ease((this.shown - 0.2) / 0.6);
-    if (this.over) word(g, upper(this.over), 0, top - 26, { size: 17, color: C.soft, align: 'center', spacing: 3 });
-    type.draw(block, 0, top + 12 * (1 - p), { color: '#f4feff', align: 'center', ctx: g });
+    if (this.over) word(g, upper(this.over), 0, top - 26, { size: 17, color: C.muted, align: 'center', spacing: 3 });
+    type.draw(block, 0, top + 12 * (1 - p), { color: C.ink, align: 'center', ctx: g });
     g.globalAlpha = own;
   }
 }
@@ -134,7 +135,7 @@ export class Ball extends Node {
     sphere(g, 0, 0, r, tint, this.sign);
     if (text) {
       const { size } = type.fit(text, { width: r * 1.6, max: r * 0.95, min: 9, rows: 1, weight: 700, family: 'display' });
-      word(g, text, 0, size * 0.35, { size, weight: 700, color: '#041018', align: 'center' });
+      word(g, text, 0, size * 0.35, { size, weight: 700, color: C.on, align: 'center' });
     }
     if (this.label) tagged(g, this.label, 0, r + 28);
   }
@@ -177,7 +178,7 @@ export class Box extends Node {
       g.drawImage(emblem(icon, tint), -w / 2 + 46 - 160 * k, -160 * k, 320 * k, 320 * k);
     }
     lay(g, this.text, this.head, icon ? left : x, top, { accent: tint, align: icon ? 'left' : 'center' });
-    if (this.foot) lay(g, this.note, this.foot, icon ? left : x, top + this.head.height + 6, { color: '#a9bfd0', accent: tint, align: icon ? 'left' : 'center' });
+    if (this.foot) lay(g, this.note, this.foot, icon ? left : x, top + this.head.height + 6, { color: C.muted, accent: tint, align: icon ? 'left' : 'center' });
     g.globalAlpha = own;
   }
 }
@@ -211,7 +212,7 @@ export class Bubble extends Node {
       const way = side === 'right' ? 1 : -1;
       body.moveTo(way * (x - 1), -14); body.lineTo(way * (x + 24), 10); body.lineTo(way * (x - 1), 20);
     }
-    g.fillStyle = blend(PLATE, tint, 0.16 + 0.2 * lit);
+    g.fillStyle = blend(C.plate, tint, 0.16 + 0.2 * lit);
     g.fill(body);
     g.strokeStyle = fade(tint, 0.75);
     g.lineWidth = 2;
@@ -275,7 +276,7 @@ export class Arrow extends Node {
     const { tint, thick, lit } = this, p = ease(this.shown), long = Math.max(1, this.long), own = g.globalAlpha * unit(this.alpha);
     g.save();
     g.globalAlpha = own;
-    g.strokeStyle = blend(tint, '#ffffff', lit * 0.7);
+    g.strokeStyle = blend(tint, C.bright, lit * 0.7);
     g.lineWidth = thick * (1 + 0.5 * lit);
     g.lineCap = g.lineJoin = 'round';
     if (this.dashed) g.setLineDash([thick * 2.2, thick * 2.6]);
@@ -294,13 +295,13 @@ export class Arrow extends Node {
       if (pulse.p < 0 || pulse.p > 1) continue;
       const q = this.at(pulse.p);
       glow(g, q.x, q.y, 30, pulse.tint, 1);
-      glow(g, q.x, q.y, 11, '#ffffff', 1);
+      glow(g, q.x, q.y, 11, C.bright, 1);
     }
     if (this.label) {
       const a = this.at(0.47), b = this.at(0.53), turn = Math.atan2(b.y - a.y, b.x - a.x), q = this.at(0.5), side = this.bend > 0 ? 1 : -1;
       const wide = type.fit(this.label, { width: 400, max: 22, rows: 1, weight: 700, family: 'display' }).width / 2, far = 22 + Math.abs(Math.sin(turn)) * wide;
       g.globalAlpha = own * ease((this.shown - 0.5) * 2);
-      tagged(g, this.label, q.x - Math.sin(turn) * far * side, q.y + Math.cos(turn) * far * side + 8, { color: blend(tint, '#ffffff', 0.35) });
+      tagged(g, this.label, q.x - Math.sin(turn) * far * side, q.y + Math.cos(turn) * far * side + 8, { color: blend(tint, C.bright, 0.35) });
     }
     g.restore();
   }
@@ -388,7 +389,8 @@ export class Path extends Node {
     points.slice(0, count).forEach((q, i) => { if (i) line.lineTo(q.x, q.y); else line.moveTo(q.x, q.y); });
     if (this.closed && p >= 1) line.closePath();
     if (this.fill) {
-      g.globalAlpha = own * (0.28 + 0.3 * lit) * ease((this.shown - 0.4) / 0.6);
+      // Görünümünü seçen filmde adı verilen renk boyadır: arkası görünmez.
+      g.globalAlpha = own * (mood.chosen && this.fill !== true ? 1 : 0.28 + 0.3 * lit) * ease((this.shown - 0.4) / 0.6);
       g.fillStyle = tone(this.fill === true ? tint : this.fill);
       g.fill(line);
     }
@@ -400,7 +402,7 @@ export class Path extends Node {
       g.stroke(line);
     }
     g.globalAlpha = own;
-    g.strokeStyle = blend(tint, '#ffffff', lit * 0.6);
+    g.strokeStyle = blend(tint, C.bright, lit * 0.6);
     g.lineWidth = thick;
     if (this.dashed) g.setLineDash([thick * 2.2, thick * 2.6]);
     g.stroke(line);
@@ -461,7 +463,7 @@ export class Particles extends Node {
   draw(g) {
     const { width: w, height: h, r, tint } = this;
     if (this.wall) {
-      g.fillStyle = 'rgba(4, 12, 22, .55)';
+      g.fillStyle = fade(C.graph, 0.55);
       g.strokeStyle = fade(tint, 0.6);
       g.lineWidth = 2.5;
       g.beginPath();
@@ -527,7 +529,7 @@ export class Meter extends Node {
     if (kind === 'dial') {
       const r = w / 2 - 10, y = h / 2 - 22, from = Math.PI * 1.02, span = Math.PI * 0.96;
       g.lineWidth = 15;
-      g.strokeStyle = '#123149';
+      g.strokeStyle = C.track;
       g.beginPath();
       g.arc(0, y, r, from, from + span);
       g.stroke();
@@ -538,23 +540,23 @@ export class Meter extends Node {
         g.stroke();
       }
       const turn = from + span * part, x2 = Math.cos(turn) * (r - 20), y2 = y + Math.sin(turn) * (r - 20);
-      g.strokeStyle = '#f2fdff';
+      g.strokeStyle = C.ink;
       g.lineWidth = 4;
       g.beginPath();
       g.moveTo(0, y);
       g.lineTo(x2, y2);
       g.stroke();
       glow(g, x2, y2, 26, tint, 0.9);
-      g.fillStyle = '#f2fdff';
+      g.fillStyle = C.ink;
       g.beginPath();
       g.arc(0, y, 8, 0, 7);
       g.fill();
-      word(g, text, 0, y + 42, { size: 30, weight: 700, color: '#f2fdff', align: 'center' });
+      word(g, text, 0, y + 42, { size: 30, weight: 700, color: C.ink, align: 'center' });
       if (this.label) word(g, this.label, 0, y + 70, { size: 20, color: C.muted, align: 'center' });
       return;
     }
     const tank = kind === 'tank', r = tank ? 14 : h / 2;
-    g.fillStyle = '#0b1c2e';
+    g.fillStyle = C.well;
     g.strokeStyle = fade(tint, 0.6);
     g.lineWidth = 2.5;
     g.beginPath();
@@ -563,7 +565,7 @@ export class Meter extends Node {
     g.save();
     g.clip();
     const light = tank ? g.createLinearGradient(0, h / 2, 0, -h / 2) : g.createLinearGradient(-w / 2, 0, w / 2, 0);
-    light.addColorStop(0, blend(tint, '#02050b', 0.45));
+    light.addColorStop(0, blend(tint, C.shade, 0.45));
     light.addColorStop(1, tint);
     g.fillStyle = light;
     g.beginPath();
@@ -580,7 +582,7 @@ export class Meter extends Node {
       tagged(g, text, 0, 9, { size: 26 });
       if (this.label) tagged(g, this.label, 0, h / 2 + 32);
     } else {
-      word(g, text, w / 2, -h / 2 - 12, { size: 26, weight: 700, color: '#f2fdff', align: 'right' });
+      word(g, text, w / 2, -h / 2 - 12, { size: 26, weight: 700, color: C.ink, align: 'right' });
       if (this.label) word(g, this.label, -w / 2, -h / 2 - 12, { size: 22, color: C.muted });
     }
   }

@@ -48,7 +48,7 @@ export function caption(ctx, type, text, chunks, words, t, seconds) {
   chunk.lines.forEach((line, i) => {
     let x = (W - line.width) / 2;
     const a = Math.min(line.to, Math.max(line.from, word?.from ?? 0)), b = Math.min(line.to, Math.max(line.from, word?.to ?? 0));
-    for (const [from, to, color] of [[line.from, a, C.text], [a, b, C.cyan], [b, line.to, '#8ba0b3']]) {
+    for (const [from, to, color] of [[line.from, a, C.text], [a, b, C.accent], [b, line.to, C.later]]) {
       const part = text.slice(from, to);
       ctx.fillStyle = color;
       ctx.fillText(part, x, top + i * PITCH + 27);

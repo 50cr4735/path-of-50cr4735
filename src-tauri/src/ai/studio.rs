@@ -79,19 +79,29 @@ pub fn length(journey: &Journey, notes: &Notes) -> (u32, u32) {
     ((sections * 18).clamp(80, 200), (sections * 30).clamp(130, 320))
 }
 
-/// İlk istek: programın yazılması.
-pub fn write(
-    kind: Kind,
-    profile: &Profile,
-    journey: &Journey,
-    index: usize,
-    notes: &Notes,
-) -> Request {
+/// Programdan ne beklendiği. `notes`: aynı cevapta yazılacaksa henüz yoktur.
+fn task(kind: Kind, journey: &Journey, notes: Option<&Notes>) -> String {
     let strict = Course::from(journey).material == Material::Strict;
     let language = journey.language.prompt_name();
-    let task = match kind {
+    match kind {
         Kind::Film => {
-            let (from, to) = length(journey, notes);
+            let by_section = "one chapter for each section of the notes, plus an opening and the \
+recap";
+            let size = if strict && notes.is_none() {
+                format!(
+                    "18 to 30 seconds for each section of the notes, but at least 80 and at most \
+320 in all, told in one call of stage.say for every 7 seconds and in {by_section}"
+                )
+            } else {
+                let (from, to) = notes.map_or((80, 130), |notes| length(journey, notes));
+                format!(
+                    "{from} to {to} seconds, told in {least} to {most} calls of stage.say and in \
+{chapters}",
+                    least = from / 7,
+                    most = to / 7,
+                    chapters = if to > 130 { by_section } else { "6 to 8 chapters" },
+                )
+            };
             let coverage = if strict {
                 "Every section of the notes has its part in the film. Everything in the picture \
 and in the narration comes from the notes: no other facts, figures, examples or comparisons."
@@ -100,8 +110,7 @@ and in the narration comes from the notes: no other facts, figures, examples or 
 them. It makes their core idea obvious, and what it leaves out does not matter."
             };
             format!(
-                "Write the film of this lesson: {from} to {to} seconds, told in {least} to {most} \
-calls of stage.say and in {chapters}.
+                "Write the film of this lesson: {size}.
 
 - {coverage}
 - Everything the learner hears or sees is in {language}: narration, labels, the title, chapter \
@@ -111,15 +120,8 @@ called an example.
 - The narration speaks to the learner directly. It uses their first name at most once and never \
 says your own name.
 
-Decide three things before you write: the question that leads the film, the one model or scene \
-that carries it, and what moves during each sentence. Then work out the positions.",
-                least = from / 7,
-                most = to / 7,
-                chapters = if to > 130 {
-                    "one chapter for each section of the notes, plus an opening and the recap"
-                } else {
-                    "6 to 8 chapters"
-                },
+Decide four things before you write: the question that leads the film, the place where it \
+happens, the one model or scene that carries the film, and what moves during each sentence. Then work out the positions."
             )
         }
         Kind::Game => format!(
@@ -138,7 +140,17 @@ scene lets them try it out. Then plan the rounds and check the answer of each on
                 "The rounds use what the notes teach."
             },
         ),
-    };
+    }
+}
+
+/// İlk istek: programın yazılması.
+pub fn write(
+    kind: Kind,
+    profile: &Profile,
+    journey: &Journey,
+    index: usize,
+    notes: &Notes,
+) -> Request {
     let prompt = format!(
         "{context}
 Lesson notes:
@@ -151,6 +163,7 @@ Lesson notes:
 Reply with the program as `code`.",
         context = stage_context(journey, index, ""),
         notes = notes_text(notes),
+        task = task(kind, journey, Some(notes)),
     );
     let name = match kind {
         Kind::Film => "film",
@@ -163,8 +176,54 @@ Reply with the program as `code`.",
     request
 }
 
+/// Kullanıcının kendi sohbetinde film ile oyun dersin geri kalanıyla aynı cevapta istenir:
+/// her ayrı istek elle taşınan bir kopyalama daha demektir. `request`: dersin isteği.
+pub fn with_lesson(mut request: Request, journey: &Journey) -> Request {
+    let guide = format!(
+        "{KIT}\n{}{}```\n\n{}{}```\n",
+        include_str!("studio/film.md"),
+        include_str!("studio/film.js"),
+        include_str!("studio/play.md"),
+        include_str!("studio/game.js"),
+    );
+    request.parts.insert(0, Part::Text(guide));
+    request.parts.push(Part::Text(format!(
+        "The stage also gets a film and a game of its own. Both are programs written with the kit \
+described at the beginning, and both are about the notes you have just written. `script` and \
+`game` are still needed: they take over when a program does not run. Give the programs the same \
+care as if each of them were the only thing asked for.
+
+# The program of the film
+{film}
+
+# The program of the game
+{game}",
+        film = task(Kind::Film, journey, None),
+        game = task(Kind::Game, journey, None),
+    )));
+    request.programs = true;
+    request
+}
+
+/// Ders cevabında eksik kalan program aynı sohbetten istenir. `request`: `write` isteği.
+pub fn still_missing(kind: Kind, mut request: Request) -> Request {
+    request.said = request.parts.len();
+    let what = match kind {
+        Kind::Film => "film",
+        Kind::Game => "game",
+    };
+    request.parts.push(Part::Text(format!(
+        "Now write the whole program of the {what}, from its first line to its last. Everything \
+said above about the kit and about the {what} applies."
+    )));
+    request
+}
+
+/// Bundan kısa metin program sayılmaz.
+pub const LEAST: usize = 200;
+
 pub fn check(program: &mut Program) -> Result<(), String> {
-    if program.code.trim().len() < 200 {
+    if program.code.trim().len() < LEAST {
         Err("there is no program in `code`".into())
     } else {
         Ok(())
@@ -282,7 +341,7 @@ struct Edit {
 
 impl Repair {
     pub fn apply(&mut self, program: &str) -> Result<(), String> {
-        if self.code.trim().len() >= 200 {
+        if self.code.trim().len() >= LEAST {
             return Ok(());
         }
         let mut code = program.to_string();
@@ -336,6 +395,30 @@ mod tests {
             assert!(text.matches("```").count().is_multiple_of(2), "kod bloklari kapanmali");
         }
         walk(&repair_schema(), 1);
+    }
+
+    #[test]
+    fn one_request_can_ask_for_the_lesson_and_both_programs() {
+        for journey in [journey(), with_material(SourceMode::Strict)] {
+            let lesson = crate::ai::prompts::lesson(&Profile::default(), &journey, 1, "", None);
+            let request = with_lesson(lesson, &journey);
+            let text = joined(&request);
+            assert!(request.programs && text.starts_with(KIT));
+            for part in
+                ["function* film(stage)", "function game(stage)", "# The program of the game"]
+            {
+                assert!(text.contains(part), "{part}");
+            }
+            assert_eq!(text.matches(KIT).count(), 1);
+            let fences = text.lines().filter(|line| line.starts_with("```")).count();
+            assert!(fences.is_multiple_of(2), "kod bloklari kapanmali");
+        }
+        let strict = task(Kind::Film, &with_material(SourceMode::Strict), None);
+        assert!(strict.contains("18 to 30 seconds for each section"));
+        let first = write(Kind::Game, &Profile::default(), &journey(), 1, &notes(3));
+        let parts = first.parts.len();
+        let missing = still_missing(Kind::Game, first);
+        assert_eq!((missing.said, missing.parts.len()), (parts, parts + 1));
     }
 
     #[test]

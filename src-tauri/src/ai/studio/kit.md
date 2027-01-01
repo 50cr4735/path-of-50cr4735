@@ -31,7 +31,7 @@ clamp(value) -> 0..1, lerp(a, b, part), ease(part)
 
 The last argument of every piece is an object of options. All of them take x and y (the centre of the piece; without them the centre of the free area), scale, angle (degrees), alpha, tint, z (higher is drawn in front) and hud: true (the camera does not move it).
 
-tint is one of cyan (the default), amber, violet, teal, rose, green, blue, orange, white, grey, or a CSS colour.
+tint is one of cyan, amber, violet, teal, rose, green, blue, orange, white, grey, or a CSS colour. The background is always dark navy and texts are white.
 
 A piece cannot be seen before its `show()`. These are flows:
 ```
@@ -49,7 +49,7 @@ Label(text, { size 34, width 0, align 'center' | 'left', color 'white' })
     width makes it wrap; with align 'left' x is its left edge. Flow: write(newText), also for a Box and a Bubble
 Title(text, { over })                 the big title with a line of light, centred at (640, 540); over is a small line above it
 Counter({ value, unit, digits 0, size 60, label })                 a number; tween its value
-Icon('🌍', { size 100, label, natural false })                     an emoji as a hologram in the tint; natural: true keeps its own colours
+Icon('🌍', { size 100, label, natural false })                     an emoji; in a game it is a hologram in the tint, and natural: true keeps its own colours
 Ball(text, { r 40, sign, label })                                   a lit sphere: atom, planet, particle, node. sign is '+' or '−'
 Box(text, { width 280, height, icon, note, size 28 })              a plate: an emoji at the left, a text, a smaller note below it
 Bubble(text, { width 340, side 'left' | 'right' | 'bottom', who }) speech; side is where its tail points
@@ -58,7 +58,7 @@ Arrow(from, to, { thick 4, bend 0, label, dashed, both, gap 12, tip true })
     Flow: send(count, seconds, tint) lets pulses of light travel along it. tween(arrow, { stream: 1 }) keeps light flowing.
 Path([[x, y], ...], { thick 4, smooth, closed, fill, dashed, tip })
     a line or shape that draws itself. Without x and y its points are places in the picture; with x and y they are measured from there.
-    fill is true or a colour. Flows: morph(newPoints, seconds), ride(piece, seconds, { from 0, to 1, turn }) moves a piece along it. at(0..1) -> { x, y }
+    fill: true is a see-through film of the tint; a colour (in a film) covers like paint. Flows: morph(newPoints, seconds), ride(piece, seconds, { from 0, to 1, turn }) moves a piece along it. at(0..1) -> { x, y }
 Stream(path | arrow | points, { count 12, speed 120, r 7, sign, natural: '🚗' })     particles that flow along it: current, blood, traffic, data
 Particles({ width 320, height 220, count 30, speed 90, spread 1, r 8, wall, sign, other: 'rose', share 0..1 })
     particles in a space: gas, crowd, solution. wall draws the vessel; share is the part that has the tint `other`.

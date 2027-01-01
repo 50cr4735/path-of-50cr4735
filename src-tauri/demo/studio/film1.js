@@ -1,4 +1,6 @@
 // Hatırlayarak Çalış: bir sayfa kapanınca akılda ne kalır, nasıl daha çok kalır?
+theme({ accent: 'cyan', letters: 'book' });
+
 function* film(stage) {
   const { host } = stage, { say, label } = T, chapters = (i) => stage.chapter(T.chapters[i]);
   const LONG = [0.92, 1, 0.84, 0.96, 0.62, 0.98, 0.88, 1, 0.54], MISSED = [2, 5, 7];

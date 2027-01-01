@@ -1,4 +1,6 @@
 // Anlatarak Öğren: ezberlenen cümle bir çocuğun sorusuna dayanmaz; anlatmak eksik parçayı gösterir.
+theme({ accent: 'green' });
+
 function* film(stage) {
   const { host } = stage, { say, label } = T, chapters = (i) => stage.chapter(T.chapters[i]);
 

@@ -2,6 +2,8 @@
 // Buradaki iletileri kullanıcı değil, kodu düzeltecek yapay zekâ okur; bu yüzden İngilizcedir.
 import { H, STRIP, W } from '../video/look.js';
 import { FPS, start as begun } from './flow.js';
+import { ROUND } from './host.js';
+import { mood } from './mood.js';
 import { now } from './node.js';
 import { opened, scene } from './play.js';
 import { Stage } from './stage.js';
@@ -88,6 +90,7 @@ export class Ledger {
   }
 }
 
+const around = ({ x, y, r }) => ({ x1: x - r * 0.9, x2: x + r * 0.9, y1: y - r * 0.9, y2: y + r * 0.9 });
 const meet = (a, b) => Math.max(0, Math.min(a.x2, b.x2) - Math.max(a.x1, b.x1)) * Math.max(0, Math.min(a.y2, b.y2) - Math.max(a.y1, b.y1));
 const area = (a) => Math.max(1, (a.x2 - a.x1) * (a.y2 - a.y1));
 /** Alanı dolu parçalar: üstlerine denk gelen yazı okunmaz. */
@@ -130,6 +133,21 @@ class Eye {
     this.faults.set(key, fresh);
   }
 
+  /** Manzaranın ne kadarı beyaz yazıyı okutmayacak kadar açık (0..1)? */
+  bright(view) {
+    const { tiny } = this;
+    tiny.save();
+    tiny.globalCompositeOperation = 'source-over';
+    tiny.fillStyle = '#08121f';
+    tiny.fillRect(0, 0, 64, 36);
+    tiny.scale(64 / W, 36 / H);
+    try { view.draw(tiny, this.stage); } finally { tiny.restore(); }
+    const { data } = tiny.getImageData(0, 0, 64, 31);
+    let light = 0;
+    for (let i = 0; i < data.length; i += 4) if (0.3 * data[i] + 0.59 * data[i + 1] + 0.11 * data[i + 2] > 115) light += 1;
+    return light / (data.length / 4);
+  }
+
   /** Parçanın ekrandaki kutusu. */
   box(node) {
     const { stage } = this, { x, y } = stage.toScreen(node), k = (node.grown * (node.hud ? 1 : stage.camera.zoom)) / 2;
@@ -141,6 +159,8 @@ class Eye {
     this.turn += 1;
     this.words = [];
     stage.draw(ctx);
+    const sky = stage.views.at(-1);
+    if (sky && sky.shown > 0.9 && !sky.broken && this.bright(sky) > 0.12) this.fault('sky', 'stage.backdrop: the scenery is too bright, and the white texts are hard to read on it. Paint it in dark colours, as the place looks at night');
     const calm = Math.abs(camera.zoom - 1) < 0.03 && Math.abs(camera.x - W / 2) < 8, { words } = this;
     const id = (node) => (node.$id ??= ++Eye.count), top = (node) => { let at = node; while (at.parent) at = at.parent; return at; };
     for (const { owner, text, high, ...box } of words) {
@@ -150,8 +170,8 @@ class Eye {
         if (high < 14.5 && text.trim().length > 1 && !owner.fine) this.fault(`s${id(owner)}`, `${name}: the text ${quote} is too small to read (${Math.round(high)} px, at least 17 is needed)`);
       }
       // 50cr4735 parçaların önünde çizilir.
-      const body = host.appear > 0.8 && (host.cornered ? { x1: 46, x2: 292, y1: 330, y2: 622 } : host.fronted ? { x1: 790, x2: 1200, y1: 70, y2: 622 } : null);
-      if (body && meet(box, body) > area(box) * 0.2) this.fault(`h${id(owner)}`, `${name}: the text ${quote} is hidden behind 50cr4735 (${host.cornered ? 'keep x < 320 with y > 300 free' : 'he stands at x 760..1230 now, keep to x < 720'})`);
+      const body = host.appear > 0.8 && (host.cornered || host.fronted) && !mood.neon ? around(ROUND[host.fronted ? 'front' : 'corner']) : host.appear > 0.8 && (host.cornered ? { x1: 46, x2: 292, y1: 330, y2: 622 } : host.fronted ? { x1: 790, x2: 1200, y1: 70, y2: 622 } : null);
+      if (body && meet(box, body) > area(box) * 0.2) this.fault(`h${id(owner)}`, `${name}: the text ${quote} is hidden behind 50cr4735 (${host.cornered ? mood.neon ? 'keep x < 320 with y > 300 free' : 'keep x < 290 with y > 360 free' : 'he stands at x 760..1230 now, keep to x < 720'})`);
       if (card.shown > 0.6 && !owner.hud && meet(box, { x1: 60, x2: 384, y1: 80, y2: card.about ? 250 : 84 + (card.high ?? 50) }) > area(box) * 0.2) this.fault(`c${id(owner)}`, `${name}: the text ${quote} runs into the concept card at the top left (keep x < 400 with y < 300 free while stage.term is shown)`);
     }
     for (let i = 0; i < words.length; i++) for (let j = i + 1; j < words.length; j++) {

@@ -29,7 +29,7 @@ use crate::state::{self, Piece, State, Status, lock};
 use crate::store::read_json;
 use crate::tts::{self, SystemVoice};
 use crate::video::{self, Chapter, Format, Upload};
-use crate::{jobs, plan, secrets, share, updater};
+use crate::{clipboard, jobs, plan, secrets, share, updater};
 
 type Shared<'a> = tauri::State<'a, State>;
 
@@ -917,6 +917,10 @@ pub async fn rehearsed(
     Ok(())
 }
 
+/// Sohbetin cevap olarak verebileceği düz metin dosyaları.
+const REPLY_FILES: [&str; 5] = ["txt", "md", "json", "js", "html"];
+const REPLY_BYTES: u64 = 4 << 20;
+
 // ---- Kullanıcının kendi sohbeti ---------------------------------------------------------
 
 #[tauri::command]
@@ -928,10 +932,12 @@ pub async fn chat_asks(state: Shared<'_>) -> Result<Vec<Ask>> {
 #[tauri::command]
 pub async fn chat_copy(app: AppHandle, state: Shared<'_>, id: u64, whole: bool) -> Result<()> {
     let text = state.desk.text(id, whole)?;
-    app.clipboard().write_text(text).map_err(|e| AppError::new(Code::Io, e.to_string()))
+    app.clipboard().write_text(text).map_err(|e| AppError::new(Code::Io, e.to_string()))?;
+    clipboard::watch(&app, id);
+    Ok(())
 }
 
-/// Cevabı alır; `text` yoksa panodan okur. Pano yalnızca kullanıcı düğmeye basınca okunur.
+/// Cevabı alır; `text` yoksa panodan okur.
 #[tauri::command]
 pub async fn chat_paste(
     app: AppHandle,
@@ -954,7 +960,26 @@ pub async fn chat_skip(state: Shared<'_>, id: u64) -> Result<()> {
 pub async fn chat_as_file(app: AppHandle, state: Shared<'_>, id: u64) -> Result<()> {
     let (folder, note) = state.desk.as_file(id)?;
     app.clipboard().write_text(note).map_err(|e| AppError::new(Code::Io, e.to_string()))?;
+    clipboard::watch(&app, id);
     show(&app, &folder, false)
+}
+
+/// Sohbetin dosya olarak verdiği cevabı alır; `path` yoksa dosyayı sorar. Seçilmediyse `false`.
+#[tauri::command]
+pub async fn chat_file(app: AppHandle, id: u64, path: Option<PathBuf>) -> Result<bool> {
+    spawn_blocking(move || {
+        let chosen = path.or_else(|| {
+            let dialog = file_dialog(&app)?.add_filter("TXT, MD, JSON, JS", &REPLY_FILES);
+            dialog.blocking_pick_file()?.into_path().ok()
+        });
+        let Some(path) = chosen else { return Ok(false) };
+        if std::fs::metadata(&path)?.len() > REPLY_BYTES {
+            return Err(AppError::new(Code::FileTooBig, "cevap dosyasi"));
+        }
+        let text = String::from_utf8_lossy(&std::fs::read(&path)?).into_owned();
+        app.state::<State>().desk.answer(id, text).map(|()| true)
+    })
+    .await?
 }
 
 /// Sohbete eklenecek dosyaları klasöründe gösterir.

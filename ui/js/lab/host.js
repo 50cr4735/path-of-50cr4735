@@ -1,10 +1,15 @@
 // 50cr4735'in canlandırmalı derste oyunculuğu: konuşur, anlatılan parçaya bakar, yer değiştirir.
-import { FACE, HERO, MOODS } from '../portrait.js';
+import { BUST, FACE, HERO, MOODS } from '../portrait.js';
 import { lerp, unit } from '../video/look.js';
 import { curves, tween } from './flow.js';
+import { mood } from './mood.js';
+import { porthole } from './setting.js';
 
 /** Anlatırken sol altta, açılış ve kapanışta sağda büyük durur. */
 const PLACES = { corner: { x: 8, y: 300, size: 322 }, front: { x: 700, y: 28, size: 590 } };
+
+/** Uygulamanınkinden başka görünümlerde yuvarlak bir pencereden bakar. */
+export const ROUND = { corner: { x: 148, y: 494, r: 112 }, front: { x: 995, y: 322, r: 232 } };
 
 const POSES = {
   talk: { browIn: 12, browOut: 5, lookX: 0.3 },
@@ -80,6 +85,14 @@ export class Host {
     // Göz kırpmaları düzensizdir ama her çizimde aynı anda olur.
     const beat = time / 3.3, phase = (beat - Math.floor(beat)) * 3.3 - 0.4 - ((Math.floor(beat) * 0.618) % 1) * 2.4;
     face.blink = phase > 0 && phase < 0.17 ? Math.sin((phase / 0.17) * Math.PI) : 0;
+    if (!mood.neon) {
+      const { x, y, r } = ROUND[place === PLACES.front ? 'front' : 'corner'], k = 0.8 + 0.2 * curves.out(appear), size = r * k * 2;
+      ctx.save();
+      ctx.globalAlpha = appear;
+      porthole(ctx, x, y, r * k, () => portrait.draw(ctx, { ...face, appear: 1, glitch: 0 }, { x: x - size / 2, y: y - size * 0.48, w: size, h: size * (BUST.h / BUST.w), view: BUST, density: stage.density }));
+      ctx.restore();
+      return;
+    }
     portrait.draw(ctx, face, { x: place.x, y: place.y, w: place.size, h: place.size, view: HERO, density: stage.density });
   }
 }

@@ -981,8 +981,8 @@ pub fn check_assessment(value: &mut Assessment) -> Result<(), String> {
 
 // ---- Bütün basamak tek istekte -----------------------------------------------
 
-/// Kullanıcının kendi sohbetinde her istek elle taşınır; film ile özel oyun dışında her şey
-/// bu yüzden tek cevapta istenir. `script` film programı yazılmazsa kullanılan hazır sahnelerdir.
+/// Kullanıcının kendi sohbetinde her istek elle taşınır, her şey bu yüzden tek cevapta istenir.
+/// `script` ile `game`, programlar çalışmazsa kullanılan hazır sahneler ve oyunlardır.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(default)]
 pub struct Lesson {
@@ -990,6 +990,9 @@ pub struct Lesson {
     pub script: Script,
     pub game: Game,
     pub assessment: Assessment,
+    /// Derse özel programlar: istenmediyse `None`, istenip de gelmediyse boş.
+    pub film: Option<String>,
+    pub play: Option<String>,
 }
 
 /// `material`: yalnızca kaynağa bağlı derste basamağın kaynağı, yoksa `excerpts` kullanılır.

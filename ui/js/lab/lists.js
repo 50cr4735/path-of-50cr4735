@@ -2,7 +2,8 @@
 // Hepsinde `next()` sıradaki satırı getirir, `show()` kalanların hepsini, `mark(i)` birini aydınlatır (ilki 0).
 import { C, ease, spring, unit } from '../video/look.js';
 import { all, curves, stagger, tween } from './flow.js';
-import { PLATE, TINT, blend, emblem, fade, glow, lay, panel, rich, tagged, tone, type, word } from './draw.js';
+import { TINT, blend, emblem, fade, glow, lay, panel, rich, tagged, tone, type, word } from './draw.js';
+import { mood } from './mood.js';
 import { Node, now } from './node.js';
 
 const plainText = (value) => rich(value).text;
@@ -95,18 +96,18 @@ export class Steps extends List {
         g.drawImage(emblem(icon, tint), left + 40 - 34 * k, y - 34 * k, 68 * k, 68 * k);
       } else {
         glow(g, left + 40, y, 46, tint, 0.25 + 0.4 * lit);
-        g.fillStyle = blend(PLATE, tint, 0.12 + 0.88 * lit);
+        g.fillStyle = blend(C.plate, tint, 0.12 + 0.88 * lit);
         g.strokeStyle = tint;
         g.lineWidth = 2.5;
         g.beginPath();
         g.arc(left + 40, y, (this.numbers ? 25 : 11) * k, 0, 7);
         g.fill();
         g.stroke();
-        if (this.numbers) word(g, String(i + 1), left + 40, y + 10, { size: 28, weight: 700, color: lit > 0.5 ? '#041018' : tint, align: 'center' });
+        if (this.numbers) word(g, String(i + 1), left + 40, y + 10, { size: 28, weight: 700, color: lit > 0.5 ? C.on : tint, align: 'center' });
       }
       const top = y - (block.height + (foot?.height ?? 0)) / 2;
       lay(g, row.rich, block, left + 98, top, { accent: tint, align: 'left', reveal: ease(row.p * 1.1) });
-      if (foot) lay(g, row.small, foot, left + 98, top + block.height, { color: '#a9bfd0', accent: tint, align: 'left' });
+      if (foot) lay(g, row.small, foot, left + 98, top + block.height, { color: C.muted, accent: tint, align: 'left' });
     });
     g.globalAlpha = own;
   }
@@ -134,7 +135,7 @@ export class Timeline extends List {
     const own = g.globalAlpha, { width: w, rows, wide } = this, reach = rows.reduce((far, row, i) => Math.max(far, row.p > 0 ? (rows[i - 1]?.x ?? -w / 2) + (row.x - (rows[i - 1]?.x ?? -w / 2)) * ease(row.p * 1.6) : -w / 2), -w / 2);
     g.lineCap = 'round';
     g.lineWidth = 4;
-    g.strokeStyle = '#123149';
+    g.strokeStyle = C.track;
     g.beginPath();
     g.moveTo(-w / 2, 0);
     g.lineTo(w / 2, 0);
@@ -149,7 +150,7 @@ export class Timeline extends List {
       if (row.p <= 0) continue;
       const { x, side, card, top, body, lit, icon } = row, tint = tone(row.tint, this.tint), p = ease((row.p - 0.35) / 0.65), high = top.height + body.height + 30, y = side < 0 ? -44 - high : 44;
       g.globalAlpha = own;
-      g.fillStyle = blend(PLATE, tint, 0.2 + 0.8 * lit);
+      g.fillStyle = blend(C.plate, tint, 0.2 + 0.8 * lit);
       g.strokeStyle = tint;
       g.lineWidth = 3;
       g.beginPath();
@@ -167,7 +168,7 @@ export class Timeline extends List {
       panel(g, card - wide / 2, y, wide, high, { tint, open: p, lit: lit * 0.6 });
       if (p < 0.9) continue;
       type.draw(top, card - wide / 2 + 18, y + 12, { color: tint, ctx: g });
-      type.draw(body, card - wide / 2 + 18 + (icon ? 54 : 0), y + 16 + top.height, { color: '#dcecf3', ctx: g });
+      type.draw(body, card - wide / 2 + 18 + (icon ? 54 : 0), y + 16 + top.height, { color: C.body, ctx: g });
       if (icon) g.drawImage(emblem(icon, tint), card - wide / 2 + 10, y + 12 + top.height, 56, 56);
     }
     g.globalAlpha = own;
@@ -209,7 +210,7 @@ export class Table extends List {
 
   draw(g) {
     const own = g.globalAlpha, { width: w, height: h, tint } = this;
-    g.fillStyle = 'rgba(6, 16, 28, .82)';
+    g.fillStyle = C.slab;
     g.fillRect(-w / 2, -h / 2, w, h * ease(Math.max(...this.rows.map((row, i) => (row.p * (i + 1)) / this.rows.length))));
     this.rows.forEach((row, r) => {
       if (row.p <= 0) return;
@@ -230,7 +231,7 @@ export class Table extends List {
           g.fill();
           g.stroke();
         }
-        type.draw(block, x + wide / 2, row.y + (row.high - block.height) / 2, { color: title ? tint : blend('#dcecf3', '#ffffff', Math.max(hit, row.lit)), align: 'center', ctx: g });
+        type.draw(block, x + wide / 2, row.y + (row.high - block.height) / 2, { color: title ? tint : blend(C.body, C.bright, Math.max(hit, row.lit)), align: 'center', ctx: g });
       });
     });
     g.globalAlpha = own;
@@ -254,10 +255,10 @@ export class Change extends List {
       g.globalAlpha = own * p;
       if (row.icon) g.drawImage(emblem(row.icon, tint), left, y - 30, 60, 60);
       put(row.name, left + (row.icon ? 64 : 0), wide.name - (row.icon ? 64 : 0), size, tint, 'left');
-      put(row.from, left + wide.name + wide.value, wide.value - 8, size, '#a9c2d0', 'right');
+      put(row.from, left + wide.name + wide.value, wide.value - 8, size, C.muted, 'right');
       g.globalAlpha = own * q;
       const x = left + wide.name + wide.value + w * 0.015, long = w * 0.06;
-      g.strokeStyle = '#a9c2d0';
+      g.strokeStyle = C.muted;
       g.lineWidth = 2.6;
       g.lineCap = g.lineJoin = 'round';
       g.beginPath();
@@ -267,9 +268,9 @@ export class Change extends List {
       g.lineTo(x + long * q, y);
       g.lineTo(x + long * q - 8, y + 8);
       g.stroke();
-      put(row.to, x + long + w * 0.025, wide.value - 8, size, '#f4feff', 'left');
+      put(row.to, x + long + w * 0.025, wide.value - 8, size, C.ink, 'left');
       if (!row.note) return;
-      g.fillStyle = PLATE;
+      g.fillStyle = C.plate;
       g.strokeStyle = tint;
       g.lineWidth = 2;
       g.beginPath();
@@ -286,13 +287,19 @@ export class Change extends List {
 export class Recap extends List {
   constructor(rows, { width = 590, ...more } = {}) {
     super(rows, { x: 372, y: 290, width, hud: true, ...more });
-    Object.assign(this, { last: null, done: 0 });
+    Object.assign(this, { last: null, done: 0, placed: 'x' in more });
     this.pitch = Math.min(112, 430 / this.rows.length);
     this.height = this.pitch * this.rows.length;
     for (const row of this.rows) {
       row.rich = rich(row.text);
       row.block = type.fit(row.rich.text, { width: width - 104, height: this.pitch - 10, max: 38, min: 17, rows: 2, weight: 700, family: 'display', leading: 1.14, balance: true });
     }
+  }
+
+  /** 50cr4735 sağda durmuyorsa ortaya geçer. */
+  enter(...more) {
+    if (!this.shown && !this.placed && mood.chosen && !now.stage?.host.fronted) this.x = 640;
+    super.enter(...more);
   }
 
   *close(text = '') {
@@ -308,7 +315,7 @@ export class Recap extends List {
       const q = ease(p), x = left - 40 * (1 - q), y = (i - (this.rows.length - 1) / 2) * this.pitch, tint = tone(color, this.tint);
       g.globalAlpha = own * q;
       glow(g, x + side / 2, y, side, tint, 0.3 + 0.3 * lit);
-      g.fillStyle = PLATE;
+      g.fillStyle = C.plate;
       g.strokeStyle = tint;
       g.lineWidth = 2.4;
       g.beginPath();
@@ -325,7 +332,7 @@ export class Recap extends List {
     if (this.last?.text && this.done > 0) {
       g.globalAlpha = own * this.done;
       const block = type.fit(this.last.text, { width: this.width + 20, height: 90, max: 46, min: 20, rows: 2, weight: 700, family: 'display', leading: 1.12, balance: true }), y = this.height / 2 + 26;
-      g.fillStyle = C.cyan;
+      g.fillStyle = C.accent;
       g.fillRect(left, y, 180 * this.done, 3);
       lay(g, this.last, block, left, y + 14, { accent: TINT.amber, align: 'left' });
     }
@@ -365,7 +372,7 @@ export class Cells extends Node {
       if (p <= 0) return;
       g.globalAlpha = own * p;
       if (cell.fill > 0) glow(g, x, y, size, tint, 0.22 * cell.fill);
-      g.fillStyle = blend('#0a1a2b', tint, 0.72 * cell.fill);
+      g.fillStyle = blend(C.well, tint, 0.72 * cell.fill);
       g.strokeStyle = fade(tint, 0.3 + 0.7 * cell.fill);
       g.lineWidth = 2;
       g.beginPath();
@@ -374,7 +381,7 @@ export class Cells extends Node {
       g.stroke();
       if (!cell.text) return;
       const { size: high } = type.fit(cell.text, { width: size - 10, max: size * 0.5, min: 9, rows: 1, weight: 700, family: 'display' });
-      word(g, cell.text, x, y + high * 0.35, { size: high, weight: 700, color: cell.fill > 0.5 ? '#041018' : '#dcecf3', align: 'center' });
+      word(g, cell.text, x, y + high * 0.35, { size: high, weight: 700, color: cell.fill > 0.5 ? C.on : C.body, align: 'center' });
     });
     g.globalAlpha = own;
   }
@@ -442,8 +449,8 @@ export class Phrase extends List {
         g.fillStyle = tint;
         g.fillRect(x - (wide / 2 - 8) * lit, y + size * 0.52, (wide - 16) * lit, 3);
       }
-      word(g, text, x, y + high * 0.35 + 14 * (1 - q), { size: high, weight: 700, color: blend('#f2fdff', tint, color ? Math.max(lit, 0.75) : lit), align: 'center' });
-      if (note) tagged(g, note, x, y + size * 0.52 + 25, { size: 20, weight: 600, color: color ? tint : '#a9bfd0' });
+      word(g, text, x, y + high * 0.35 + 14 * (1 - q), { size: high, weight: 700, color: blend(C.ink, tint, color ? Math.max(lit, 0.75) : lit), align: 'center' });
+      if (note) tagged(g, note, x, y + size * 0.52 + 25, { size: 20, weight: 600, color: color ? tint : C.muted });
     }
     g.globalAlpha = own;
   }

@@ -70,7 +70,7 @@ export class Graph extends Node {
       const step = given.step === 0 || (given.step > 0 && (max - min) / given.step <= 24) ? given.step : stepFor(max - min);
       return { name: '', unit: '', ...given, min, max, step, tint: tone(given.tint, tint) };
     };
-    Object.assign(this, { across: axis(across, '#9fd8e4'), up: axis(up, '#9fd8e4'), parts: [], leaps: [], probe: 0 });
+    Object.assign(this, { across: axis(across, C.axis), up: axis(up, C.axis), parts: [], leaps: [], probe: 0 });
   }
 
   /** Değerlerin sahnedeki yeri. */
@@ -137,13 +137,13 @@ export class Graph extends Node {
   draw(g) {
     const { width: w, height: h, across, up, shown } = this, own = g.globalAlpha, grid = ease((shown - 0.3) / 0.7), left = -w / 2, bottom = h / 2;
     g.globalAlpha = own * ease(shown * 2) * 0.86;
-    g.fillStyle = '#030912';
+    g.fillStyle = C.graph;
     g.beginPath();
     g.roundRect(left - 78, -bottom - 58, w + 150, h + 122, 16);
     g.fill();
     g.globalAlpha = own * grid;
     g.lineWidth = 1;
-    g.strokeStyle = 'rgba(120, 210, 230, .13)';
+    g.strokeStyle = C.grid;
     const ticks = ({ min, max, step }) => (step ? Array.from({ length: Math.floor((max - min) / step + 1.001) }, (_, i) => +(Math.ceil(min / step - 1e-6) * step + i * step).toFixed(10)).filter((value) => value <= max + 1e-9) : []);
     const columns = ticks(across), lines = ticks(up);
     g.beginPath();
@@ -157,7 +157,7 @@ export class Graph extends Node {
     g.globalAlpha = own;
     const p = ease(shown / 0.7), x0 = across.min < 0 && across.max > 0 ? this.local(0, 0)[0] : left, y0 = up.min < 0 && up.max > 0 ? this.local(0, 0)[1] : bottom;
     const right = left + (w + 24) * p, top = bottom - (h + 24) * p;
-    g.strokeStyle = '#9fd8e4';
+    g.strokeStyle = C.axis;
     g.lineWidth = 2.5;
     g.lineCap = 'round';
     g.beginPath();
@@ -228,7 +228,7 @@ export class Graph extends Node {
     g.globalAlpha = own * line.alpha;
     if ((line.live || line.shown < 1) && inside) {
       glow(g, x, y, 46, line.tint, 1);
-      g.fillStyle = '#ffffff';
+      g.fillStyle = C.bright;
       g.beginPath();
       g.arc(x, y, 7, 0, 7);
       g.fill();
@@ -236,7 +236,7 @@ export class Graph extends Node {
     if (line.named > 0) {
       const high = Math.max(-this.height / 2 + 12, Math.min(this.height / 2 - 6, y)), near = x > this.width * 0.3;
       g.globalAlpha = own * line.alpha * line.named;
-      tagged(g, line.label, near ? x - 8 : x + 14, near ? high - 16 : high + 8, { size: 23, color: blend(line.tint, '#ffffff', 0.45), align: near ? 'right' : 'left' });
+      tagged(g, line.label, near ? x - 8 : x + 14, near ? high - 16 : high + 8, { size: 23, color: blend(line.tint, C.bright, 0.45), align: near ? 'right' : 'left' });
     }
     g.globalAlpha = own;
   }
@@ -255,7 +255,7 @@ export class Graph extends Node {
     }
     g.globalAlpha = own * k;
     glow(g, x, y, r * 4.4, tint, 0.7 + 0.3 * lit);
-    g.fillStyle = '#06101c';
+    g.fillStyle = C.plate;
     g.beginPath();
     g.arc(x, y, (r + 2.5) * k, 0, 7);
     g.fill();
@@ -284,7 +284,7 @@ export class Graph extends Node {
     g.globalAlpha = alpha;
     for (const [text, tint, a, b] of [[amount(last[0], across.unit, 1), across.tint, x, bottom + 20], [amount(last[1], up.unit, 1), up.tint, left - 40, y]]) {
       const wide = Math.max(74, type.fit(text, { width: 300, max: 20, rows: 1, weight: 700, family: 'display' }).width + 20);
-      g.fillStyle = '#071521';
+      g.fillStyle = C.plate;
       g.strokeStyle = tint;
       g.lineWidth = 2;
       g.beginPath();
@@ -376,25 +376,25 @@ export class Bars extends Node {
 
   draw(g) {
     const { width: w, height: h, rows } = this, own = g.globalAlpha, slot = w / rows.length, wide = Math.min(76, slot * 0.5), base = h / 2 - 34;
-    g.fillStyle = '#4b7288';
+    g.fillStyle = C.faint;
     g.fillRect(-w / 2, base, w, 2);
     rows.forEach((row, i) => {
       const [x, top] = this.head(i), tint = tone(row.tint, this.tint), p = unit(row.p * 1.6), long = base - top;
       if (row.p <= 0) return;
       g.globalAlpha = own * p;
       const light = g.createLinearGradient(0, top, 0, base);
-      light.addColorStop(0, blend(tint, '#ffffff', 0.25 * row.lit));
-      light.addColorStop(1, blend(tint, '#02050b', 0.55));
+      light.addColorStop(0, blend(tint, C.bright, 0.25 * row.lit));
+      light.addColorStop(1, blend(tint, C.shade, 0.55));
       if (row.lit > 0) glow(g, x, top, wide * 1.6, tint, 0.45 * row.lit);
       g.fillStyle = light;
       g.beginPath();
       g.roundRect(x - wide / 2, top, wide, Math.max(1, long), [Math.min(8, long), Math.min(8, long), 0, 0]);
       g.fill();
       const text = amount(row.value * row.p, this.unit, this.digits), size = type.fit(text, { width: slot - 8, max: 32, min: 12, rows: 1, weight: 700, family: 'display' }).size;
-      word(g, text, x, top - 12, { size, weight: 700, color: '#f2fdff', align: 'center' });
+      word(g, text, x, top - 12, { size, weight: 700, color: C.ink, align: 'center' });
       if (row.icon) g.drawImage(emblem(row.icon, tint), x - 30, top - 70 - size * 0.8, 60, 60);
       const name = type.fit(String(row.label ?? ''), { width: slot - 10, height: 56, max: 23, min: 12, rows: 2, weight: 600, family: 'display', leading: 1.14, balance: true });
-      type.draw(name, x, base + 8, { color: '#c5d8e4', align: 'center', ctx: g });
+      type.draw(name, x, base + 8, { color: C.body, align: 'center', ctx: g });
     });
     g.globalAlpha = own;
   }

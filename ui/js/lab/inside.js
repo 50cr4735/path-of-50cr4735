@@ -6,6 +6,7 @@ import { checkFilm, checkGame } from './inspect.js';
 import * as kit from './kit.js';
 import { play } from './play.js';
 import { render } from './render.js';
+import { undress } from './theme.js';
 
 /** Betiğin son satırı çağırır. `build(takımlar)`: programı çalıştırıp { film, game } verir; program `first`. satırdan başlar. */
 export function serve(build, first, count) {
@@ -14,6 +15,7 @@ export function serve(build, first, count) {
     /** Program her kuruluşunda aynı başlangıçtan ve aynı rastgele sayılarla yürür. */
     const make = (change = (same) => same) => {
       Math.random = randomFrom(4735);
+      undress();
       return build(change(kit));
     };
     try {

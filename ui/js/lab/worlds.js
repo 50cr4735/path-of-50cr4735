@@ -202,7 +202,7 @@ export class Globe extends Body {
 }
 
 /** Atomların rengi ve çizilen yarıçapı. */
-const ATOMS = { H: ['white', 0.34], C: ['#566b7d', 0.5], O: ['rose', 0.48], N: ['blue', 0.49], S: ['amber', 0.58], P: ['orange', 0.56], F: ['green', 0.44], Cl: ['green', 0.58], Br: ['orange', 0.62], I: ['violet', 0.68], Na: ['violet', 0.6], K: ['violet', 0.68], Mg: ['teal', 0.58], Ca: ['teal', 0.66], Fe: ['orange', 0.6] };
+const ATOMS = { H: ['#f2fdff', 0.34], C: ['#566b7d', 0.5], O: ['rose', 0.48], N: ['blue', 0.49], S: ['amber', 0.58], P: ['orange', 0.56], F: ['green', 0.44], Cl: ['green', 0.58], Br: ['orange', 0.62], I: ['violet', 0.68], Na: ['violet', 0.6], K: ['violet', 0.68], Mg: ['teal', 0.58], Ca: ['teal', 0.66], Fe: ['orange', 0.6] };
 const around = (count, r, y, from = 0) => Array.from({ length: count }, (_, i) => [r * Math.cos(((from + (360 * i) / count) * Math.PI) / 180), y, r * Math.sin(((from + (360 * i) / count) * Math.PI) / 180)]);
 const star = (middle, outer, places) => ({ atoms: [[middle, 0, 0, 0], ...places.map((at) => [outer, ...at])], bonds: places.map((_, i) => [0, i + 1]) });
 const pair = (a, b, long, lines = 1) => ({ atoms: [[a, -long / 2, 0, 0], [b, long / 2, 0, 0]], bonds: [[0, 1, lines]] });

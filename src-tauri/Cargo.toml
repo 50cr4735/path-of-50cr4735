@@ -1,6 +1,6 @@
 [package]
 name = "pos"
-version = "1.3.0"
+version = "1.4.0"
 description = "Path of 50cr4735 - kisiye ozel yapay zeka destekli ogrenme yolculugu"
 authors = ["50cr4735"]
 repository = "https://github.com/50cr4735/path-of-50cr4735"
@@ -66,6 +66,7 @@ windows = { version = "0.62", features = [
   "Media_SpeechSynthesis",
   "Storage_Streams",
   "Win32_Foundation",
+  "Win32_System_DataExchange",
   "Win32_System_Threading",
   "Win32_UI_Shell",
   "Win32_UI_WindowsAndMessaging",

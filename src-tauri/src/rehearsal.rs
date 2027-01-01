@@ -84,7 +84,8 @@ pub async fn rehearse(
     trial
 }
 
-/// Programı yazdırır, dener, kusurlarını bir kez düzelttirir. Döner: çalışan en iyi sürüm ve
+/// Programı yazdırır, dener, kusurlarını bir kez düzelttirir. `written`: dersle birlikte gelmiş
+/// program varsa ilk istek yapılmaz. Döner: çalışan en iyi sürüm ve
 /// raporu; hiçbir sürüm çalışmadıysa `None`.
 ///
 /// Hata yalnızca ilk istekte bağlantı ya da hesap yüzünden çıkarsa döner: bunu kullanıcı
@@ -92,18 +93,28 @@ pub async fn rehearse(
 pub async fn produce<Tried: Future<Output = Option<Trial>>>(
     client: &Client,
     kind: Kind,
+    written: Option<String>,
     request: impl Fn() -> Request,
     rehearse: impl Fn(String) -> Tried,
     tell: impl Fn(Step),
 ) -> Result<Option<(String, Report)>> {
-    tell(Step::Writing);
-    let mut code = match client.generate(request(), studio::check).await {
-        Ok(Program { code }) => code,
-        // Program yazamayan ya da yazmayı reddeden model dersi durdurmaz.
-        Err(e) if matches!(e.code, Code::BadOutput | Code::Truncated | Code::Refused) => {
-            return Ok(None);
+    let mut code = match written {
+        Some(code) if !code.is_empty() => code,
+        missing => {
+            tell(Step::Writing);
+            let first = match missing {
+                Some(_) => studio::still_missing(kind, request()),
+                None => request(),
+            };
+            match client.generate(first, studio::check).await {
+                Ok(Program { code }) => code,
+                // Program yazamayan ya da yazmayı reddeden model dersi durdurmaz.
+                Err(e) if matches!(e.code, Code::BadOutput | Code::Truncated | Code::Refused) => {
+                    return Ok(None);
+                }
+                Err(error) => return Err(error),
+            }
         }
-        Err(error) => return Err(error),
     };
     let mut best: Option<(String, Report)> = None;
     let mut reviewed = false;
@@ -167,6 +178,14 @@ mod tests {
         replies: Vec<Reply>,
         trials: &[std::result::Result<usize, &str>],
     ) -> (Result<Option<String>>, Vec<String>, Vec<Step>) {
+        run_with(None, replies, trials).await
+    }
+
+    async fn run_with(
+        written: Option<String>,
+        replies: Vec<Reply>,
+        trials: &[std::result::Result<usize, &str>],
+    ) -> (Result<Option<String>>, Vec<String>, Vec<Step>) {
         let (url, _seen) = serve(replies);
         let client = client(ProviderId::Compatible, "m", &url);
         let (tried, steps) = (RefCell::new(vec![]), RefCell::new(vec![]));
@@ -191,9 +210,10 @@ mod tests {
             name: "film",
             ..Default::default()
         };
-        let made =
-            produce(&client, Kind::Film, request, rehearse, |step| steps.borrow_mut().push(step))
-                .await;
+        let made = produce(&client, Kind::Film, written, request, rehearse, |step| {
+            steps.borrow_mut().push(step)
+        })
+        .await;
         (made.map(|best| best.map(|(code, _)| code)), tried.into_inner(), steps.into_inner())
     }
 
@@ -202,6 +222,18 @@ mod tests {
         let (made, tried, steps) = run(vec![says(json!({"code": program("a")}))], &[Ok(0)]).await;
         assert_eq!(made.unwrap(), Some(program("a")));
         assert_eq!(tried.len(), 1);
+        assert_eq!(steps, [Step::Writing, Step::Trying]);
+    }
+
+    #[tokio::test]
+    async fn a_program_that_came_with_the_lesson_is_not_asked_for_again() {
+        let (made, tried, steps) = run_with(Some(program("a")), vec![], &[Ok(0)]).await;
+        assert_eq!((made.unwrap(), tried.len()), (Some(program("a")), 1));
+        assert_eq!(steps, [Step::Trying]);
+        // Derste eksik kaldıysa istenir.
+        let reply = says(json!({"code": program("b")}));
+        let (made, _, steps) = run_with(Some(String::new()), vec![reply], &[Ok(0)]).await;
+        assert_eq!(made.unwrap(), Some(program("b")));
         assert_eq!(steps, [Step::Writing, Step::Trying]);
     }
 

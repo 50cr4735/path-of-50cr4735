@@ -2,6 +2,7 @@
 
 mod ai;
 mod attach;
+mod clipboard;
 mod commands;
 mod error;
 mod game;
@@ -117,6 +118,7 @@ pub fn run() {
             commands::chat_skip,
             commands::chat_files,
             commands::chat_as_file,
+            commands::chat_file,
             commands::lesson_action,
             commands::open_link,
             commands::check_update,

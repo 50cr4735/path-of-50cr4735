@@ -1,10 +1,9 @@
 // Formül: simgeler yerlerine uçar, dizilim değişince kayarak yer değiştirir, yerlerine sayılar geçer.
-import { ease, lerp, unit } from '../video/look.js';
+import { C, ease, lerp, unit } from '../video/look.js';
 import { all, curves, stagger, tween } from './flow.js';
 import { SERIF, blend, glow, tone } from './draw.js';
 import { Node, now } from './node.js';
 
-const SIGN = '#cfe2ec';
 const ruler = new OffscreenCanvas(8, 8).getContext('2d');
 const width = (text, size) => {
   ruler.font = `600 ${size}px ${SERIF}`;
@@ -52,16 +51,16 @@ export class Formula extends Node {
         if (item?.kind === 'over') {
           const small = high * 0.76, wide = this.wide(item, high), line = y + high * AXIS;
           for (const [part, way] of [[item.top, -1], [item.bottom, 1]]) row(part, x + (wide - this.measure(part, small)) / 2, line + way * high * 0.5, small);
-          places.set(name('/'), { bar: true, text: '', x: x + wide / 2, y: line, size: wide, tint: SIGN });
+          places.set(name('/'), { bar: true, text: '', x: x + wide / 2, y: line, size: wide, tint: C.body });
         } else if (item?.kind === 'raised') {
           row(item.base, x, y, high);
           row(item.small, x + this.measure(item.base, high) + high * 0.05, y + item.way * high * (item.way < 0 ? 0.36 : 0.26), high * 0.58);
         } else if (item?.kind === 'root') {
-          places.set(name('√'), { hook: true, text: '', x: x + this.wide(item, high) / 2, y, size: this.wide(item, high), rise: high, peak: high * peak(item.inside), foot: high * foot(item.inside), tint: SIGN });
+          places.set(name('√'), { hook: true, text: '', x: x + this.wide(item, high) / 2, y, size: this.wide(item, high), rise: high, peak: high * peak(item.inside), foot: high * foot(item.inside), tint: C.body });
           row(item.inside, x + high * 0.52, y, high);
         } else {
           const { key, text, tint } = typeof item === 'object' && item !== null ? { key: String(item.key ?? item.text), text: String(item.text ?? item.key), tint: item.tint } : { key: String(item), text: String(item) };
-          places.set(name(key), { text, x: x + width(text, high) / 2, y, size: high, tint: tone(tint ?? this.tints[key], SIGN) });
+          places.set(name(key), { text, x: x + width(text, high) / 2, y, size: high, tint: tone(tint ?? this.tints[key], C.body) });
         }
         x += this.wide(item, high) + high * 0.24;
       }
@@ -209,7 +208,7 @@ export class Formula extends Node {
         g.font = `600 ${size * grow}px ${SERIF}`;
         g.textAlign = 'center';
         g.textBaseline = 'alphabetic';
-        g.fillStyle = shine > 0 ? blend(tint, '#ffffff', shine) : tint;
+        g.fillStyle = shine > 0 ? blend(tint, C.bright, shine) : tint;
         g.fillText(value, x, top + size * grow * 0.33 + slide * (1 - part) * size * 0.35);
       }
     }

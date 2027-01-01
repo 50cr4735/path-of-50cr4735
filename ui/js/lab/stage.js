@@ -1,14 +1,15 @@
 // Sahne: ders kodunun akışını yürütür, anlatımı ve sesleri zamana yazar, her kareyi çizer.
 // Ölçüler 1280×720 birimliktir; `density` ile istenen çözünürlükte çizilir.
 import { caption, captions } from '../video/captions.js';
-import { Ground } from '../video/ground.js';
 import { C, H, STRIP, W, ease, lerp, unit } from '../video/look.js';
 import { Type, plain } from '../video/type.js';
 import { FPS, after, all, curves, start, tween, wait } from './flow.js';
-import { PLATE, TINT, glow, tone, type, word } from './draw.js';
+import { glow, tone, type, word } from './draw.js';
 import { Host } from './host.js';
+import { mood } from './mood.js';
 import { Node, now } from './node.js';
 import { SOUNDS } from './score.js';
+import { Setting } from './setting.js';
 
 /** Kameranın ekrandaki ortası: altyazı bandının üstünde kalan alanın ortası. */
 const MIDDLE = { x: W / 2, y: STRIP / 2 };
@@ -55,7 +56,7 @@ class Bloom {
     this.levels = GLOWS.map(([part], i) => ({ ...level(part), blur: `blur(1.6px)${i ? '' : ` brightness(${left(0)})`}`, rest: left(i + 1) / left(i) }));
   }
 
-  draw(ctx, source) {
+  draw(ctx, source, power) {
     const put = ({ canvas, ctx: c }, from, { blend, alpha = 1, filter = 'none' }) => {
       c.globalCompositeOperation = blend;
       c.globalAlpha = alpha;
@@ -68,6 +69,7 @@ class Bloom {
     for (let i = levels.length - 2; i >= 0; i--) put(levels[i], levels[i + 1].canvas, { blend: 'source-over', alpha: levels[i].rest });
     ctx.save();
     ctx.globalCompositeOperation = 'lighter';
+    ctx.globalAlpha = power;
     ctx.imageSmoothingQuality = 'low';
     // Oyunun tuvali daha kısadır; ışık çizimin kendi boyuna yayılır, tuvalinkine değil.
     ctx.drawImage(levels[0].canvas, 0, 0, source.width, source.height);
@@ -88,7 +90,9 @@ export class Stage {
     this.finished = false;
     this.camera = { ...MIDDLE, zoom: 1 };
     /** Zeminin ışığı: 1 olağan, 0 karanlık. */
-    this.light = { power: 1, flash: 0, tint: TINT.cyan, at: MIDDLE };
+    this.light = { power: 1, flash: 0, tint: C.accent, at: MIDDLE };
+    /** Dersin zemine çizdiği manzaralar: { draw, shown }; yenisi eskisinin üstünde belirir. */
+    this.views = [];
     this.nodes = [];
     this.side = [];
     this.lines = [];
@@ -180,7 +184,7 @@ export class Stage {
   home(seconds = 1.2) { return this.fly(MIDDLE.x, MIDDLE.y, 1, seconds); }
 
   /** Sol üstteki kavram kartı: ad, tek cümlelik tanım, simge ve birim. */
-  *term(name, about = '', { symbol = '', unit: measure = '', tint = TINT.cyan } = {}) {
+  *term(name, about = '', { symbol = '', unit: measure = '', tint = C.accent } = {}) {
     if (this.card.shown > 0) yield* tween(this.card, { shown: 0 }, 0.3, curves.in);
     this.card = { name: plain(name), about: plain(about), symbol: plain(symbol), measure: plain(measure), tint: tone(tint), shown: 0 };
     this.sound('tab', 0.6);
@@ -189,10 +193,19 @@ export class Stage {
 
   *untitle() { if (this.card.shown > 0) yield* tween(this.card, { shown: 0 }, 0.35, curves.in); }
 
-  *flash(power = 1, tint = TINT.cyan, seconds = 0.9, at = this.free) {
+  *flash(power = 1, tint = C.accent, seconds = 0.9, at = this.free) {
     if (this.calm) return;
     Object.assign(this.light, { flash: power, tint: tone(tint), at: this.toScreen(at) });
     yield* tween(this.light, { flash: 0 }, seconds, curves.out);
+  }
+
+  /** Zemine bir manzara çizer: `draw(g, stage)`. Yenisi eskisinin yerine belirir; `null` kaldırır. Parçaların arkasında kalır, kamerayla kayar. */
+  *backdrop(draw = null, seconds = 0.9) {
+    if (draw !== null && typeof draw !== 'function') throw new Error('stage.backdrop: give a function (g, stage) => { ... } that paints the scenery, or null');
+    const old = [...this.views], fresh = draw && { draw, shown: 0 };
+    if (fresh) this.views.push(fresh);
+    yield* (fresh ? tween(fresh, { shown: 1 }, seconds) : all(...old.map((view) => tween(view, { shown: 0 }, seconds))));
+    this.views = this.views.filter((view) => !old.includes(view));
   }
 
   /** Parçalara kalan alanın ortası: 50cr4735 köşedeyken sağa kayar. */
@@ -218,8 +231,8 @@ export class Stage {
     const flow = film(this);
     if (typeof flow?.next !== 'function' || flow[Symbol.asyncIterator]) throw new Error('film must be a generator function: function* film(stage) { ... }');
     this.main = flow;
-    // Ders onu çağırmadıysa 50cr4735 kendiliğinden köşesine gelir.
-    this.run(after(0.4, () => (this.host.told ? [] : this.host.go('corner'))));
+    // Görünümünü seçmeyen filmlerde 50cr4735 kendiliğinden köşesine gelir; öbürlerinde yalnızca çağrılınca.
+    this.run(after(0.4, () => (this.host.told || mood.chosen ? [] : this.host.go('corner'))));
     return this;
   }
 
@@ -263,7 +276,7 @@ export class Stage {
     this.glass = new OffscreenCanvas(width, height);
     this.pen = this.glass.getContext('2d');
     this.bloom = new Bloom(width, height);
-    this.ground = new Ground();
+    this.ground = new Setting();
   }
 
   /** Kameranın gördüğü alan. */
@@ -282,11 +295,12 @@ export class Stage {
     if (!this.glass) this.prepare();
     const { density: d, pen, camera, light, time } = this, { zoom } = camera;
     ctx.setTransform(d, 0, 0, d, 0, 0);
-    this.ground.draw(ctx, this.host.light());
-    const dim = Math.max(1 - unit(light.power), 0.62 * unit((zoom - 2) / 5));
+    this.ground.draw(ctx, this);
+    this.ground.scenery(ctx, this, MIDDLE);
+    const dim = Math.max(1 - unit(light.power), mood.neon ? 0.62 * unit((zoom - 2) / 5) : 0);
     if (dim > 0) {
       ctx.globalAlpha = dim;
-      ctx.fillStyle = '#02050b';
+      ctx.fillStyle = C.shade;
       ctx.fillRect(0, 0, W, STRIP);
       ctx.globalAlpha = 1;
     }
@@ -303,13 +317,13 @@ export class Stage {
 
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.drawImage(this.glass, 0, 0);
-    this.bloom.draw(ctx, this.glass);
+    if (mood.bloom > 0) this.bloom.draw(ctx, this.glass, mood.bloom);
     ctx.setTransform(d, 0, 0, d, 0, 0);
     if (light.flash > 0) glow(ctx, light.at.x, light.at.y, 1100, light.tint, light.flash * 0.6);
     this.host.draw(ctx, this);
     this.definition(ctx);
     if (this.bare) return;
-    this.corners(ctx);
+    if (mood.neon) this.corners(ctx);
     this.strip(ctx);
     const { line } = this;
     if (line) caption(ctx, this.typer, line.text, (line.chunks ??= captions(this.typer, line.text, line.clip.words)), line.clip.words, time - line.start, line.clip.seconds);
@@ -352,7 +366,7 @@ export class Stage {
     if (symbol) {
       const size = type.fit(symbol, { width: 42, max: 36, min: 15, rows: 1, weight: 600, family: 'serif' }).size;
       pen.strokeStyle = tint;
-      pen.fillStyle = PLATE;
+      pen.fillStyle = C.plate;
       pen.lineWidth = 2;
       pen.beginPath();
       pen.roundRect(left, 84 + (this.card.high - 50) / 2, 50, 50, 10);
@@ -360,7 +374,7 @@ export class Stage {
       pen.stroke();
       word(pen, symbol, left + 25, 84 + this.card.high / 2 + size * 0.33, { size, family: 'serif', color: tint, align: 'center' });
     }
-    type.draw(block, left + (symbol ? 64 : 0), 84 + (this.card.high - block.height) / 2, { color: '#f2fdff', ctx: pen });
+    type.draw(block, left + (symbol ? 64 : 0), 84 + (this.card.high - block.height) / 2, { color: C.ink, ctx: pen });
     pen.restore();
   }
 
@@ -373,7 +387,7 @@ export class Stage {
     ctx.fillStyle = tint;
     ctx.fillRect(64, top, 120 * p, 3);
     const block = type.fit(about, { width: 316, height: 282 - top - (measure ? 34 : 0), max: 25, min: 16, rows: 5, leading: 1.3, balance: true });
-    type.draw(block, 64, top + 14 + 8 * (1 - p), { color: '#c5d8e4', ctx });
+    type.draw(block, 64, top + 14 + 8 * (1 - p), { color: C.body, ctx });
     if (measure) word(ctx, measure, 64, top + 14 + block.height + 28, { size: 21, family: 'sans', color: tint });
     ctx.restore();
   }
@@ -393,22 +407,22 @@ export class Stage {
 
   /** Altyazı bandı ve bölümlere ayrılmış ilerleme çubuğu. */
   strip(ctx) {
-    ctx.fillStyle = '#04070e';
+    ctx.fillStyle = C.strip;
     ctx.fillRect(0, STRIP, W, H - STRIP);
     if (!this.marks) return;
     const { at: marks, end } = this.marks, at = W * unit(this.time / end);
     const light = ctx.createLinearGradient(0, 0, W, 0);
-    light.addColorStop(0, C.cyan);
-    light.addColorStop(1, C.teal);
+    light.addColorStop(0, C.accent);
+    light.addColorStop(1, mood.neon ? C.teal : C.accent);
     marks.forEach((from, i) => {
       const left = (from / end) * W, right = ((marks[i + 1] ?? end) / end) * W - 5;
-      ctx.fillStyle = '#16394a';
+      ctx.fillStyle = C.rail;
       ctx.fillRect(left, STRIP - 6, right - left, 5);
       if (at <= left) return;
       ctx.fillStyle = light;
       ctx.fillRect(left, STRIP - 6, Math.min(at, right) - left, 5);
     });
-    ctx.fillStyle = '#ffffff';
+    ctx.fillStyle = C.bright;
     ctx.fillRect(at - 2, STRIP - 8, 4, 9);
   }
 }

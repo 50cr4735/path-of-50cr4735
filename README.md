@@ -10,7 +10,8 @@
 Ne öğrenmek istediğini, hangi düzeyden hangi düzeye çıkmak istediğini ve ne kadar zamanın olduğunu
 söylersin. Seçtiğin yapay zeka modeli buna göre bir yol çizer. Yoldaki her basamakta sırasıyla:
 
-1. **Ders videosu**: yapay zeka dersin anlatımını ve canlandırmasını o konuya özel yazar, video bilgisayarında çizilir.
+1. **Ders videosu**: yapay zeka dersin anlatımını ve canlandırmasını o konuya özel yazar, gerekirse
+   arkaya konunun geçtiği yeri de çizer. Video bilgisayarında çizilir.
 2. **Ders notu**: aynı dersin PDF'si. Uygulamada okunur, dışarıda açılır ya da kaydedilir.
 3. **Oyun**: o konuya özel yazılan, sahnedeki ayarlarla oynanan birkaç turluk bir oyun. Yazılamazsa üç hazır
    oyundan biri dersin bilgileriyle kurulur: Sinyal Avı, Bellek Matrisi ya da Şifre Çözücü.
@@ -100,12 +101,17 @@ Model açılış ekranında seçilir, sonra ayarlardan değiştirilebilir.
 
 ### Kendi sohbetinle, API'siz
 
-Uygulama isteği panoya koyar; sen sohbetine yapıştırır, cevabı kopyalayıp uygulamaya geri yapıştırırsın. Sohbet sitesine
+Uygulama isteği hazırlar, sen sohbetine götürürsün. Cevabı kopyaladığında uygulama onu kendisi alır. Sohbet sitesine
 uygulama dokunmaz.
 
-- Yolun planı için bir, her basamak için bir kopyalama yeter: ders notu, hazır oyunlar, quiz ve görev tek cevapta gelir.
-- Derse özel film ve oyun birer kopyalama daha ister, ikisi de atlanabilir. Görevin incelenmesi de bir kopyalamadır.
-- Cevap eksik, yarım ya da bozuksa uygulama nedenini söyler ve aynı sohbete yapıştırılacak düzeltme isteğini hazırlar.
+- Yolun planı için bir, her basamak için bir gidiş geliş yeter: ders notu, derse özel film ve oyun, quiz ve görev tek
+  cevapta gelir. Görevin incelenmesi ayrı bir kopyalamadır, çünkü önce görevi yapman gerekir.
+- Basamağın isteği uzundur, bu yüzden `request.txt` dosyası olarak hazırlanır; dosyayı sohbete sürüklersin.
+- Pano yalnızca sen bir isteği götürdükten sonra, cevabı gelene kadar izlenir. Cevaba benzemeyen metinler alınmaz.
+  Cevabı elle de yapıştırabilir, sohbet dosya verdiyse dosyayı pencereye bırakabilirsin.
+- Film ya da oyun çalışmazsa kısa bir düzeltme istenir; atlarsan hazır sahneler ve oyunlar kullanılır.
+- Cevap eksik, yarım ya da bozuksa sağlam kısımlar kalır; uygulama yalnızca gerisi için aynı sohbete yapıştırılacak
+  kısa bir istek hazırlar.
 - **Sonra** dersen istek bekler. Uygulamayı kapatırsan basamağı açınca yeniden hazırlanır.
 - Sadece kaynağa bağlı kalınan derslerde notu kaynakla ayrıca karşılaştıran ikinci denetim bu modda yapılmaz;
   sohbetten cevabı vermeden önce kendisinin karşılaştırması istenir.

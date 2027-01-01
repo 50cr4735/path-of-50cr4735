@@ -1,12 +1,12 @@
 // Parçaların ortak çizim işleri: renkler, ışık lekeleri, küreler, hologram simgeler ve yazı.
 import { C, sheet, unit } from '../video/look.js';
-import { Type } from '../video/type.js';
+import { FAMILY, Type } from '../video/type.js';
+import { mood } from './mood.js';
 
 export const DISPLAY = 'Bahnschrift, "DIN Alternate", "Segoe UI Variable Display", "Microsoft YaHei UI", "Microsoft YaHei", "Noto Sans SC", "Noto Sans", sans-serif';
 export const SANS = '"Segoe UI Variable Text", "Segoe UI", "Microsoft YaHei UI", "Microsoft YaHei", "Noto Sans", sans-serif';
 export const SERIF = '"Libertinus Serif", "Noto Serif SC", "Microsoft YaHei", serif';
 export const MONO = '"Cascadia Mono", "Cascadia Code", Consolas, "Noto Sans Mono", "Microsoft YaHei", monospace';
-const FAMILIES = { display: DISPLAY, sans: SANS, serif: SERIF, mono: MONO };
 
 /** Ders kodunun adıyla kullandığı renkler. Parçanın `tint` alanı rengin kendisini tutar; `TINT[me.tint]` de onu verir. */
 export const TINT = {
@@ -14,8 +14,6 @@ export const TINT = {
   green: '#3dd68c', blue: '#5ca8ff', orange: '#ff9350', white: '#f2fdff', grey: '#8fa7b8',
 };
 for (const color of Object.values(TINT)) TINT[color] = color;
-/** Koyu levhanın dolgusu. */
-export const PLATE = '#071521';
 
 /** Ölçüm için bir kenarda duran tuval. */
 const ruler = new OffscreenCanvas(8, 8).getContext('2d');
@@ -72,13 +70,13 @@ export function glow(g, x, y, r, color = 'cyan', power = 1) {
   if (!(power > 0.004) || !(r > 0)) return;
   g.save();
   g.globalCompositeOperation = 'lighter';
-  g.globalAlpha *= unit(power);
+  g.globalAlpha *= unit(power) * mood.halo;
   g.drawImage(orb(tone(color)), x - r, y - r, r * 2, r * 2);
   g.restore();
 }
 
 /** Işıklı küre resmi: elektron, atom, top. `sign`: üstündeki işaret ('−', '+' ya da boş). */
-export const ball = (light, base, dark, sign = '') => once(`ball${light}${base}${sign}`, () => sheet(320, 320, (c) => {
+export const ball = (light, base, dark, sign = '') => once(`ball${light}${base}${dark}${sign}`, () => sheet(320, 320, (c) => {
   const body = c.createRadialGradient(132, 124, 6, 160, 160, 132);
   body.addColorStop(0, '#ffffff');
   body.addColorStop(0.16, light);
@@ -112,8 +110,25 @@ export function sphere(g, x, y, r, color = 'cyan', sign = '') {
   stamp(g, ball(blend(tint, '#ffffff', 0.55), blend(tint, '#06101c', 0.12), blend(tint, '#02050b', 0.72), sign), x, y, r);
 }
 
-/** Emojiden hologram simge: renkleri ışığa iner, sonra tek renge boyanır; üstünden tarama çizgileri geçer. `natural`: kendi renkleriyle kalır. */
-export const emblem = (sign, color, natural) => once(`emblem${sign}${natural ? '' : tone(color)}`, () => sheet(320, 320, (c) => {
+/** Lacivertin üstünde seçilmeyecek kadar koyu simgeyi açar. */
+function lift(c) {
+  const { data } = c.getImageData(0, 0, 320, 320);
+  let light = 0, count = 0;
+  for (let i = 0; i < data.length; i += 64) {
+    if (data[i + 3] < 200) continue;
+    light += 0.3 * data[i] + 0.59 * data[i + 1] + 0.11 * data[i + 2];
+    count += 1;
+  }
+  const dark = unit((105 - light / (count || 1)) / 60);
+  if (!count || dark <= 0) return;
+  c.globalCompositeOperation = 'source-atop';
+  c.globalAlpha = 0.2 + 0.25 * dark;
+  c.fillStyle = '#d6e4ff';
+  c.fillRect(0, 0, 320, 320);
+}
+
+/** Emojiden simge. Uygulamanın kendi görünümünde hologramdır: renkleri ışığa iner, sonra tek renge boyanır; üstünden tarama çizgileri geçer. `natural`: kendi renkleriyle kalır. */
+export const emblem = (sign, color, natural) => once(`emblem${sign}${natural ? '' : mood.neon ? tone(color) : 'duz'}`, () => sheet(320, 320, (c) => {
   const tint = tone(color);
   c.font = `230px "Segoe UI Emoji", "Noto Color Emoji", "Apple Color Emoji", ${DISPLAY}`;
   c.textBaseline = 'alphabetic';
@@ -125,6 +140,7 @@ export const emblem = (sign, color, natural) => once(`emblem${sign}${natural ? '
   c.scale(fit, fit);
   c.fillText(sign, (size.actualBoundingBoxLeft - size.actualBoundingBoxRight) / 2, (size.actualBoundingBoxAscent - size.actualBoundingBoxDescent) / 2);
   c.setTransform(1, 0, 0, 1, 0, 0);
+  if (!mood.neon) return void lift(c);
   const image = c.getImageData(0, 0, 320, 320), { data } = image, base = [1, 3, 5].map((at) => channel(tint, at));
   // Simge koyu da olsa açık da olsa aynı aralığa yayılır.
   let low = 1, top = 0;
@@ -152,7 +168,7 @@ export const emblem = (sign, color, natural) => once(`emblem${sign}${natural ? '
 
 /** Tek satır yazı. `align`: left, center, right. (x, y) yazının taban çizgisindedir. */
 export function word(g, text, x, y, { size = 24, weight = 600, family = 'display', color = C.text, align = 'left', spacing = 0 } = {}) {
-  g.font = `${weight} ${size}px ${FAMILIES[family] ?? family}`;
+  g.font = `${weight} ${size}px ${FAMILY[family] ?? family}`;
   g.letterSpacing = `${spacing}px`;
   g.textAlign = align;
   g.textBaseline = 'alphabetic';
@@ -192,20 +208,39 @@ export function lay(g, { text, marks }, block, x, y, { color = TINT.white, accen
 
 /** Çizimlerin üstünde de okunan küçük yazı: çevresi koyu. */
 export function tagged(g, text, x, y, { size = 22, weight = 700, color = TINT.white, align = 'center', family = 'display' } = {}) {
-  g.font = `${weight} ${size}px ${FAMILIES[family] ?? family}`;
+  g.font = `${weight} ${size}px ${FAMILY[family] ?? family}`;
   g.textAlign = align;
   g.textBaseline = 'alphabetic';
   g.lineJoin = 'round';
   g.lineWidth = size * 0.34;
-  g.strokeStyle = 'rgba(4, 10, 18, .86)';
+  g.strokeStyle = C.outline;
   g.strokeText(String(text), x, y);
   g.fillStyle = tone(color, TINT.white);
   g.fillText(String(text), x, y);
 }
 
-/** Köşeleri kesik hologram levhası; `open` 0..1 ortasından açılır. (x, y) sol üst köşesidir. */
-export function panel(g, x, y, w, h, { tint = TINT.cyan, open = 1, fill = 'rgba(8, 21, 35, .9)', cut = Math.min(16, h / 4), lit = 0 } = {}) {
+/** Sade levha: yuvarlak köşeli, ince kenarlı. */
+function slab(g, x, y, w, h, { tint, open, fill, lit }) {
+  const high = h * open, top = y + (h - high) / 2, r = Math.min(16, h / 4, high / 2);
+  const shape = (color) => {
+    g.fillStyle = color;
+    g.beginPath();
+    g.roundRect(x, top, w, high, r);
+    g.fill();
+  };
+  g.save();
+  shape(fill);
+  shape(fade(tint, 0.07 + 0.16 * lit));
+  g.strokeStyle = fade(tint, 0.45 + 0.55 * lit);
+  g.lineWidth = 2 + lit;
+  g.stroke();
+  g.restore();
+}
+
+/** Yazı levhası; `open` 0..1 ortasından açılır. (x, y) sol üst köşesidir. Uygulamanın görünümünde köşeleri kesik hologramdır. */
+export function panel(g, x, y, w, h, { tint = TINT.cyan, open = 1, fill = C.slab, cut = Math.min(16, h / 4), lit = 0 } = {}) {
   if (open <= 0) return;
+  if (!mood.neon) return void slab(g, x, y, w, h, { tint: tone(tint), open, fill, lit });
   const high = h * open, top = y + (h - high) / 2;
   const edge = new Path2D();
   edge.moveTo(x + cut, y);

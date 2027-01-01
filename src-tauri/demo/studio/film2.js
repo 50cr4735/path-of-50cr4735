@@ -1,4 +1,6 @@
 // Aralıklı Tekrar: aynı dört saat neden birinde bir gecede silinir, öbüründe aylarca kalır?
+theme({ accent: 'amber' });
+
 function* film(stage) {
   const { host } = stage, { say, label } = T, chapters = (i) => stage.chapter(T.chapters[i]);
 

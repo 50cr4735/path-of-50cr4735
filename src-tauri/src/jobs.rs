@@ -36,7 +36,7 @@ use crate::{attach, narration, pdf, plan, quiz, tts};
 
 /// Basamağın istemine eklenen belge bölümlerinin toplam uzunluğu.
 const PASSAGE_CHARS: usize = 14_000;
-/// Sohbet modunda notla aynı cevapta gelen sahneler, oyun içeriği, sorular ve görev.
+/// Sohbet modunda notla aynı cevapta gelen sahneler, oyun içeriği, sorular, görev ve programlar.
 const DRAFT: &str = "draft.json";
 /// Uzun bir basamağın notu yazılırken aynı anda gönderilen istek.
 const AT_ONCE: usize = 3;
@@ -468,7 +468,11 @@ impl Job<'_> {
         excerpts: &str,
         material: Option<&str>,
     ) -> Result<Notes> {
-        let request = prompts::lesson(&self.profile, &self.journey, self.index, excerpts, material);
+        let mut request =
+            prompts::lesson(&self.profile, &self.journey, self.index, excerpts, material);
+        if self.state.settings().animates() {
+            request = studio::with_lesson(request, &self.journey);
+        }
         let usable = |lesson: &mut Lesson| prompts::check_lesson(lesson, &self.journey, material);
         let lesson: Lesson = client.generate(request, usable).await?;
         write_json(&self.dir.join(DRAFT), &lesson)?;
@@ -586,9 +590,14 @@ impl Job<'_> {
             Kind::Film => Piece::Script,
             Kind::Game => Piece::Game,
         };
+        let written = self.draft(piece).and_then(|lesson| match kind {
+            Kind::Film => lesson.film,
+            Kind::Game => lesson.play,
+        });
         rehearsal::produce(
             self.client()?,
             kind,
+            written,
             || studio::write(kind, &self.profile, journey, index, notes),
             |code| rehearsal::rehearse(self.app, kind, code, journey.language, length),
             |step| self.step(piece, step),

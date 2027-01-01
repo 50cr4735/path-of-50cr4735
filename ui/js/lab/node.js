@@ -1,13 +1,14 @@
 // Sahnedeki her parçanın temeli: yeri, boyu, belirmesi, parlaması ve grupları.
-import { ease, spring, unit } from '../video/look.js';
+import { C, ease, spring, unit } from '../video/look.js';
 import { curves, stagger, tween } from './flow.js';
-import { TINT, glow, tone } from './draw.js';
+import { glow, tone } from './draw.js';
+import { mood } from './mood.js';
 
 /** O an kurulan sahne; parçalar `show()` ile kendilerini buna ekler. `brush`: çizilmekte olan parça; `made`: provada her yeni parçayı gören işlev. */
 export const now = { stage: null, brush: null, made: null };
 
-/** Boş alanın ortası: filmde 50cr4735 solda durduğu için sağa kaymıştır. */
-const middle = () => (now.stage?.bare ? 640 : 820);
+/** Boş alanın ortası: 50cr4735 solda duruyorsa sağa kayar. Görünüm seçmeyen filmlerde o hep oradadır. */
+const middle = () => (now.stage?.bare ? 640 : mood.chosen ? now.stage?.free.x ?? 640 : 820);
 
 const NUMBERS = ['x', 'y', 'scale', 'angle', 'alpha', 'width', 'height', 'size', 'r', 'z'];
 
@@ -24,7 +25,7 @@ export function checked(name, more) {
 }
 
 export class Node {
-  #tint = TINT.cyan;
+  #tint = C.accent;
 
   /** (x, y) parçanın ortasıdır. `hud`: kameradan etkilenmez. `z`: büyük olan üstte çizilir. */
   constructor(more = {}) {

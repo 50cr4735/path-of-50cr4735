@@ -172,6 +172,7 @@ export async function task({ id, stage }) {
 
   showForm();
   onDrop(async (event) => {
+    if (document.querySelector('dialog[open]')) return;
     answer.classList.toggle('over', !own && ['enter', 'over'].includes(event.type));
     if (own || event.type !== 'drop' || !text.isConnected) return;
     try { add(await call('inspect_files', { paths: event.paths })); } catch (error) { report(error); }

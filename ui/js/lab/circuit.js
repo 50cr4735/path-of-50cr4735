@@ -4,6 +4,7 @@ import { randomFrom } from '../random.js';
 import { C, ease, lerp, unit } from '../video/look.js';
 import { TINT, ball, blend, fade, glow, number, stamp, upper, word } from './draw.js';
 import { Node } from './node.js';
+import { inNight } from './theme.js';
 
 /** Gerilim, akım ve direncin rengi film boyunca değişmez. */
 const HUE = { V: TINT.amber, I: TINT.cyan, R: TINT.violet };
@@ -133,7 +134,9 @@ export class Circuit extends Node {
     for (const key of Object.keys(this.beats)) this.beats[key] *= Math.exp(-dt * 2.2);
   }
 
-  draw(g, stage) {
+  draw(g, stage) { inNight(() => this.board(g, stage)); }
+
+  board(g, stage) {
     const { track, width: w, height: h, lab, scale } = this, zoom = stage.camera.zoom * scale, detail = unit((zoom - 2.4) / 2.6), inside = Math.max(detail, this.xray);
     const { view } = stage, sees = (x, y, r) => this.x + (x + r) * scale > view.left && this.x + (x - r) * scale < view.right && this.y + (y + r) * scale > view.top && this.y + (y - r) * scale < view.bottom;
     const own = g.globalAlpha, heat = unit((this.amps / this.range) * Math.sqrt(this.ohms / this.base) * 1.3);

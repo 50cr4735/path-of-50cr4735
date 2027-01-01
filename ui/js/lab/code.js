@@ -4,6 +4,7 @@ import { C, ease, unit } from '../video/look.js';
 import { MONO, TINT, fade, panel, word } from './draw.js';
 import { all, curves, tween } from './flow.js';
 import { Node, now } from './node.js';
+import { inNight } from './theme.js';
 
 /** `text`: kodun tamamı. `type()` yazar, `next()` sıradaki satırı yazar, `mark(1)` ya da `mark([1, 3])` satırları aydınlatır (ilki 1), `run('çıktı')` sonucu gösterir. */
 export class Code extends Node {
@@ -13,7 +14,7 @@ export class Code extends Node {
     const longest = Math.max(20, ...source.map((line) => line.length));
     this.size = Math.max(12, Math.min(size, (width - 96) / (longest * 0.602), 470 / (source.length * 1.6)));
     this.pitch = this.size * 1.6;
-    this.lines = source.map((line) => ({ text: line, runs: highlight(line, language), typed: 0, lit: 1 }));
+    inNight(() => { this.lines = source.map((line) => ({ text: line, runs: highlight(line, language), typed: 0, lit: 1 })); });
     Object.assign(this, { width, language, height: 58 + source.length * this.pitch, output: '', ran: 0, turn: 0 });
   }
 
@@ -67,7 +68,10 @@ export class Code extends Node {
 
   arrive() {}
 
-  draw(g) {
+  /** Kod penceresi her görünümde koyudur. */
+  draw(g) { inNight(() => this.window(g)); }
+
+  window(g) {
     const { width: w, height: h, size, shown, tint } = this, own = g.globalAlpha, left = -w / 2, open = ease(shown * 1.4);
     panel(g, left, -h / 2, w, h, { tint, open, lit: this.lit, fill: 'rgba(4, 9, 17, .95)' });
     if (open < 1) return;

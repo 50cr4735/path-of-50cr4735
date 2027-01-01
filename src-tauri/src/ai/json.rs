@@ -3,7 +3,7 @@
 //! `null` alanlara hoşgörülüdür.
 
 use serde::de::DeserializeOwned;
-use serde_json::{Value, json};
+use serde_json::{Map, Value, json};
 
 pub fn parse<T: DeserializeOwned>(text: &str) -> Result<T, String> {
     let mut value = parse_value(text).or_else(|e| only_code(text).ok_or(e))?;
@@ -22,6 +22,27 @@ fn parse_value(text: &str) -> Result<Value, String> {
     serde_json::from_str(body)
         .or_else(|_| serde_json::from_str(&mended(body)))
         .map_err(|e| format!("the reply is not valid JSON: {e}"))
+}
+
+/// Yarıda kesilmiş ya da bir yeri bozuk cevaptan, tam okunabilen üst düzey nesneleri kurtarır.
+pub fn salvage(text: &str, fields: &[&String]) -> Map<String, Value> {
+    let (raw, mended) = (text, mended(text));
+    let read = |text: &str, field: &str| {
+        let key = format!("\"{field}\"");
+        text.match_indices(&key).find_map(|(at, _)| {
+            let rest = text[at + key.len()..].trim_start().strip_prefix(':')?.trim_start();
+            let mut values = serde_json::Deserializer::from_str(rest).into_iter::<Value>();
+            values.next()?.ok().filter(Value::is_object)
+        })
+    };
+    let mut saved = Map::new();
+    for field in fields {
+        if let Some(mut value) = read(raw, field).or_else(|| read(&mended, field)) {
+            drop_nulls(&mut value);
+            saved.insert(field.to_string(), value);
+        }
+    }
+    saved
 }
 
 /// Program istenince JSON yerine yalnızca kod bloğu yazan modeller için.
@@ -108,6 +129,17 @@ mod tests {
             assert_eq!(value["code"], wanted, "{reply}");
         }
         assert!(parse::<Value>("```python\nprint(1)\n```").is_err());
+    }
+
+    #[test]
+    fn whole_objects_are_saved_from_a_broken_reply() {
+        let fields = ["notes", "script", "game"].map(String::from);
+        let fields: Vec<&String> = fields.iter().collect();
+        // `script` içinde kaçışsız tırnak var, `game` yarıda kesilmiş.
+        let text = "{\"notes\": {\"title\": \"A\nB\"}, \"script\": {\"x\": \"o \"bu\" dedi\"}, \"game\": {\"y\": [1";
+        let saved = salvage(text, &fields);
+        assert_eq!(saved.len(), 1);
+        assert_eq!(saved["notes"]["title"], "A\nB");
     }
 
     #[test]
