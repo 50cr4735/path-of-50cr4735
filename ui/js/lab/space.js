@@ -24,7 +24,71 @@ function painter(density) {
   try { gl = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true, powerPreference: 'high-performance' }); } catch { throw new Error('Space: three-dimensional pictures do not work on this computer; draw this without Space'); }
   gl.setSize(canvas.width, canvas.height, false);
   gl.setClearColor(0x000000, 0);
-  return (brush = { gl, canvas, density });
+  // Ekran kartı yoksa resmi işlemci çizer: gölgeler kapanır, yüzey resimleri küçülür.
+  const raw = gl.getContext(), named = raw.getExtension('WEBGL_debug_renderer_info'), slow = /swiftshader|basic render|llvmpipe|software/i.test(named ? raw.getParameter(named.UNMASKED_RENDERER_WEBGL) : '');
+  gl.shadowMap.enabled = !slow;
+  gl.shadowMap.type = THREE.PCFShadowMap;
+  gl.shadowMap.autoUpdate = false;
+  gl.toneMapping = THREE.NeutralToneMapping;
+  gl.toneMappingExposure = 0.9;
+  return (brush = { gl, canvas, density, slow, studio: studio(gl), lights: new Lights(density, !slow), kept: new Map() });
+}
+
+/** Çizici yenilenene kadar saklanan şey; yalnızca çizim sırasında çağrılır. */
+export function keep(name, make) {
+  if (!brush.kept.has(name)) brush.kept.set(name, make(brush));
+  return brush.kept.get(name);
+}
+
+/** Cisimleri yumuşakça aydınlatan çevre: karanlık bir odada üstte geniş, yanlarda dar ışık panoları. */
+function studio(gl) {
+  const room = new THREE.Scene(), panel = (color, power, [x, y, z], [w, h]) => {
+    const mesh = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ color: new THREE.Color(color).multiplyScalar(power), side: THREE.DoubleSide }));
+    mesh.position.set(x, y, z);
+    mesh.lookAt(0, 0, 0);
+    room.add(mesh);
+  };
+  room.add(new THREE.Mesh(new THREE.SphereGeometry(20, 32, 16), new THREE.ShaderMaterial({ side: THREE.BackSide,
+    vertexShader: 'varying float y; void main() { y = normalize(position).y; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
+    fragmentShader: 'varying float y; void main() { gl_FragColor = vec4(mix(vec3(.012, .03, .05), vec3(.10, .19, .28), smoothstep(-.35, .9, y)), 1.); }' })));
+  panel('#eaf6ff', 9, [-5, 9, 5], [8, 5]);
+  panel('#cfe6f2', 3, [-11, 2, -5], [3, 9]);
+  panel('#ffd9a8', 4, [11, 3, 1], [2, 8]);
+  panel('#ffffff', 2.4, [2, 3, 12], [7, 1.6]);
+  panel('#b8d4e6', 0.75, [-3, 0, 15], [26, 14]);
+  const maker = new THREE.PMREMGenerator(gl), made = maker.fromScene(room, 0.03).texture;
+  maker.dispose();
+  return made;
+}
+
+/** Bütün sahnelerin ortak ışıkları: çizilen sahneye taşınır, böylece tek bir gölge resmi yeter. */
+class Lights {
+  constructor(density, shadows) {
+    this.group = new THREE.Group();
+    this.key = new THREE.DirectionalLight(0xfff3e2, 1.6);
+    this.rim = new THREE.DirectionalLight(0x46d8ff, 0.35);
+    this.sun = new THREE.PointLight(0xfff0d8, 2.6, 0, 0);
+    const { shadow } = this.key, side = density > 1 ? 2048 : 1024;
+    this.key.castShadow = shadows;
+    shadow.mapSize.set(side, side);
+    Object.assign(shadow, { radius: side / 400, normalBias: 0.03, bias: -0.0004 });
+    this.group.add(this.key, this.key.target, this.rim, this.rim.target, this.sun);
+  }
+
+  /** `from`: ışığın yeri, `aim`: bakılan yer, `wide`: gölgelerin düştüğü alanın yarı boyu, `sunny`: ışığı sahnedeki bir cisim verir. */
+  place(from, aim, eye, wide, sunny) {
+    const { key, rim, sun } = this;
+    key.visible = !sunny;
+    sun.visible = sunny;
+    sun.position.copy(from);
+    key.target.position.copy(aim);
+    key.position.copy(from).sub(aim).setLength(wide * 3).add(aim);
+    Object.assign(key.shadow.camera, { left: -wide, right: wide, top: wide, bottom: -wide, near: 0.1, far: wide * 6 });
+    key.shadow.camera.updateProjectionMatrix();
+    rim.target.position.copy(aim);
+    rim.position.copy(aim).multiplyScalar(2).sub(eye.position);
+    rim.position.y += 5;
+  }
 }
 
 const finite = (name, at) => {
@@ -34,20 +98,59 @@ const finite = (name, at) => {
 /** Dizi, nesne ya da cisim olarak verilen yer; cisimler kımıldadıkça izlenir. */
 const placeOf = (name, at) => (at instanceof Body ? at.centre() : finite(name, Array.isArray(at) ? { x: at[0], y: at[1], z: at[2] ?? 0 } : at));
 
-/** Kitin görünüşü: renkli yüzey ve kenarında ince ışık. */
-export function skin(tint = TINT.cyan, { glass = 0, flat = false, rim = 1 } = {}) {
-  const material = new THREE.MeshStandardMaterial({ roughness: 0.42, metalness: 0, flatShading: flat, transparent: glass > 0, side: glass > 0 ? THREE.DoubleSide : THREE.FrontSide, depthWrite: glass <= 0 });
-  material.onBeforeCompile = (shader) => {
-    shader.fragmentShader = shader.fragmentShader.replace('#include <opaque_fragment>', `float edge = pow(1. - abs(dot(normalize(normal), normalize(vViewPosition))), 3.);
-      outgoingLight += diffuseColor.rgb * edge * ${(0.45 * rim).toFixed(2)};
-      diffuseColor.a = min(1., diffuseColor.a * (1. + edge * ${(glass * 2.5).toFixed(2)}));
-      #include <opaque_fragment>`);
-  };
-  material.customProgramCacheKey = () => `kit${glass.toFixed(2)}/${rim}`;
-  material.userData = { solid: 1 - 0.84 * glass, kit: true };
+/** Kitin yüzeyi: mat, yumuşak ışıklı; `glass` ince kenarlı cam, `metal` maden. */
+export function skin(tint = TINT.cyan, { glass = 0, metal = 0, flat = false } = {}) {
+  const Cloth = glass > 0 ? THREE.MeshPhysicalMaterial : THREE.MeshStandardMaterial;
+  const material = new Cloth({ flatShading: flat, roughness: glass ? 0.3 : metal ? 0.5 : 0.62, metalness: metal * 0.86, ...(glass > 0 && { clearcoat: 0.3, clearcoatRoughness: 0.3 }), transparent: glass > 0, side: glass > 0 ? THREE.DoubleSide : THREE.FrontSide, depthWrite: glass <= 0 });
+  if (glass > 0) {
+    material.onBeforeCompile = (shader) => {
+      shader.fragmentShader = shader.fragmentShader.replace('#include <opaque_fragment>', `float edge = pow(1. - abs(dot(normalize(normal), normalize(vViewPosition))), 2.6);
+        vec3 shine = reflectedLight.directSpecular + reflectedLight.indirectSpecular + clearcoatSpecularDirect + clearcoatSpecularIndirect;
+        shine *= .3; float veil = opacity * (.5 + edge * 2.6), gleam = clamp(max(shine.r, max(shine.g, shine.b)) * .8, 0., 1.);
+        outgoingLight = (diffuseColor.rgb * (.24 + edge * .3) * veil + shine * opacity / ${(1 - 0.84 * glass).toFixed(3)} * .8) / max(veil + gleam * .8, .001);
+        diffuseColor.a = min(1., veil + gleam * .8);
+        #include <opaque_fragment>`);
+    };
+  }
+  material.customProgramCacheKey = () => `kit${glass.toFixed(2)}/${metal}`;
+  material.envMapIntensity = metal ? 4.4 : 0.8;
+  material.userData = { solid: 1 - 0.84 * glass, casts: glass <= 0.3, takes: glass <= 0 };
   material.color.set(tint);
   return material;
 }
+
+/** Köşeleri yuvarlatılmış kutu. */
+function softBox(w, h, d, round) {
+  const shape = new THREE.BoxGeometry(1, 1, 1, 9, 9, 9).toNonIndexed(), at = shape.getAttribute('position'), face = shape.getAttribute('normal'), v = new THREE.Vector3(), n = new THREE.Vector3();
+  const core = new THREE.Vector3(w, h, d).multiplyScalar(0.5).subScalar(round);
+  for (let i = 0; i < at.count; i++) {
+    v.fromBufferAttribute(at, i);
+    n.copy(v).normalize();
+    at.setXYZ(i, core.x * Math.sign(v.x) + n.x * round, core.y * Math.sign(v.y) + n.y * round, core.z * Math.sign(v.z) + n.z * round);
+    face.setXYZ(i, n.x, n.y, n.z);
+  }
+  return shape;
+}
+
+/** Kenarı kırılmış dönel cisim: kesiti verilen noktalardan geçer, köşeleri `round` kadar yuvarlanır. */
+function softTurn(points, round) {
+  const line = [points[0]];
+  for (let i = 1; i < points.length - 1; i++) {
+    const [a, b, c] = [points[i - 1], points[i], points[i + 1]].map(([x, y]) => new THREE.Vector2(x, y));
+    const back = a.clone().sub(b), on = c.clone().sub(b), cut = Math.min(round, back.length() * 0.45, on.length() * 0.45), p = b.clone().add(back.setLength(cut)), q = b.clone().add(on.setLength(cut));
+    line.push([p.x + back.x * 0.05, p.y + back.y * 0.05]);
+    for (let k = 0; k <= 6; k++) { const t = k / 6, u = 1 - t; line.push([u * u * p.x + 2 * u * t * b.x + t * t * q.x, u * u * p.y + 2 * u * t * b.y + t * t * q.y]); }
+    line.push([q.x + on.x * 0.05, q.y + on.y * 0.05]);
+  }
+  line.push(points.at(-1));
+  return new THREE.LatheGeometry(line.map(([x, y]) => new THREE.Vector2(Math.max(0, x), y)), 96);
+}
+
+const SOFT = {
+  box: ({ size }) => softBox(...size, Math.min(0.09, Math.min(...size) * 0.16)),
+  cylinder: ({ r, tall }) => softTurn([[0, -tall / 2], [r, -tall / 2], [r, tall / 2], [0, tall / 2]], Math.min(0.06, r * 0.14, tall * 0.2)),
+  cone: ({ r, tall }) => softTurn([[0, -tall / 2], [r, -tall / 2], [0, tall / 2]], Math.min(0.05, r * 0.1)),
+};
 
 /** Uzayda yeri olan her şeyin temeli. Alanları sayıdır ve `tween` ile oynar; `spin` kendi ekseni, `tilt` yana, `lean` öne yatış (derece). */
 export class Body extends Node {
@@ -85,8 +188,9 @@ export class Body extends Node {
   get faint() { return unit(this.alpha) * ease(this.shown) * (this.parent instanceof Body ? this.parent.faint : 1); }
 
   /** Cismin parçası: malzemesi parçanın rengine ve görünürlüğüne uyar. */
-  part(geometry, material = skin(this.tint), follow = true) {
+  part(geometry, material = skin(this.tint, { metal: unit(Number(this.metal) || 0) }), follow = true) {
     const mesh = new THREE.Mesh(geometry, material);
+    mesh.receiveShadow = material.userData.takes === true;
     this.parts.push({ mesh, material, follow, solid: material.userData.solid ?? material.opacity });
     this.object.add(mesh);
     return mesh;
@@ -136,7 +240,7 @@ export class Body extends Node {
     this.object.visible = faint > 0.003;
     for (const { mesh, material, follow, solid } of this.parts) {
       if (follow) material.color?.set(this.tint);
-      if (material.emissive) material.emissive.copy(material.color).multiplyScalar(0.02 + 0.6 * lit);
+      if (material.emissive) material.emissive.copy(material.color).multiplyScalar(0.18 * lit);
       if (material.uniforms?.faint) material.uniforms.faint.value = faint;
       material.opacity = solid * faint;
       const clear = material.opacity < 0.995 || material.userData.clear === true;
@@ -145,6 +249,7 @@ export class Body extends Node {
         material.needsUpdate = true;
       }
       mesh.renderOrder = clear ? 1 : 0;
+      mesh.castShadow = material.userData.casts === true && faint > 0.5;
     }
   }
 
@@ -153,7 +258,7 @@ export class Body extends Node {
     const { faint, label, side } = this;
     if (!this.object.visible || !(faint > 0.02)) return;
     const own = g.globalAlpha, at = this.spot(), far = this.reach * this.near();
-    if (this.lit > 0) glow(g, at.x, at.y, Math.max(40, far * 1.9), this.tint, 0.45 * this.lit * faint);
+    if (this.lit > 0) glow(g, at.x, at.y, Math.max(40, far * 1.9), this.tint, 0.2 * this.lit * faint);
     if (!label || at.behind) return;
     now.brush = this;
     g.globalAlpha = own * faint;
@@ -229,21 +334,25 @@ const SHAPES = {
   prism: ({ r, tall, sides }) => new THREE.CylinderGeometry(r, r, tall, sides || 3).rotateY(Math.PI / (sides || 3)),
   ring: ({ r, thick }) => new THREE.TorusGeometry(r, thick, 24, 96).rotateX(Math.PI / 2),
 };
-const SHARP = ['box', 'pyramid', 'prism'];
+const FLAT = ['pyramid', 'prism'];
 
 /**
  * Cisim: hazır bir biçim adı, kalınlık verilecek bir çizgi dizisi [[x, y], ...], çevrilecek bir kesit ({ turned: true })
  * ya da THREE geometrisi/nesnesi. Ölçüleri de `tween` ile oynar.
  */
 export class Solid extends Body {
-  constructor(shape = 'box', { size = 2, glass = 0, edges, turned = false, ...more } = {}) {
+  constructor(shape = 'box', { size = 2, glass = 0, metal = 0, edges, turned = false, ...more } = {}) {
     super({ r: 1, tall: 2, deep: 0.5, thick: 0.12, sides: 0, ...more });
     const known = typeof shape === 'string' ? SHAPES[shape] : Array.isArray(shape) || shape?.isBufferGeometry || shape?.isObject3D;
     if (!known) throw new Error(`Solid: there is no shape "${shape}"; use ${Object.keys(SHAPES).join(', ')}, a list of points [[x, y], ...] or a THREE geometry`);
     this.size = Array.isArray(size) ? [...size] : [size, size, size];
     if (this.size.length !== 3 || !this.size.every((side) => side > 0)) throw new Error('Solid: size must be a number or [wide, high, deep]');
-    Object.assign(this, { shape, glass, turned, edges: edges ?? (SHARP.includes(shape) || (Array.isArray(shape) && !turned)) });
-    if (shape.isObject3D) this.object.add(shape);
+    // Kenar çizgisi köşeli cisimlerde ve camda durur; öbürlerinin köşeleri yuvarlatılır, ışık kenarı belli eder.
+    Object.assign(this, { shape, glass, metal: unit(Number(metal)), turned, edges: edges ?? (FLAT.includes(shape) || (glass > 0 && (shape === 'box' || (Array.isArray(shape) && !turned)))) });
+    if (shape.isObject3D) {
+      this.object.add(shape);
+      shape.traverse((one) => { one.castShadow = one.receiveShadow = true; });
+    }
     else this.build();
   }
 
@@ -254,14 +363,16 @@ export class Solid extends Body {
   geometry() {
     const { shape, turned } = this;
     if (shape.isBufferGeometry) return shape;
-    if (!Array.isArray(shape)) return SHAPES[shape](this);
+    if (!Array.isArray(shape)) return (this.edges ? SHAPES[shape] : SOFT[shape] ?? SHAPES[shape])(this);
     const points = shape.map(([x, y]) => new THREE.Vector2(x, y));
     if (turned) return new THREE.LatheGeometry(points, 72);
-    return new THREE.ExtrudeGeometry(new THREE.Shape(points), { depth: this.deep, bevelEnabled: false }).translate(0, 0, -this.deep / 2);
+    // Kenar, en kısa çizgiye sığacak kadar kırılır; yoksa ince dişler birbirine girer.
+    const cut = this.edges ? 0 : Math.min(0.05, this.deep * 0.2, ...points.map((point, i) => point.distanceTo(points[(i + 1) % points.length]) * 0.25).filter((long) => long > 1e-4));
+    return new THREE.ExtrudeGeometry(new THREE.Shape(points), { depth: this.deep - cut * 2, bevelEnabled: cut > 0, bevelThickness: cut, bevelSize: cut, bevelOffset: -cut, bevelSegments: 4 }).translate(0, 0, cut - this.deep / 2);
   }
 
   build() {
-    const geometry = this.geometry(), flat = SHARP.includes(this.shape);
+    const geometry = this.geometry();
     for (const { mesh } of this.parts) {
       this.object.remove(mesh);
       if (mesh.geometry !== this.shape) mesh.geometry.dispose();
@@ -270,8 +381,9 @@ export class Solid extends Body {
     this.made = this.kind;
     geometry.computeBoundingSphere();
     this.far = geometry.boundingSphere.radius + geometry.boundingSphere.center.length();
-    const mesh = this.part(geometry, skin(this.tint, { glass: this.glass, flat, rim: flat ? 0 : 1 }));
-    if (this.turned) mesh.material.side = THREE.DoubleSide;
+    this.cloth ??= skin(this.tint, { glass: this.glass, metal: this.metal, flat: FLAT.includes(this.shape) });
+    if (this.turned) this.cloth.side = THREE.DoubleSide;
+    this.part(geometry, this.cloth);
     if (!this.edges) return;
     const lines = rims(geometry, Math.max(0.008, this.far * 0.008));
     lines.material.userData = { solid: 0.9 };
@@ -425,7 +537,7 @@ export class Surface extends Body {
     Object.assign(this, { f: height, from, to, low });
     const long = to - from, shape = new THREE.PlaneGeometry(long, long, Math.min(120, cells), Math.min(120, cells)).rotateX(-Math.PI / 2).translate((from + to) / 2, 0, (from + to) / 2);
     shape.setAttribute('color', new THREE.BufferAttribute(new Float32Array(shape.getAttribute('position').count * 3), 3));
-    const material = skin('#ffffff', { glass, rim: 0 });
+    const material = skin('#ffffff', { glass });
     Object.assign(material, { vertexColors: true, side: THREE.DoubleSide });
     this.sheet = this.part(shape, material, false);
   }
@@ -468,8 +580,6 @@ export class Space extends Node {
     Object.assign(this, { light, sun, from: new THREE.Vector3(), goal: new THREE.Vector3() });
     this.scene = new THREE.Scene();
     this.eye = new THREE.PerspectiveCamera(FOV, W / STRIP, 0.1, 500);
-    this.lamp = new THREE.PointLight(0xffffff, 1.75, 0, 0);
-    this.scene.add(this.lamp, new THREE.HemisphereLight(0x9fdcff, 0x1c4464, 0.55));
     if (stars) this.scene.add(this.heavens());
     if (floor !== null) this.scene.add(this.ground(floor));
     this.add(...[bodies].flat());
@@ -487,16 +597,21 @@ export class Space extends Node {
     return new THREE.Points(shape, this.dots);
   }
 
-  /** Derinliği belli eden soluk, kenarlara doğru kaybolan zemin. */
+  /** Zemin: ışığı ve gölgeyi alan, kenarlara doğru kaybolan mat yüzey. */
   ground(height) {
-    const plane = new THREE.Mesh(new THREE.PlaneGeometry(40, 40).rotateX(-Math.PI / 2), new THREE.ShaderMaterial({
-      transparent: true, depthWrite: false, side: THREE.DoubleSide,
-      vertexShader: 'varying vec2 at; void main() { at = position.xz; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
-      fragmentShader: 'varying vec2 at; void main() { vec2 w = fwidth(at), d = abs(fract(at - .5) - .5) / w; float a = (1. - min(min(d.x, d.y), 1.)) * .26 * smoothstep(9., 2., length(at)) + .05 * smoothstep(7., 0., length(at)); gl_FragColor = vec4(vec3(.25, .75, .85) * a, a); }',
-      blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor,
-    }));
+    const material = new THREE.MeshStandardMaterial({ color: '#10242e', roughness: 1, metalness: 0, transparent: true, depthWrite: false, envMapIntensity: 0.06 });
+    material.onBeforeCompile = (shader) => {
+      shader.vertexShader = shader.vertexShader.replace('void main() {', 'varying vec2 spot; void main() { spot = position.xz;');
+      shader.fragmentShader = shader.fragmentShader.replace('void main() {', 'varying vec2 spot; void main() {').replace('#include <opaque_fragment>', `float far = length(spot);
+        vec2 thin = fwidth(spot), cell = abs(fract(spot - .5) - .5) / thin; float grid = (1. - min(min(cell.x, cell.y), 1.)) * .10 * smoothstep(8., 2., far);
+        outgoingLight += vec3(.12, .5, .6) * grid;
+        diffuseColor.a = smoothstep(9.5, 1.5, far) * .92;
+        #include <opaque_fragment>`);
+    };
+    const plane = new THREE.Mesh(new THREE.PlaneGeometry(24, 24).rotateX(-Math.PI / 2), material);
     plane.position.y = height;
     plane.renderOrder = -1;
+    plane.receiveShadow = true;
     return plane;
   }
 
@@ -565,13 +680,18 @@ export class Space extends Node {
 
   paint(g, stage) {
     if (!(this.shown > 0) || !(this.alpha > 0)) return;
-    const { gl, canvas, density } = painter(stage.density), eye = this.aimed();
-    this.lamp.position.copy(this.sun ? placeOf('Space: sun', this.sun) : placeOf('Space: light', this.light).multiplyScalar(40));
-    sky.sun.value = this.lamp.position;
+    const { gl, canvas, density, studio, lights } = painter(stage.density), eye = this.aimed(), aim = this.focus(), sunny = Boolean(this.sun);
+    const lamp = sunny ? placeOf('Space: sun', this.sun) : placeOf('Space: light', this.light).multiplyScalar(40);
+    sky.sun.value = lamp;
     sky.eye.value = eye.position;
     sky.time.value = stage.time;
     if (this.dots) this.dots.size = 1.7 * density;
     for (const body of this.bodies) body.refresh();
+    const far = this.bodies.filter((body) => body.object.visible).map((body) => body.centre().distanceTo(aim) + Math.min(6, body.reach));
+    lights.place(lamp, aim, eye, Math.ceil(Math.min(9, Math.max(2, ...far))), sunny);
+    this.scene.add(lights.group);
+    Object.assign(this.scene, { environment: studio, environmentIntensity: sunny ? 0.2 : 0.28 });
+    gl.shadowMap.needsUpdate = !sunny;
     gl.render(this.scene, eye);
     g.save();
     g.globalAlpha *= unit(this.alpha) * ease(this.shown);

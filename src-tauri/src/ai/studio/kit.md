@@ -127,7 +127,7 @@ number(value, digits), amount(value, unit, digits)                numbers as the
 ```
 const space = new Space({ distance 9, turn 25, lift 18, light: { x, y, z }, sun: piece, floor: -1.5, stars: true })
     it fills the picture, and its point of interest sits in the middle of the free area. z is -1, so that other pieces are in front.
-    turn and lift (degrees) are where the viewer stands, turn 0 is the front. sun makes a piece the source of light. floor is the height of a faint floor.
+    turn and lift (degrees) are where the viewer stands, turn 0 is the front. sun makes a piece the source of light. floor is the height of a faint floor; what stands on it throws a shadow.
 const ball = space.add(new Solid('sphere', { r: 1, label: 'top' }))      add returns the piece; space.show() shows every piece one by one
 space.view({ turn, lift, distance, at: piece | { x, y, z } }, seconds)   a flow: walks around the scene, comes closer, and follows the piece it looks at
 ```
@@ -135,9 +135,10 @@ Inside it x runs to the right, y runs UP, z comes towards the viewer, and 1 is a
 
 Every 3D piece has x, y, z (without them 0), scale, spin, tilt, lean (degrees: around its own axis, sideways, forwards), alpha, tint, label, side 'below' | 'above' | 'left' | 'right' | 'middle' (where the label stands), and the flows show, hide, to, pulse, shake: `yield* cube.to({ x: 2, spin: 90 }, 1)`. A piece of the picture can point at it: `new Arrow({ x: 1100, y: 120 }, ball)`.
 ```
-Solid(shape, { r 1, tall 2, size 2 | [wide, high, deep], sides, thick 0.12, glass 0..1, edges })
+Solid(shape, { r 1, tall 2, size 2 | [wide, high, deep], sides, thick 0.12, glass 0..1, metal 0 | 1, edges })
     shape is 'box', 'sphere', 'cylinder', 'cone', 'pyramid', 'prism', 'ring', or [[x, y], ...]: an outline that gets the thickness `deep` 0.5,
-    or with turned: true a profile that is turned around the y axis (vase, lens, nozzle). y is its middle. r, tall, deep and thick can be tweened. glass makes it see-through.
+    or with turned: true a profile that is turned around the y axis (vase, lens, nozzle). y is its middle. r, tall, deep and thick can be tweened. glass makes it see-through, metal: 1 (also for a Rod) makes it steel, gold or copper, depending on tint.
+    Light and shadow show the form, so edges are softly rounded; edges: true draws sharp edges with a line instead (geometry).
 Rod(from, to, { thick 0.05, tip, lines 1..3 })        a bar between two 3D pieces or [x, y, z]; tip: true makes it an arrow (force, vector, axis). It follows its ends.
 Track(radius | [[x, y, z], ...], { closed, smooth true, thick })       an orbit lying flat, or a path. Flow: ride(piece, seconds, { from 0, to 1 }). at(0..1) -> { x, y, z }
 Globe('earth' | 'sun' | 'moon' | 'mercury' | 'venus' | 'mars' | 'jupiter' | 'saturn' | 'uranus' | 'neptune', { r 1, axis 0..1 })
@@ -149,6 +150,15 @@ Surface((x, z, me) => y, { from -3, to 3, tint, low: 'violet' })        its own 
 Axes({ size 3, names: ['x', 'y', 'z'] })      Mark('text', { x, y, z, dot 0.06 })      a name at a place      Cluster([pieces], { x, y, z })      moves and turns them as one
 ```
 For a shape the pieces do not have, the library three.js is in scope as THREE: `new Solid(new THREE.TorusKnotGeometry(1, 0.3, 128, 24), { tint })`. Nothing can be loaded, and the Space does the lights, the camera and the drawing.
+
+A real thing is built from many pieces, in its own colours (a hex tint), not in one signal colour: a cell with its organelles, a cut volcano with its layers, a machine with its axles. Living things are made of tubes, capsules and bowls:
+```
+const tube = (points, thick, more) => new Solid(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(points.map((p) => new THREE.Vector3(...p))), points.length * 8, thick, 10), more);      vessel, nerve, DNA strand, membrane fold
+const arc = (r) => Array.from({ length: 25 }, (_, i) => [Math.sin((i * Math.PI) / 48) * r, -Math.cos((i * Math.PI) / 48) * r]);
+const bowl = (r, wall, more) => new Solid([...arc(r), ...arc(r - wall).reverse()], { turned: true, lean: 90, ...more });      half a hollow ball, open towards the viewer: a cut cell, nucleus, planet
+space.add(bowl(2.2, 0.14, { tint: '#5fb7d8' }), bowl(0.8, 0.08, { tint: '#9a78e0', z: -0.3 }), new Solid(new THREE.CapsuleGeometry(0.2, 0.45, 12, 32), { x: 1.1, y: 0.9, z: -0.4, tilt: 35, tint: '#f08a4b' }));
+space.add(new Mark('nucleus', { y: 1, z: 0.2 }));      a Mark puts a name exactly where there is room for it
+```
 
 ## The stage
 
