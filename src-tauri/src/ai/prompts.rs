@@ -308,6 +308,7 @@ practitioners use untranslated as they are.
 
 fn thing(solo: &Solo) -> &'static str {
     match (solo.kind, solo.style) {
+        (Make::Video, Style::Cinema) => "a short film about one subject",
         (Make::Video, _) => "an animated video about one subject",
         (Make::Game, _) => "a small game about one subject",
         (Make::Pdf, Style::Summary) => "a printable summary of one subject",
@@ -1222,6 +1223,11 @@ story only.",
         Style::Questions => Some(
             "Lead it by questions: every part opens with a question that a curious viewer would \
 ask, leaves a moment to think, and then answers it. Each answer raises the next question.",
+        ),
+        Style::Cinema => Some(
+            "Tell it as a short film: a real event, or something that could have happened, with \
+people who want something, an obstacle, a turning point and an ending. The subject is what the \
+story turns on. The facts stay exact; what is invented belongs to the story only.",
         ),
         _ => None,
     }

@@ -163,6 +163,12 @@ export class Stage {
 
   /** Bir anlık etki: burst('splash', gemi) ya da burst('dust', { x, y }, { size, tint }). */
   burst(kind, at, more = {}) {
+    const world = this.nodes.findLast((node) => node.world && node.shown > 0);
+    if (world && (at?.space === world || at?.z !== undefined && !at.spot || Array.isArray(at))) {
+      world.burst(kind, at, more);
+      if (tuneOf(kind)) this.sound(tuneOf(kind), Math.min(1, 0.55 * (more.size ?? 1)));
+      return;
+    }
     const place = typeof at?.spot === 'function' ? at.spot() : at;
     if (!Number.isFinite(place?.x) || !Number.isFinite(place?.y)) throw new Error("stage.burst(kind, at, { size }): at must be a piece or { x, y }");
     this.add(new Burst(kind, place, more));
@@ -321,8 +327,12 @@ export class Stage {
     if (!this.glass) this.prepare();
     const { density: d, pen, camera, light, time } = this, { zoom } = camera;
     ctx.setTransform(d, 0, 0, d, 0, 0);
-    this.ground.draw(ctx, this);
-    this.ground.scenery(ctx, this, MIDDLE);
+    // Gerçekçi bir dünya bütün alanı kaplıyorsa arkası çizilmez; parıltısını da kendi merceği verir.
+    const world = Math.max(0, ...this.nodes.map((node) => (node.world ? unit(node.shown) * unit(node.alpha) : 0)));
+    if (world < 1) {
+      this.ground.draw(ctx, this);
+      this.ground.scenery(ctx, this, MIDDLE);
+    }
     const dim = Math.max(1 - unit(light.power), mood.neon ? 0.62 * unit((zoom - 2) / 5) : 0);
     if (dim > 0) {
       ctx.globalAlpha = dim;
@@ -346,7 +356,7 @@ export class Stage {
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.drawImage(this.glass, 0, 0);
     // Bir yer çizilmişse parçalar kendi renklerinde görünür; güçlü ışık onları beyazlatırdı.
-    const halo = mood.bloom * (1 - 0.8 * unit(this.views.at(-1)?.shown ?? 0) * Number(mood.neon));
+    const halo = mood.bloom * (1 - 0.8 * unit(this.views.at(-1)?.shown ?? 0) * Number(mood.neon)) * (1 - world);
     if (halo > 0) this.bloom.draw(ctx, this.glass, halo);
     ctx.setTransform(d, 0, 0, d, 0, 0);
     if (light.flash > 0) glow(ctx, light.at.x, light.at.y, 1100, light.tint, light.flash * 0.6);

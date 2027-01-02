@@ -41,6 +41,17 @@ fn data_dir(app: &tauri::App) -> tauri::Result<std::path::PathBuf> {
 }
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
+/// Pencereyi `tauri.conf.json` içindeki gibi açar. `strong`: bilgisayarda iki ekran kartı varsa
+/// güçlü olanı çizer. Sayfa bunu kendisi seçemez; pili çabuk tükettiği için ayara bağlıdır.
+fn open_window(app: &tauri::App, strong: bool) -> tauri::Result<tauri::WebviewWindow> {
+    let mut config = app.config().app.windows[0].clone();
+    if strong {
+        let given = config.additional_browser_args.take().unwrap_or_default();
+        config.additional_browser_args = Some(format!("{given} --force_high_performance_gpu"));
+    }
+    tauri::WebviewWindowBuilder::from_config(app.handle(), &config)?.build()
+}
+
 pub fn run() {
     let mut builder = tauri::Builder::default();
     #[cfg(desktop)]
@@ -73,11 +84,11 @@ pub fn run() {
                 let _ = handle.emit("asks", asks);
             });
             *state::lock(&state.opened) = share::in_arguments(std::env::args_os());
+            let strong = state.settings().graphics == model::Graphics::Advanced;
             app.manage(state);
+            let _window = open_window(app, strong)?;
             #[cfg(windows)]
-            if let Some(window) = app.get_webview_window("main") {
-                recovery::watch(&window)?;
-            }
+            recovery::watch(&_window)?;
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
@@ -85,6 +96,7 @@ pub fn run() {
             commands::journeys,
             commands::save_profile,
             commands::save_settings,
+            commands::reopen,
             commands::set_api_key,
             commands::list_models,
             commands::pick_files,

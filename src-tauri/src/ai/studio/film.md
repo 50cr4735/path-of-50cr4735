@@ -4,7 +4,7 @@ The program is one generator function, `function* film(stage) { ... }`. The app 
 
 ## The look
 
-Every film stands on the same calm navy background, with white texts. The first line of the program, above the generator function, gives it what suits its subject:
+Every film stands on the same calm navy background, with white texts; only a World brings its own sky. The first line of the program, above the generator function, gives it what suits its subject:
 ```
 theme({ accent: 'green', letters: 'book' })
 ```
@@ -68,6 +68,7 @@ It opens row by row with next(), and `recap.close('A last short sentence.')` wri
    - programming: Code whose lines light up while Boxes, Cells or a Table show what happens in memory
    - languages: two Persons in a place, with Bubbles, doing what is being said; a Phrase whose words change form
    - history and society: the place and its people, buildings and machines as Figures, a map drawn with Path on which something travels, a Timeline, Bars with real figures
+   - a place or an event that should feel real, seen as if one stood there: a World with people, filmed in shots
    - skills and habits: the situation played out by a Person in a room, before and after; Steps only to sum up
    Lists and plates with text are for summing up, not for explaining.
 5. Change one thing at a time and show what follows from it.

@@ -65,6 +65,7 @@ a { color: var(--soft); }
 @keyframes depart { to { opacity: 0; transform: scale(1.012); } }
 
 .row { display: flex; align-items: center; gap: .75rem; }
+.row > .btn { flex-shrink: 0; }
 .row.end { justify-content: flex-end; }
 .grow { flex: 1; min-width: 0; }
 .muted { color: var(--muted); }

@@ -44,8 +44,11 @@ let kept = null;
 
 export const bundled = () => (kept ??= gather({ inside: new URL('./inside.js', import.meta.url).href, kit: new URL('./kit.js', import.meta.url).href }).catch((error) => { kept = null; throw error; }));
 
-/** Üç boyutlu çizim kitaplığı 2 MB'tır; betiğe yalnızca program onu kullanıyorsa girer. */
-export const spatial = (code) => /\b(?:Space|THREE)\b/.test(code);
+/**
+ * Üç boyutlu çizim kitaplığı 2 MB'tır; betiğe yalnızca program onu kullanıyorsa girer. Bu yüzden takım dosyaları
+ * yüklenirken THREE'ye dokunamaz, yalnızca işlevlerin içinde kullanır; yoksa düz filmler de açılmaz.
+ */
+export const spatial = (code) => /\b(?:Space|World|THREE)\b/.test(code);
 
 /** Three.js'in iki modülünü, dosyalarına dokunmadan, `THREE` adlı tek nesnede toplar. */
 async function gatherThree() {

@@ -20,7 +20,7 @@ use tokio::task::spawn_blocking;
 
 use crate::ai::chat::Place;
 use crate::ai::prompts::{self, Lesson};
-use crate::ai::studio::{self, Kind, Report, Share};
+use crate::ai::studio::{self, Kind, Order, Report, Share};
 use crate::ai::{Client, Part};
 use crate::attach::ReadsPdf;
 use crate::error::{AppError, Code, Result};
@@ -577,8 +577,10 @@ impl Job<'_> {
         };
         let notes = if client.provider == ProviderId::Chat {
             // Kullanıcı bir kez kopyalasın: not ile parça aynı cevapta istenir.
-            let animated = self.state.settings().animates();
-            let request = studio::solo(&self.profile, journey, material, animated);
+            let settings = self.state.settings();
+            let animated = settings.animates();
+            let request =
+                studio::solo(&self.profile, journey, material, (animated, settings.graphics));
             let check = |lesson: &mut Lesson| prompts::check_solo(lesson, journey, animated);
             let lesson: Lesson = client.generate(request, check).await?;
             write_json(&self.dir.join(DRAFT), &lesson)?;
@@ -609,7 +611,7 @@ impl Job<'_> {
         let mut request =
             prompts::lesson(&self.profile, &self.journey, self.index, excerpts, material);
         if self.state.settings().animates() {
-            request = studio::with_lesson(request, &self.journey);
+            request = studio::with_lesson(request, &self.journey, self.state.settings().graphics);
         }
         let usable = |lesson: &mut Lesson| prompts::check_lesson(lesson, &self.journey, material);
         let lesson: Lesson = client.generate(request, usable).await?;
@@ -805,6 +807,8 @@ impl Job<'_> {
         part: (Share, Option<&str>),
     ) -> Result<Option<(String, Report)>> {
         let (journey, index) = (&self.journey, self.index);
+        let order =
+            Order { share: part.0, first: part.1, graphics: self.state.settings().graphics };
         let length = part.0.length(studio::length(journey, notes));
         let piece = match kind {
             Kind::Film => Piece::Script,
@@ -819,7 +823,7 @@ impl Job<'_> {
             self.client()?,
             kind,
             written,
-            || studio::write(kind, &self.profile, journey, index, notes, part),
+            || studio::write(kind, &self.profile, journey, index, notes, order),
             |code| rehearsal::rehearse(self.app, kind, code, journey.language, length, false),
             |step| self.step(piece, step),
         )

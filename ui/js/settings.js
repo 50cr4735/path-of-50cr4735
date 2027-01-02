@@ -112,6 +112,10 @@ export async function openSettings() {
       }),
     });
     const motion = h('input', { type: 'checkbox', checked: app.settings.reduced_motion, onchange: () => saveSettings({ reduced_motion: motion.checked }).catch(report) });
+    const reopen = h('div', { class: 'row', hidden: app.settings.graphics !== 'advanced' || app.opened === 'advanced' },
+      h('p', { class: 'small muted' }, t('graphics.reopen.about')), button(t('graphics.reopen'), { icon: 'retry', onclick: () => call('reopen').catch(report) }));
+    const graphics = choices(['simple', 'standard', 'advanced'].map((id) => [id, h('b', null, t(`graphics.${id}`)), h('small', null, t(`graphics.${id}.about`))]),
+      app.settings.graphics, (id) => { reopen.hidden = id !== 'advanced' || app.opened === 'advanced'; saveSettings({ graphics: id }).catch(report); }, { cls: 'three', label: t('settings.graphics') });
     const languages = languagePicker();
     // Dil değişince ekran yeniden kurulur; ayarlar penceresi de yeni dille açılmalı.
     languages.addEventListener('click', () => setTimeout(async () => {
@@ -129,6 +133,7 @@ export async function openSettings() {
         !student && section(t('settings.lessons'), lessons),
         !student && section(t('settings.voice'), voiceSection()),
         section(t('settings.sound'), h('div', { class: 'grid two' }, volume(t('settings.sfx'), 'sfx_volume'), volume(t('settings.music'), 'music_volume'))),
+        section(t('settings.graphics'), graphics, h('p', { class: 'small muted' }, t('graphics.note')), reopen),
         section(t('settings.motion'), h('label', { class: 'switch' }, motion, t('settings.motion.less'))),
         section(t('settings.data'), h('p', { class: 'small muted selectable' }, app.data_dir),
           button(t('settings.data.open'), { icon: 'folder', onclick: () => call('open_link', { name: 'data' }).catch(report) })),

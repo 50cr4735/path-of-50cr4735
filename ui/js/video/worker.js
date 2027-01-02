@@ -139,7 +139,9 @@ async function drawn({ script, voice, clips, lang, labels, base }, fail) {
 }
 
 /** Kareler kilitli alandan gelir: yapay zekânın yazdığı film. Oradan gelen her şey yalnızca veridir ve denetlenir. */
-async function received({ port, clips }, fail) {
+async function received({ port, clips, patient }, fail) {
+  /** Bir kareye bundan çok süre (ms) giderse film 30 kareye iner; gelişmiş ayarda beklemek baştan göze alınmıştır. */
+  const [often, once] = patient ? [60, 90] : [23, 30];
   const inbox = [], within = (value, low, high) => Number.isFinite(value) && value >= low && value <= high;
   let knock = null, silence;
   // Alan uzun süre ses vermezse film bırakılır.
@@ -174,7 +176,7 @@ async function received({ port, clips }, fail) {
   return {
     width, height, rate: SMOOTH, bitrate: 5_000_000, count, sides, chapters,
     async *frames() {
-      let begin = performance.now(), drawn = 0, every = 1, slow = 0;
+      let last = performance.now(), took = [], drawn = 0, every = 1, slow = 0;
       for (let at = -1; ;) {
         const { type, n, every: long, image } = (await next()) ?? {};
         if (type === 'end' || closing) return void clearTimeout(silence);
@@ -182,13 +184,17 @@ async function received({ port, clips }, fail) {
         at = n;
         yield { image, n, long: long === 2 ? 2 : 1 };
         image.close();
-        // Çizim film boyunu çok aşacaksa filmin kalanı saniyede 30 kareye iner. İlk kareler ölçüyü, kısa bir takılma kararı bozmasın.
+        // Çizim film boyunu çok aşacaksa filmin kalanı saniyede 30 kareye iner. Ölçü ortanca
+        // kare süresidir: yeni bir sahne kurulurkenki uzun duraklama kararı bozmasın.
         drawn += 1;
+        const now = performance.now();
+        took.push(now - last);
+        last = now;
         if (every === 1 && drawn % 120 === 30) {
-          const each = drawn > 30 ? (performance.now() - begin) / 120 : 0;
-          slow = each > 23 ? slow + 1 : 0;
-          if (slow > 1 || each > 30) every = 2;
-          begin = performance.now();
+          const each = drawn > 30 ? took.sort((a, b) => a - b)[took.length >> 1] : 0;
+          slow = each > often ? slow + 1 : 0;
+          if (slow > 1 || each > once) every = 2;
+          took = [];
         }
         port.postMessage({ type: 'next', every });
       }

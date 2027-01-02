@@ -3,6 +3,7 @@
 // `change` olayı: { journey, stage, done }
 import { language, loadWords } from '../i18n.js';
 import { asset, call, on } from '../api.js';
+import { app } from '../app.js';
 import { open } from '../lab/lab.js';
 import { pace } from '../pace.js';
 import { loadPortrait } from '../portrait.js';
@@ -31,16 +32,22 @@ class Factory extends EventTarget {
   state(journey, stage) { return this.jobs.get(keyOf(journey, stage)); }
 
   /** Ders videosu eksik ya da eskimiş, malzemesi de hazırsa sıraya alır. */
-  async ensure(journey, stage, view) {
+  async ensure(journey, stage, view, again = false) {
     const key = keyOf(journey, stage);
     if (this.jobs.has(key)) return;
     const found = view ?? await call('workshop', { id: journey, stage, prepare: false });
     // Senaryo ya da ses yeniden yapılıyorsa eldekiler eskiyecek: çizim yenilerini bekler.
-    if ((found.video && !found.stale) || ['script', 'voice'].some((piece) => found.pieces[piece].state !== 'ready') || this.jobs.has(key)) return;
+    if ((found.video && !found.stale && !again) || ['script', 'voice'].some((piece) => found.pieces[piece].state !== 'ready') || this.jobs.has(key)) return;
     this.jobs.set(key, { journey, stage, progress: 0, preview: null, error: null });
     this.queue.push(key);
     this.tell(key);
     this.work();
+  }
+
+  /** Hazır videoyu, seçili grafik ayarıyla baştan çizer; yenisi bitene kadar eskisi izlenir. */
+  async redraw(journey, stage) {
+    await this.forget(journey, stage);
+    return this.ensure(journey, stage, undefined, true);
   }
 
   async retry(journey, stage) {
@@ -140,9 +147,9 @@ class Factory extends EventTarget {
           else writing.then(() => call('video_finish', { upload, format: data.format, chapters: data.chapters })).then(resolve, reject);
         };
         if (!script.program) return void worker.postMessage({ type: 'start', script, voice, clips, lang: info.language, labels, base: document.baseURI }, buffers);
-        const { port1, port2 } = new MessageChannel(), told = voice.clips.map(({ seconds, words: times }, i) => ({ text: script.lines[i], seconds, words: times }));
-        worker.postMessage({ type: 'start', port: port1, clips }, [port1, ...buffers]);
-        open(script.program, { mode: 'film', lang: info.language, density: 1.5, clips: told }, port2).then((made) => {
+        const { graphics } = app.settings, { port1, port2 } = new MessageChannel(), told = voice.clips.map(({ seconds, words: times }, i) => ({ text: script.lines[i], seconds, words: times }));
+        worker.postMessage({ type: 'start', port: port1, clips, patient: graphics === 'advanced' }, [port1, ...buffers]);
+        open(script.program, { mode: 'film', lang: info.language, density: graphics === 'simple' ? 1 : 1.5, graphics, clips: told }, port2).then((made) => {
           cell = made;
           cell.broken.catch(reject);
           if (job.stopped) cell.close();

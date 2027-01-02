@@ -3,22 +3,27 @@
 import { STRIP, W, ease, spring, unit } from '../video/look.js';
 import { curves, stagger, tween } from './flow.js';
 import { TINT, glow, tagged } from './draw.js';
+import { grade } from './grade.js';
+import { Lens } from './lens.js';
+import { dress, ready } from './matter.js';
 import { Node, now } from './node.js';
+import { keep, store } from './store.js';
 
 const RAD = Math.PI / 180, FOV = 35;
 /** Görüş açısı ve resmin yarı boyu: 1 birim uzaklıktaki 1 birimlik cismin ekrandaki boyu. */
 const FOCAL = STRIP / 2 / Math.tan((FOV / 2) * RAD);
 
 /** Kendi gölgelendiricisi olan cisimlerin ortak bilgisi; her çizimden önce yenilenir. */
-export const sky = { sun: { value: null }, eye: { value: null }, time: { value: 0 } };
+export const sky = { sun: { value: null }, eye: { value: null }, time: { value: 0 }, lens: { value: 0 } };
 
 /** Bütün üç boyutlu sahneler tek bir çizicide, sırayla çizilir. */
-let brush = null;
-
-function painter(density) {
-  if (brush?.density === density && !brush.gl.getContext().isContextLost()) return brush;
+export function painter(density) {
+  const { brush } = store;
+  if (brush?.density === density && brush.level === grade.level && !brush.gl.getContext().isContextLost()) return brush;
+  // Çizici yenilenince ona bağlı ne varsa baştan kurulur.
+  for (const thing of brush?.kept.values() ?? []) thing?.dispose?.();
   brush?.gl.dispose();
-  brush = null;
+  store.brush = null;
   const canvas = new OffscreenCanvas(Math.round(W * density), Math.round(STRIP * density));
   let gl;
   try { gl = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true, powerPreference: 'high-performance' }); } catch { throw new Error('Space: three-dimensional pictures do not work on this computer; draw this without Space'); }
@@ -31,13 +36,7 @@ function painter(density) {
   gl.shadowMap.autoUpdate = false;
   gl.toneMapping = THREE.NeutralToneMapping;
   gl.toneMappingExposure = 0.9;
-  return (brush = { gl, canvas, density, slow, studio: studio(gl), lights: new Lights(density, !slow), kept: new Map() });
-}
-
-/** Çizici yenilenene kadar saklanan şey; yalnızca çizim sırasında çağrılır. */
-export function keep(name, make) {
-  if (!brush.kept.has(name)) brush.kept.set(name, make(brush));
-  return brush.kept.get(name);
+  return (store.brush = { gl, canvas, density, slow, level: grade.level, studio: studio(gl), lights: new Lights(density, !slow), kept: new Map() });
 }
 
 /** Cisimleri yumuşakça aydınlatan çevre: karanlık bir odada üstte geniş, yanlarda dar ışık panoları. */
@@ -68,7 +67,7 @@ class Lights {
     this.key = new THREE.DirectionalLight(0xfff3e2, 1.6);
     this.rim = new THREE.DirectionalLight(0x46d8ff, 0.35);
     this.sun = new THREE.PointLight(0xfff0d8, 2.6, 0, 0);
-    const { shadow } = this.key, side = density > 1 ? 2048 : 1024;
+    const { shadow } = this.key, side = Math.min(grade.shadow, density > 1 ? 4096 : 2048);
     this.key.castShadow = shadows;
     shadow.mapSize.set(side, side);
     Object.assign(shadow, { radius: side / 400, normalBias: 0.03, bias: -0.0004 });
@@ -88,6 +87,31 @@ class Lights {
     rim.target.position.copy(aim);
     rim.position.copy(aim).multiplyScalar(2).sub(eye.position);
     rim.position.y += 5;
+    this.daylight(false);
+  }
+
+  daylight(on) {
+    const { key, rim } = this;
+    if (!on) { key.color.set(0xfff3e2); key.intensity = 1.6; }
+    rim.visible = !on;
+  }
+
+  /** Dünyanın güneşi ya da ayı: `way` ışığın geldiği yön, `wide` gölgelerin düştüğü alanın yarı boyu. */
+  sunny(way, color, aim, wide) {
+    const { key, sun } = this, { shadow } = key, grain = (wide * 2) / shadow.mapSize.x;
+    sun.visible = false;
+    key.visible = true;
+    this.daylight(true);
+    key.color.copy(color);
+    key.intensity = 1;
+    // Gölge resmi kendi noktalarına oturtulur; kamera yürürken kenarlar titremez.
+    const side = new THREE.Vector3().crossVectors(Math.abs(way.y) > 0.99 ? new THREE.Vector3(0, 0, 1) : new THREE.Vector3(0, 1, 0), way).normalize(), up = new THREE.Vector3().crossVectors(way, side);
+    const at = side.clone().multiplyScalar(Math.round(aim.dot(side) / grain) * grain).addScaledVector(up, Math.round(aim.dot(up) / grain) * grain).addScaledVector(way, aim.dot(way));
+    key.target.position.copy(at);
+    key.position.copy(at).addScaledVector(way, 150);
+    Object.assign(shadow.camera, { left: -wide, right: wide, top: wide, bottom: -wide, near: 1, far: 400 });
+    Object.assign(shadow, { normalBias: grain * 1.4, bias: -0.00015, radius: Math.max(1, 0.03 / grain) });
+    shadow.camera.updateProjectionMatrix();
   }
 }
 
@@ -96,7 +120,7 @@ const finite = (name, at) => {
   return new THREE.Vector3(at.x, at.y, at.z);
 };
 /** Dizi, nesne ya da cisim olarak verilen yer; cisimler kımıldadıkça izlenir. */
-const placeOf = (name, at) => (at instanceof Body ? at.centre() : finite(name, Array.isArray(at) ? { x: at[0], y: at[1], z: at[2] ?? 0 } : at));
+export const placeOf = (name, at) => (at instanceof Body ? at.centre() : finite(name, Array.isArray(at) ? { x: at[0], y: at[1], z: at[2] ?? 0 } : at));
 
 /** Kitin yüzeyi: mat, yumuşak ışıklı; `glass` ince kenarlı cam, `metal` maden. */
 export function skin(tint = TINT.cyan, { glass = 0, metal = 0, flat = false } = {}) {
@@ -228,13 +252,15 @@ export class Body extends Node {
   /** O uzaklıkta bir birimin ekrandaki boyu. */
   near() {
     const { space } = this;
-    return space ? (FOCAL * space.scale) / Math.max(0.1, space.aimed().position.distanceTo(this.centre())) : 0;
+    return space ? (space.focal * space.scale) / Math.max(0.1, space.aimed().position.distanceTo(this.centre())) : 0;
   }
 
   /** Resimdeki yeri: iki boyutlu oklar ve yazılar da cismi gösterebilir. */
   spot() { return this.space ? this.space.flat(this.centre()) : { x: 640, y: 320 }; }
 
   refresh() {
+    // Ağır örgüler ilk çizimde kurulur; filmin yalnızca yürütüldüğü provada zaman almaz.
+    if (this.raise) { const { raise } = this; this.raise = null; raise(); }
     this.settle();
     const { faint, lit } = this;
     this.object.visible = faint > 0.003;
@@ -341,14 +367,14 @@ const FLAT = ['pyramid', 'prism'];
  * ya da THREE geometrisi/nesnesi. Ölçüleri de `tween` ile oynar.
  */
 export class Solid extends Body {
-  constructor(shape = 'box', { size = 2, glass = 0, metal = 0, edges, turned = false, ...more } = {}) {
+  constructor(shape = 'box', { size = 2, glass = 0, metal = 0, edges, turned = false, matter = null, ...more } = {}) {
     super({ r: 1, tall: 2, deep: 0.5, thick: 0.12, sides: 0, ...more });
     const known = typeof shape === 'string' ? SHAPES[shape] : Array.isArray(shape) || shape?.isBufferGeometry || shape?.isObject3D;
     if (!known) throw new Error(`Solid: there is no shape "${shape}"; use ${Object.keys(SHAPES).join(', ')}, a list of points [[x, y], ...] or a THREE geometry`);
     this.size = Array.isArray(size) ? [...size] : [size, size, size];
     if (this.size.length !== 3 || !this.size.every((side) => side > 0)) throw new Error('Solid: size must be a number or [wide, high, deep]');
     // Kenar çizgisi köşeli cisimlerde ve camda durur; öbürlerinin köşeleri yuvarlatılır, ışık kenarı belli eder.
-    Object.assign(this, { shape, glass, metal: unit(Number(metal)), turned, edges: edges ?? (FLAT.includes(shape) || (glass > 0 && (shape === 'box' || (Array.isArray(shape) && !turned)))) });
+    Object.assign(this, { shape, glass, metal: unit(Number(metal)), turned, matter, dyed: 'tint' in more, edges: edges ?? (!matter && (FLAT.includes(shape) || (glass > 0 && (shape === 'box' || (Array.isArray(shape) && !turned))))) });
     if (shape.isObject3D) {
       this.object.add(shape);
       shape.traverse((one) => { one.castShadow = one.receiveShadow = true; });
@@ -381,9 +407,9 @@ export class Solid extends Body {
     this.made = this.kind;
     geometry.computeBoundingSphere();
     this.far = geometry.boundingSphere.radius + geometry.boundingSphere.center.length();
-    this.cloth ??= skin(this.tint, { glass: this.glass, metal: this.metal, flat: FLAT.includes(this.shape) });
+    this.cloth ??= this.matter ? dress(this.matter, { tint: this.dyed ? this.tint : null, size: Math.min(1, 0.3 + this.far * 0.35) }) : skin(this.tint, { glass: this.glass, metal: this.metal, flat: FLAT.includes(this.shape) });
     if (this.turned) this.cloth.side = THREE.DoubleSide;
-    this.part(geometry, this.cloth);
+    this.part(geometry, this.cloth, !this.matter || this.dyed);
     if (!this.edges) return;
     const lines = rims(geometry, Math.max(0.008, this.far * 0.008));
     lines.material.userData = { solid: 0.9 };
@@ -399,15 +425,17 @@ export class Solid extends Body {
 
 /** İki yer arasındaki çubuk: bağ, eksen, ip; `tip` ile ok. Uçları cisimse onları izler. */
 export class Rod extends Body {
-  constructor(from, to, { thick = 0.05, tip = false, lines = 1, gap = 0, ...more } = {}) {
+  constructor(from, to, { thick = 0.05, tip = false, lines = 1, gap = 0, matter = null, ...more } = {}) {
     super(more);
     Object.assign(this, { from, to, thick, tip, gap, lines, long: 1 });
     this.ends();
-    this.bars = Array.from({ length: Math.max(1, Math.min(3, lines)) }, () => this.part(new THREE.CylinderGeometry(1, 1, 1, 20)));
-    this.head = tip ? this.part(new THREE.ConeGeometry(1, 1, 28)) : null;
+    this.bars = Array.from({ length: Math.max(1, Math.min(3, lines)) }, () => this.part(new THREE.CylinderGeometry(1, 1, 1, 20), this.fabric(matter, 'tint' in more), !matter || 'tint' in more));
+    this.head = tip ? this.part(new THREE.ConeGeometry(1, 1, 28), this.fabric(matter, 'tint' in more), !matter || 'tint' in more) : null;
   }
 
   get reach() { return 0.1; }
+
+  fabric(matter, dyed) { return matter ? dress(matter, { tint: dyed ? this.tint : null, size: 0.4 }) : undefined; }
 
   ends() {
     const a = placeOf('Rod: from', this.from), b = placeOf('Rod: to', this.to), home = this.parent instanceof Body ? this.parent : null;
@@ -649,6 +677,8 @@ export class Space extends Node {
     yield* tween(this, at ? { ...goal, hop: 1 } : goal, seconds, curve);
   }
 
+  get focal() { return FOCAL; }
+
   focus() { return this.from.clone().lerp(placeOf('space.view: at', this.goal), this.hop); }
 
   /** Yerini alanlardan alan kamera. */
@@ -680,7 +710,7 @@ export class Space extends Node {
 
   paint(g, stage) {
     if (!(this.shown > 0) || !(this.alpha > 0)) return;
-    const { gl, canvas, density, studio, lights } = painter(stage.density), eye = this.aimed(), aim = this.focus(), sunny = Boolean(this.sun);
+    const { gl, canvas, density, studio, lights, slow } = painter(stage.density * grade.scale), eye = this.aimed(), aim = this.focus(), sunny = Boolean(this.sun);
     const lamp = sunny ? placeOf('Space: sun', this.sun) : placeOf('Space: light', this.light).multiplyScalar(40);
     sky.sun.value = lamp;
     sky.eye.value = eye.position;
@@ -691,8 +721,13 @@ export class Space extends Node {
     lights.place(lamp, aim, eye, Math.ceil(Math.min(9, Math.max(2, ...far))), sunny);
     this.scene.add(lights.group);
     Object.assign(this.scene, { environment: studio, environmentIntensity: sunny ? 0.2 : 0.28 });
-    gl.shadowMap.needsUpdate = !sunny;
-    gl.render(this.scene, eye);
+    gl.shadowMap.needsUpdate = !sunny && grade.level > 0;
+    lights.key.castShadow = grade.level > 0 && !slow;
+    this.scene.traverse(({ material }) => { if (material?.userData?.matter) ready(material); });
+    // Gelişmiş ayarda düz uzay da film merceğinden geçer; zemini saydam kalır.
+    sky.lens.value = Number(grade.lens && !slow);
+    if (sky.lens.value) keep('lens', () => new Lens(canvas.width, canvas.height)).draw(gl, this.scene, eye, { exposure: 0.9, focus: eye.position.distanceTo(aim), reach: 0.35, time: stage.time, glow: 0.05 });
+    else gl.render(this.scene, eye);
     g.save();
     g.globalAlpha *= unit(this.alpha) * ease(this.shown);
     for (const body of this.bodies) body.halo?.(g);

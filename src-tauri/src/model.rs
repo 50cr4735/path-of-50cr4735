@@ -167,6 +167,16 @@ pub enum VoiceEngine {
     Off,
 }
 
+/// Videoların ve oyunların çizim ayrıntısı; `ui/js/lab/grade.js` içindeki basamaklar.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Graphics {
+    Simple,
+    #[default]
+    Standard,
+    Advanced,
+}
+
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct Settings {
@@ -184,6 +194,7 @@ pub struct Settings {
     pub sfx_volume: f32,
     pub music_volume: f32,
     pub video_volume: f32,
+    pub graphics: Graphics,
     pub reduced_motion: bool,
     /// Windows'ta animasyonlar kapalıyken gösterilen soru yanıtlandı mı?
     pub motion_chosen: bool,
@@ -207,6 +218,7 @@ impl Default for Settings {
             sfx_volume: 0.7,
             music_volume: 0.35,
             video_volume: 1.0,
+            graphics: Graphics::Standard,
             reduced_motion: false,
             motion_chosen: false,
             animated: None,
@@ -321,6 +333,8 @@ pub enum Style {
     Lesson,
     Story,
     Questions,
+    /// Gerçekçi sahnelerde geçen kısa film.
+    Cinema,
     Easy,
     Medium,
     Hard,
@@ -342,7 +356,7 @@ impl Solo {
     pub fn fits(&self) -> bool {
         use Style::*;
         match self.kind {
-            Make::Video => matches!(self.style, Lesson | Story | Questions),
+            Make::Video => matches!(self.style, Lesson | Story | Questions | Cinema),
             Make::Game => matches!(self.style, Easy | Medium | Hard),
             Make::Pdf => matches!(self.style, Notes | Summary | Worksheet),
         }

@@ -13,9 +13,11 @@ use super::prompts::{
     self, Course, Material, list, notes_text, object, stage_context, stage_request, text,
 };
 use super::{Part, Request};
-use crate::model::{Amount, Foreign, Journey, Make, Notes, Profile, Solo, Style};
+use crate::model::{Amount, Foreign, Graphics, Journey, Make, Notes, Profile, Solo, Style};
 
 const KIT: &str = include_str!("studio/kit.md");
+/// Gerçekçi yerler: gökyüzü, insanlar, hayvanlar, yapılar ve film kamerası.
+const WORLD: &str = include_str!("studio/world.md");
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "lowercase")]
@@ -31,7 +33,7 @@ impl Kind {
             Kind::Film => (include_str!("studio/film.md"), include_str!("studio/film.js")),
             Kind::Game => (include_str!("studio/play.md"), include_str!("studio/game.js")),
         };
-        format!("{KIT}\n{rules}{example}```\n")
+        format!("{KIT}\n{WORLD}\n{rules}{example}```\n")
     }
 }
 
@@ -221,6 +223,7 @@ try it out. Then plan the rounds and check the answer of each one."
     let least = (from * 90 / 1000).max(5);
     let telling = prompts::telling(journey).map(|how| format!("\n- {how}")).unwrap_or_default();
     let part = if share.of > 1 { part_task(share, whole, notes) } else { String::new() };
+    let cinema = if solo.style == Style::Cinema { CINEMA } else { "" };
     format!(
         "Write a film about the subject that stands on its own. {part}Length of the program you \
 write now: {from} to {to} seconds, told in {fewest} to {most} calls of stage.say and in {chapters} \
@@ -240,7 +243,7 @@ says your own name.
 
 Decide four things before you write: the question that leads the film, the place where it \
 happens, the one model or scene that carries the film, and what moves during each sentence. Then \
-work out the positions.",
+work out the positions.{cinema}",
         fewest = from / 7,
         most = to / 7,
         longest = (to / 10).max(least + 2),
@@ -294,6 +297,50 @@ Now write only program {number} of {of}:
 "
     )
 }
+
+/// Seçilen grafik ayarı, programın nerede geçeceğini de belirler.
+fn pictured(graphics: Graphics, journey: &Journey) -> &'static str {
+    let cinema = journey.solo.is_some_and(|solo| solo.style == Style::Cinema);
+    match graphics {
+        _ if cinema => "",
+        Graphics::Simple => {
+            "
+
+The learner's computer is slow and the pictures are set to simple: prefer flat drawings, and use \
+a World only when the subject cannot do without one."
+        }
+        Graphics::Standard => "",
+        Graphics::Advanced => {
+            "
+
+The learner has chosen the most realistic pictures. Whatever happens at a place, with people, \
+animals, buildings, machines or nature, happens in a World, filmed like a short film; what is \
+abstract or has no place stays a Space or a flat drawing."
+        }
+    }
+}
+
+/// Kısa filmin kuralları ve örneği; öteki film kurallarından önce gelir.
+const CINEMA: &str = concat!(
+    "
+
+This is a short film in three dimensions, and it goes before what the rules say about the look:
+- At least four fifths of it happen in one to three Worlds. A Space, a flat drawing or a Graph \
+comes in only for the moment that explains the idea, and may also stand in front of a World.
+- It has people with a goal, and the camera tells the story: a new shot for nearly every \
+sentence, wide, medium and close in turn, at eye height, with a foreground.
+- 50cr4735 stays away, and there is no Recap. The last picture is a calm wide shot with the one \
+thing worth remembering as a Title.
+- The narrator speaks little, in the present tense, and leaves pauses in which one can watch.
+
+A complete short film as an example. Take its craft, not its subject, its places or its order.
+
+```
+",
+    include_str!("studio/cinema.js"),
+    "```
+"
+);
 
 /// Programdan ne beklendiği. `notes`: aynı cevapta yazılacaksa henüz yoktur.
 fn task(kind: Kind, journey: &Journey, notes: Option<&Notes>, share: Share) -> String {
@@ -362,18 +409,27 @@ scene lets them try it out. Then plan the rounds and check the answer of each on
     }
 }
 
-/// İlk istek: programın yazılması. `share`: uzun filmin hangi programı; ilkinden sonrakilere
-/// ilk program da (`first`) gösterilir ki film tek elden çıkmış gibi dursun.
+/// `share`: uzun filmin hangi programı. İlkinden sonrakilere ilk program da (`first`) gösterilir
+/// ki film tek elden çıkmış gibi dursun.
+#[derive(Clone, Copy)]
+pub struct Order<'a> {
+    pub share: Share,
+    pub first: Option<&'a str>,
+    pub graphics: Graphics,
+}
+
+/// İlk istek: programın yazılması.
 pub fn write(
     kind: Kind,
     profile: &Profile,
     journey: &Journey,
     index: usize,
     notes: &Notes,
-    (share, first): (Share, Option<&str>),
+    Order { share, first, graphics }: Order,
 ) -> Request {
     let task = task(kind, journey, Some(notes), share);
-    let task = format!("{task}\n\nReply with the program as `code`.");
+    let task =
+        format!("{task}{}\n\nReply with the program as `code`.", pictured(graphics, journey));
     let mut prompt = format!(
         "{context}
 Lesson notes:
@@ -409,9 +465,9 @@ Lesson notes:
 
 /// Kullanıcının kendi sohbetinde film ile oyun dersin geri kalanıyla aynı cevapta istenir:
 /// her ayrı istek elle taşınan bir kopyalama daha demektir. `request`: dersin isteği.
-pub fn with_lesson(mut request: Request, journey: &Journey) -> Request {
+pub fn with_lesson(mut request: Request, journey: &Journey, graphics: Graphics) -> Request {
     let guide = format!(
-        "{KIT}\n{}{}```\n\n{}{}```\n",
+        "{KIT}\n{WORLD}\n{}{}```\n\n{}{}```\n",
         include_str!("studio/film.md"),
         include_str!("studio/film.js"),
         include_str!("studio/play.md"),
@@ -428,7 +484,8 @@ care as if each of them were the only thing asked for.
 {film}
 
 # The program of the game
-{game}",
+{game}{pictured}",
+        pictured = pictured(graphics, journey),
         film = task(Kind::Film, journey, None, Share::WHOLE),
         game = task(Kind::Game, journey, None, Share::WHOLE),
     )));
@@ -437,7 +494,12 @@ care as if each of them were the only thing asked for.
 }
 
 /// Tek parçanın sohbetteki isteği: notu ve (isteniyorsa) programı aynı cevapta gelir.
-pub fn solo(profile: &Profile, journey: &Journey, material: Vec<Part>, animated: bool) -> Request {
+pub fn solo(
+    profile: &Profile,
+    journey: &Journey,
+    material: Vec<Part>,
+    (animated, graphics): (bool, Graphics),
+) -> Request {
     let mut request = prompts::solo(profile, journey, material, animated);
     let (kind, programs): (_, &'static [Kind]) = match journey.solo.map(|solo| solo.kind) {
         Some(Make::Video) if animated => (Kind::Film, &[Kind::Film]),
@@ -448,8 +510,9 @@ pub fn solo(profile: &Profile, journey: &Journey, material: Vec<Part>, animated:
     request.parts.insert(0, Part::Text(kind.guide()));
     request.parts.push(Part::Text(format!(
         "The same reply also holds a program, written with the kit described at the beginning. It \
-is made from the notes you have just written.\n\n{}",
-        task(kind, journey, None, share)
+is made from the notes you have just written.\n\n{}{}",
+        task(kind, journey, None, share),
+        pictured(graphics, journey)
     )));
     request.programs = programs;
     request
@@ -632,7 +695,7 @@ mod tests {
         Notes { title: "Ders".into(), sections: vec![section; sections], ..Default::default() }
     }
 
-    const ALL: (Share, Option<&str>) = (Share::WHOLE, None);
+    const ALL: Order = Order { share: Share::WHOLE, first: None, graphics: Graphics::Standard };
 
     #[test]
     fn a_long_film_is_written_as_several_programs() {
@@ -650,7 +713,14 @@ mod tests {
             .map(|number| {
                 let share = Share { number, of: 4 };
                 let first = (number > 0).then_some("PROGRAM BIR");
-                write(Kind::Film, &Profile::default(), &long, 0, &notes, (share, first))
+                write(
+                    Kind::Film,
+                    &Profile::default(),
+                    &long,
+                    0,
+                    &notes,
+                    Order { share, first, graphics: Graphics::Simple },
+                )
             })
             .collect();
         let tasks: Vec<_> = asked.iter().map(joined).collect();
@@ -701,7 +771,7 @@ mod tests {
     fn one_request_can_ask_for_the_lesson_and_both_programs() {
         for journey in [journey(), with_material(SourceMode::Strict)] {
             let lesson = crate::ai::prompts::lesson(&Profile::default(), &journey, 1, "", None);
-            let request = with_lesson(lesson, &journey);
+            let request = with_lesson(lesson, &journey, Graphics::Advanced);
             let text = joined(&request);
             assert!(request.programs.len() == 2 && text.starts_with(KIT));
             for part in
@@ -736,14 +806,19 @@ mod tests {
         assert!(!text.contains("its quiz"));
 
         // Sohbette not ile program tek cevapta gelir; PDF için program yoktur.
-        let request = solo(&profile, &video, vec![], true);
+        let request = solo(&profile, &video, vec![], (true, Graphics::Standard));
         assert_eq!((request.name, request.programs), ("solo", &[Kind::Film][..]));
         walk(&request.schema, 1);
         assert!(joined(&request).contains("function* film(stage)"));
         assert!(!joined(&request).contains("function game(stage)"));
-        let plain = solo(&profile, &game, vec![], false);
+        let plain = solo(&profile, &game, vec![], (false, Graphics::Standard));
         assert!(plain.programs.is_empty() && plain.schema["properties"]["game"].is_object());
-        let paper = solo(&profile, &alone(Make::Pdf, Amount::Low, Style::Notes), vec![], true);
+        let paper = solo(
+            &profile,
+            &alone(Make::Pdf, Amount::Low, Style::Notes),
+            vec![],
+            (true, Graphics::Standard),
+        );
         let fields: Vec<_> = paper.schema["properties"].as_object().unwrap().keys().collect();
         assert_eq!(fields, ["notes", "pictures"]);
     }

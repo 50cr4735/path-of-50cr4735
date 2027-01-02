@@ -24,6 +24,7 @@
 .lab-view { position: relative; width: min(100cqw, 100cqh * var(--shape)); aspect-ratio: var(--shape); border-radius: var(--radius); overflow: hidden; background: #060a13; border: 1px solid var(--line-2); box-shadow: 0 0 34px rgb(0 200 214 / .16); }
 .lab-view canvas { display: block; width: 100%; height: 100%; }
 .lab-places { position: absolute; inset: 0; }
+.lab-warming { position: absolute; inset: 0; display: grid; place-content: center; margin: 0; }
 .lab-places button { position: absolute; translate: -50% -50%; aspect-ratio: 1; padding: 0; border-radius: 50%; border: 2px dashed rgb(111 243 244 / .8); background: rgb(0 240 255 / .05); transition: border-color .15s, background .15s; animation: beckon 2.4s infinite; }
 @keyframes beckon { 50% { box-shadow: 0 0 0 7px rgb(0 240 255 / .13); } }
 .lab-places button:hover, .lab-places button:focus-visible { border-color: var(--cyan); background: rgb(0 240 255 / .14); box-shadow: 0 0 22px rgb(0 240 255 / .35); }

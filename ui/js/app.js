@@ -18,6 +18,8 @@ export async function loadBoot() {
 /** Ayarların arayüze yansıyan kısmı: dil, ses düzeyi, hareket. */
 async function applySettings(settings) {
   app.settings = settings;
+  // Ekran kartı pencere açılırken seçilir: uygulama hangi grafik ayarıyla açılmıştı?
+  app.opened ??= settings.graphics;
   await setLanguage(settings.language);
   setVolumes({ sfx: settings.sfx_volume, music: settings.music_volume });
   document.documentElement.classList.toggle('calm', settings.reduced_motion);

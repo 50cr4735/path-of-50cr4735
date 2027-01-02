@@ -2,6 +2,7 @@
 import { randomFrom } from '../random.js';
 import { STRIP, W } from '../video/look.js';
 import { start } from './flow.js';
+import { choose, grade } from './grade.js';
 import { Stage } from './stage.js';
 
 const near = (a, b, slack) => Math.abs(a - b) <= slack + 1e-9;
@@ -91,7 +92,7 @@ export const scene = (more) => new Stage({ bare: true, ...more });
 export async function play(make, { density, calm, port, send }) {
   const stage = scene({ density, calm }), { title, intro, rounds } = opened(make().game, stage);
   const canvas = new OffscreenCanvas(W * density, Math.round(STRIP * density)), ctx = canvas.getContext('2d', { alpha: false }), random = randomFrom(Math.round(Date.now() % 1e9));
-  let round = null, values = {}, busy = 0, heard = 0, turn = 0;
+  let round = null, values = {}, busy = 0, heard = 0, turn = 0, late = 0, drawn = 0, before = 0;
   const act = (flow, then) => stage.run((function* () {
     busy += 1;
     try { yield* start(flow); } catch (error) { console.warn(error); } finally { busy -= 1; }
@@ -122,6 +123,12 @@ export async function play(make, { density, calm, port, send }) {
       if (full) act(() => round.source.after?.(ok, structuredClone(values)));
     },
     tick({ steps }) {
+      // Kareler uzun süre geç geliyorsa bilgisayar yetişemiyordur: ayrıntı bir basamak iner. İlk karelerde
+      // gölgelendiriciler hazırlandığı için onlar sayılmaz; oyuna verilen ara da en çok bir kare sayılır.
+      const now = performance.now(), took = Math.min(500, now - before);
+      before = now;
+      if (++drawn > 8) late = Math.max(0, late + took - 45);
+      if (late > 1500 && grade.level > 0) { choose(['simple', 'standard'][grade.level - 1]); late = drawn = 0; }
       for (let i = Math.min(6, steps); i > 0; i--) stage.step();
       stage.draw(ctx);
       const image = canvas.transferToImageBitmap(), places = {};

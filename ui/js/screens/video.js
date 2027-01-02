@@ -2,7 +2,7 @@
 import { h, clamp, icon } from '../dom.js';
 import { t } from '../i18n.js';
 import { app, earn, go, saveSettings } from '../app.js';
-import { button, countUp, report, select, toast, trouble } from '../ui.js';
+import { busy, button, countUp, report, select, toast, trouble } from '../ui.js';
 import { asset, call } from '../api.js';
 import { duck, sfx } from '../audio.js';
 import { burst } from '../fx.js';
@@ -10,6 +10,7 @@ import { meter } from '../meter.js';
 import { PARTS } from '../parts.js';
 import { announceTerms } from '../terms.js';
 import { rewritable, rewrite } from '../remake.js';
+import { spatial } from '../lab/bundle.js';
 import { factory } from '../video/factory.js';
 import { timeline } from '../video/timeline.js';
 
@@ -32,8 +33,14 @@ export async function video({ id, stage }) {
   let shut = null;
   const act = (action) => call('lesson_action', { id, stage, kind: 'video', action })
     .then((done) => { if (done && action === 'save') toast(t('reader.saved'), 'good'); }).catch(report);
+  /** Üç boyutlu film, grafik ayarı değişince yeniden yazdırılmadan o ayarla baştan çizilir. */
+  const redraw = view.script?.program && spatial(view.script.program) && button(t('theater.redraw'), { icon: 'film', kind: 'ghost', onclick: () => busy(redraw, async () => {
+    await factory.redraw(id, stage);
+    toast(t('theater.redrawing'), 'good');
+  }) });
   const file = h('div', { class: 'row', hidden: true },
     rewritable() && button(t('remake.video'), { icon: 'retry', kind: 'ghost', onclick: () => rewrite(id, stage, 'video') }),
+    redraw,
     button(t('theater.reveal'), { icon: 'folder', onclick: () => act('reveal') }),
     button(t('common.save'), { icon: 'save', onclick: () => act('save') }));
 

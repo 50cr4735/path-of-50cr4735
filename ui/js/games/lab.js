@@ -2,7 +2,7 @@
 // Program kilitli alanda çalışır (bkz. lab/lab.js); buraya yalnızca resim, yazı ve sayı gelir.
 import { h, icon, rich } from '../dom.js';
 import { t } from '../i18n.js';
-import { calm } from '../app.js';
+import { app, calm } from '../app.js';
 import { button, choices } from '../ui.js';
 import { clip, sfx } from '../audio.js';
 import { open } from '../lab/lab.js';
@@ -11,6 +11,8 @@ import { STRIP, W } from '../video/look.js';
 
 /** Sahne bu kadar süre yanıt vermezse oyun bozulmuş sayılır. */
 const SILENCE = 6000;
+/** İlk karede yüzeyler ve gölgelendiriciler hazırlanır; yavaş ekran kartında uzun sürer. */
+const WARMING = 30_000;
 
 export const playable = ({ lab }) => Boolean(lab?.code);
 
@@ -105,12 +107,12 @@ const CONTROLS = {
 /** `fail(hata)`: program çalışmadı, başka oyuna geçilsin. */
 export function play({ lab }, hud, { lang, fail }) {
   const goal = h('p', { class: 'rule' }), note = h('p', { class: 'lab-note', role: 'status' }), desk = h('div', { class: 'lab-desk' });
-  const canvas = h('canvas', { width: W, height: STRIP, 'aria-hidden': 'true' }), places = h('div', { class: 'lab-places' });
-  const view = h('div', { class: 'lab-view', style: { '--shape': W / STRIP } }, canvas, places), screen = canvas.getContext('bitmaprenderer');
+  const canvas = h('canvas', { width: W, height: STRIP, 'aria-hidden': 'true' }), places = h('div', { class: 'lab-places' }), warming = h('p', { class: 'lab-warming muted' }, t('game.lab.warming'));
+  const view = h('div', { class: 'lab-view', style: { '--shape': W / STRIP } }, canvas, places, warming), screen = canvas.getContext('bitmaprenderer');
   const main = button(t('game.lab.try'), { kind: 'primary big', silent: true, onclick: () => press() });
   const channel = new MessageChannel(), port = channel.port1, density = Math.min(1.25, Math.max(0.75, (innerWidth * 0.72 * devicePixelRatio) / W));
   let cell = null, rounds = null, started = false, stopped = false, at = -1, values = {}, controls = [], spots = new Map(), phase = 'wait';
-  let frame = 0, last = 0, debt = 0, asked = 0, busy = false, held = 0;
+  let frame = 0, last = 0, debt = 0, asked = 0, busy = false, held = 0, warm = false;
 
   const give = (message) => { if (!stopped) port.postMessage(message); };
   const stop = () => {
@@ -126,7 +128,7 @@ export function play({ lab }, hud, { lang, fail }) {
   function beat(now) {
     frame = requestAnimationFrame(beat);
     if (asked) {
-      if (now - asked > SILENCE) broke(new Error('oyun programi yanit vermiyor'));
+      if (now - asked > (warm ? SILENCE : WARMING)) broke(new Error('oyun programi yanit vermiyor'));
       return;
     }
     debt += Math.min(100, now - last) * 0.06;
@@ -141,10 +143,13 @@ export function play({ lab }, hud, { lang, fail }) {
   const hear = {
     game(data) {
       rounds = data.rounds;
+      // Oyuncu kuralı okurken sahne hazırlanır; ilk kare bu yüzden hemen istenir.
+      if (!asked) { asked = performance.now(); give({ type: 'tick', steps: 1 }); }
       if (started) begin();
     },
     frame({ image, places: found, sounds, busy: acting }) {
       asked = 0;
+      if (!warm) { warm = true; warming.remove(); }
       if (canvas.width !== image.width) Object.assign(canvas, { width: image.width, height: image.height });
       screen.transferFromImageBitmap(image);
       for (const { name, power, pitch } of sounds) clip(`lab/${name}/${pitch ?? ''}`, () => ({ rate: RATE, sides: single(name, pitch) }), power);
@@ -239,7 +244,7 @@ export function play({ lab }, hud, { lang, fail }) {
   }
 
   port.onmessage = ({ data }) => { if (!stopped) hear[data?.type]?.(data); };
-  open(lab.code, { mode: 'game', lang, density, calm: calm() }, channel.port2).then((made) => {
+  open(lab.code, { mode: 'game', lang, density, calm: calm(), graphics: app.settings.graphics }, channel.port2).then((made) => {
     cell = made;
     cell.broken.catch(broke);
     if (stopped) cell.close();

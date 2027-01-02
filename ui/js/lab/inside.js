@@ -2,6 +2,7 @@
 import { portraitOf } from '../portrait.js';
 import { randomFrom } from '../random.js';
 import { speak } from './draw.js';
+import { choose } from './grade.js';
 import { checkFilm, checkGame } from './inspect.js';
 import * as kit from './kit.js';
 import { play } from './play.js';
@@ -18,6 +19,8 @@ export function serve(build, first, count) {
       undress();
       return build(change(kit));
     };
+    // Denemede ayrıntı gerekmez; provanın çabuk bitmesi önemlidir.
+    choose(order.mode === 'check' ? 'simple' : order.graphics);
     try {
       const face = new FontFace('Libertinus Serif', order.face, { weight: '600' });
       self.fonts.add(await face.load());

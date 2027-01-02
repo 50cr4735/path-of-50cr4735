@@ -19,7 +19,13 @@ app, so nothing else has to be installed.
 - A program runs in a locked area without access to files or the internet.
 - It is tried out from start to finish first. If it fails, the model gets up to two chances to repair it. After that the
   built-in scenes and games are used, so a lesson is never left unfinished.
-- Scenes with depth are drawn with Three.js.
+- Scenes with depth are drawn with Three.js. Places are built by the kit itself: sky and clouds, land, water, plants,
+  people, animals, buildings, rooms, weather, and a camera that films in shots. Nothing is downloaded for them.
+- **Settings → Graphics** decides how finely they are drawn. *Simple* leaves out grass and fine detail, *Standard* has both,
+  and *Advanced* adds the film lens, soft focus, light shafts and moving clouds. The program stays the same, so a
+  finished video can be drawn again at another level without using any AI. A game goes down a level by itself when the
+  computer cannot keep up.
+- A single video can also be a **short film**, told in such places with people and shots.
 - This uses more AI. Turning off the setting for animations and games made for each lesson falls back to the built-in
   ones. With Ollama the setting is off by default.
 - Long videos are written part by part and joined. Drawing a film takes about as long as the film lasts.

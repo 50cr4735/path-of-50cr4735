@@ -1,6 +1,7 @@
 // Hazır üç boyutlu konular: gök cisimleri ve moleküller.
 import { glow } from './draw.js';
-import { Body, Cluster, Mark, Rod, Solid, keep, sky } from './space.js';
+import { Body, Cluster, Mark, Rod, Solid, sky } from './space.js';
+import { keep } from './store.js';
 
 const RAD = Math.PI / 180;
 
@@ -100,8 +101,10 @@ function unrolled({ gl, density, slow }, name) {
 
 const VERTEX = `varying vec3 vP, vO; varying vec2 vUv; varying mat3 vM;
 void main() { vUv = uv; vO = normal; vM = mat3(modelMatrix); vec4 w = modelMatrix * vec4(position, 1.); vP = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`;
+/** Renkler ekrana göredir; film merceğinden geçecekse ışığa çevrilir. */
+const FILM = 'if (lens > .5) gl_FragColor.rgb = pow(max(gl_FragColor.rgb, 0.), vec3(2.2)) * 1.1;';
 /** Gündüzü ve gecesi ışığın yerine göre belli olan yüzey; engebesi ışıkta seçilir. */
-const LIT = `uniform sampler2D skin; uniform vec3 sun, eye, air; uniform float faint, lit, dim, thick, rough; varying vec3 vP, vO; varying vec2 vUv; varying mat3 vM;
+const LIT = `uniform sampler2D skin; uniform vec3 sun, eye, air; uniform float faint, lit, dim, thick, rough, lens; varying vec3 vP, vO; varying vec2 vUv; varying mat3 vM;
 void main() {
   vec3 o = normalize(vO), color = texture2D(skin, vUv).rgb; float a = vUv.x * 6.2831853, b = vUv.y * 3.1415927;
   vec3 slope = vec3(0.);
@@ -111,11 +114,11 @@ void main() {
   vec3 whole = normalize(vM * o), n = normalize(vM * (o - slope)), l = normalize(sun - vP);
   float face = dot(whole, l), day = smoothstep(-.10, .18, face), view = max(dot(whole, normalize(eye - vP)), 0.);
   color *= dim + day * (.14 + .88 * max(dot(n, l), 0.)) + lit * .2;
-  gl_FragColor = vec4(mix(color, air * (.06 + .94 * smoothstep(-.25, .5, face)), thick * pow(1. - view, 2.6)), faint);
+  gl_FragColor = vec4(mix(color, air * (.06 + .94 * smoothstep(-.25, .5, face)), thick * pow(1. - view, 2.6)), faint); ${FILM}
 }`;
-const BURNING = `uniform sampler2D skin; uniform vec3 eye, one, two; uniform float faint, lit, time; varying vec3 vP, vO; varying vec2 vUv; varying mat3 vM;
+const BURNING = `uniform sampler2D skin; uniform vec3 eye, one, two; uniform float faint, lit, time, lens; varying vec3 vP, vO; varying vec2 vUv; varying mat3 vM;
 void main() { float face = max(dot(normalize(vM * vO), normalize(eye - vP)), 0.), g = texture2D(skin, vUv + vec2(time * .0016, 0.)).r, f = texture2D(skin, vUv - vec2(time * .0012, 0.)).g, dark = texture2D(skin, vUv).b;
-  gl_FragColor = vec4(mix(one, two, clamp(pow(face, .6) * .75 + (g - .45) * 1.1 + (f - .5) * .5, 0., 1.)) * (.66 + .34 * g + .2 * lit) * (1. - .45 * dark) + vec3(.16, .05, 0.) * (1. - face), faint); }`;
+  gl_FragColor = vec4(mix(one, two, clamp(pow(face, .6) * .75 + (g - .45) * 1.1 + (f - .5) * .5, 0., 1.)) * (.66 + .34 * g + .2 * lit) * (1. - .45 * dark) + vec3(.16, .05, 0.) * (1. - face), faint); ${FILM} }`;
 /** Kenardaki havanın rengi ve kalınlığı; kaya için yüzeyin kendi rengi. */
 const AIR = { earth: ['#4dadff', 0.8], rock: [null, 0.12], gas: [null, 0.35], ice: [null, 0.55], star: [null, 0] };
 /** Gök cismi: yüzeyin türü, iki rengi, olağan ekseni (derece) ve varsa halkası. */
@@ -144,13 +147,13 @@ export class Globe extends Body {
     if (!(ring ?? ringed)) return;
     // Gezegenin gölgesi halkanın üstüne düşer.
     const disc = this.part(new THREE.RingGeometry(1.28, 2.25, 128, 1).rotateX(-Math.PI / 2), new THREE.ShaderMaterial({
-      side: THREE.DoubleSide, depthWrite: false, uniforms: { sun: sky.sun, mid: { value: new THREE.Vector3() }, size: { value: 1 }, faint: { value: 1 } },
+      side: THREE.DoubleSide, depthWrite: false, uniforms: { sun: sky.sun, lens: sky.lens, mid: { value: new THREE.Vector3() }, size: { value: 1 }, faint: { value: 1 } },
       vertexShader: 'varying float far; varying vec3 vP; void main() { far = length(position.xz); vec4 w = modelMatrix * vec4(position, 1.); vP = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }',
-      fragmentShader: `uniform vec3 sun, mid; uniform float faint, size; varying float far; varying vec3 vP; float h1(float x) { return fract(sin(floor(x) * 91.7) * 4371.3); }
+      fragmentShader: `uniform vec3 sun, mid; uniform float faint, size, lens; varying float far; varying vec3 vP; float h1(float x) { return fract(sin(floor(x) * 91.7) * 4371.3); }
         float v(float x) { return mix(h1(x), h1(x + 1.), smoothstep(0., 1., fract(x))); }
         void main() { float a = smoothstep(1.28, 1.36, far) * smoothstep(2.25, 2.2, far) * (.35 + .45 * v(far * 26.) + .25 * v(far * 90.)) * (1. - .9 * smoothstep(.045, .025, abs(far - 1.95)));
           vec3 l = normalize(sun - vP), c = mid - vP; float t = dot(c, l), d = length(c - l * t) / size, dark = step(0., t) * smoothstep(1.03, .97, d);
-          gl_FragColor = vec4(mix(vec3(.72, .60, .42), vec3(.93, .85, .69), v(far * 14.)) * (1. - .88 * dark), clamp(a, 0., 1.) * faint); }`,
+          gl_FragColor = vec4(mix(vec3(.72, .60, .42), vec3(.93, .85, .69), v(far * 14.)) * (1. - .88 * dark), clamp(a, 0., 1.) * faint); ${FILM} }`,
     }), false);
     disc.material.userData.clear = true;
     this.disc = disc.material.uniforms;

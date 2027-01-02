@@ -120,6 +120,7 @@
 .make-group .choice { padding: .5rem 1rem; }
 .make-own { display: grid; gap: 1.35rem; }
 .three { display: grid; grid-template-columns: repeat(3, 1fr); gap: .6rem; }
+.three:has(> :nth-child(4):last-child) { grid-template-columns: repeat(2, 1fr); }
 .three .choice { display: grid; align-content: start; gap: .15rem; text-align: start; padding: .6rem .9rem; }
 .three small { font-weight: 400; color: var(--muted); line-height: 1.35; }
 .make-files .row { flex-wrap: wrap; }

@@ -206,6 +206,14 @@ fn check_url(url: &str) -> Result<String> {
     if valid { Ok(url.into()) } else { Err(AppError::invalid("adres http ile baslamali")) }
 }
 
+/// Uygulamayı kapatıp yeniden açar; ekran kartı seçimi ancak açılışta değişebilir.
+#[tauri::command]
+pub fn reopen(app: AppHandle) {
+    #[cfg(desktop)]
+    tauri_plugin_single_instance::destroy(&app);
+    app.restart()
+}
+
 #[tauri::command]
 pub async fn save_settings(state: Shared<'_>, mut settings: Settings) -> Result<Settings> {
     settings.ollama_url = check_url(&settings.ollama_url)?;

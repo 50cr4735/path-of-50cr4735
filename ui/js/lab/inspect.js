@@ -192,8 +192,8 @@ class Eye {
         else if (part >= 0.86 && place > (order.get(word.owner) ?? 0)) this.fault(`b${id(node)}/${id(word.owner)}`, `the text "${word.text.slice(0, 28)}" of ${named(word.owner)} is hidden behind ${named(node)}`);
       }
     }
-    // Bakış bir cisme yaklaşmışken ötekilerin kadrajdan çıkması olağandır.
-    for (const space of shown) if (space.bodies && calm && !space.goal.parent) for (const body of space.bodies) {
+    // Bakış bir cisme yaklaşmışken ötekilerin kadrajdan çıkması olağandır; film çekimlerinde de öyledir.
+    for (const space of shown) if (space.bodies && calm && !space.world && !space.goal.parent) for (const body of space.bodies) {
       if (!CUT.has(body.constructor.name) || !(body.shown > 0.6 && body.alpha > 0.5)) continue;
       const { x, y } = body.spot(), r = body.width * 0.35, box = { x1: x - r, x2: x + r, y1: y - r, y2: y + r };
       if (meet(box, { x1: 0, x2: W, y1: 0, y2: STRIP }) < area(box) * 0.85) this.fault(`d${id(body)}`, `${named(body)} is cut off by the edge of the picture (its centre is at x ${Math.round(x)}, y ${Math.round(y)}): move it, or let space.view go further away`);
