@@ -204,7 +204,7 @@ Windows 10 ve 11 (64 bit) için. Kurulum yönetici izni istemez.
 |---|---|
 | [Sürüm sayfasındaki `POS_…_x64-setup.exe`](https://github.com/50cr4735/path-of-50cr4735/releases/latest) | Uygulamayı sesleri ve araçlarıyla kurar. Başka bir şey kurman gerekmez. |
 
-- **Yeni sürümler:** açılış ekranındaki **Güncelle** düğmesine bas. Bir sonraki sürümden başlayarak uygulama açılırken kendisi de bakar ve sana haber verir.
+- **Yeni sürümler:** uygulama açılırken kendisi bakar ve sana haber verir. İstersen açılış ekranındaki **Güncelle** düğmesine de basabilirsin.
 - **Güncellemeler imzalıdır.** Geliştiricinin imzasını taşımayan dosya kurulmaz.
 
 <details>

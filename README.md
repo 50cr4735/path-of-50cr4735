@@ -204,7 +204,7 @@ For Windows 10 and 11 (64-bit). Setup needs no administrator rights.
 |---|---|
 | [The `POS_…_x64-setup.exe` file on the release page](https://github.com/50cr4735/path-of-50cr4735/releases/latest) | Installs the app with its voices and tools. There is nothing else to install. |
 
-- **New versions:** press **Update** on the start screen. From the next version on, the app also looks by itself when it opens and tells you.
+- **New versions:** the app looks for one by itself when it opens and tells you. You can also press **Update** on the start screen.
 - **Updates are signed.** A file without the developer's signature is never installed.
 
 <details>
