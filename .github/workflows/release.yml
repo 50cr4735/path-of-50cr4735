@@ -22,13 +22,13 @@ jobs:
       TAG: ${{ github.ref_name }}
     steps:
       # Depo SHA-256 nesne kimlikleri kullanıyor. actions/checkout bunları çekemiyor, düz bir klon çekiyor.
-      - name: Kaynağı ve paketi al
+      - name: Get the source and the package
         run: |
           git clone --depth 1 --branch "$TAG" "https://github.com/$GH_REPO.git" kaynak
           git clone --depth 1 --branch "paket/$TAG" "https://github.com/$GH_REPO.git" paket
           ls -l paket
 
-      - name: Paketi denetle
+      - name: Check the package
         run: |
           version="${TAG#v}"
           setup="POS_${version}_x64-setup.exe"
@@ -36,15 +36,15 @@ jobs:
           cd paket
           url="https://github.com/$GH_REPO/releases/download/$TAG/$setup"
           fail() { echo "::error::$1"; exit 1; }
-          [ "$source" = "$version" ] || fail "Etiket $TAG ama Cargo.toml $source diyor"
-          [ "$(jq -r .version latest.json)" = "$version" ] || fail "latest.json başka bir sürümü gösteriyor"
-          [ "$(jq -r '.platforms["windows-x86_64"].url' latest.json)" = "$url" ] || fail "latest.json başka bir adresi gösteriyor"
-          [ -n "$(jq -r '.platforms["windows-x86_64"].signature // empty' latest.json)" ] || fail "latest.json içinde imza yok"
-          grep -qF "$setup" SHA256SUMS.txt || fail "SHA256SUMS.txt $setup dosyasını içermiyor"
+          [ "$source" = "$version" ] || fail "The tag is $TAG but Cargo.toml says $source"
+          [ "$(jq -r .version latest.json)" = "$version" ] || fail "latest.json names another version"
+          [ "$(jq -r '.platforms["windows-x86_64"].url' latest.json)" = "$url" ] || fail "latest.json points to another address"
+          [ -n "$(jq -r '.platforms["windows-x86_64"].signature // empty' latest.json)" ] || fail "latest.json has no signature"
+          grep -qF "$setup" SHA256SUMS.txt || fail "SHA256SUMS.txt does not list $setup"
           sha256sum --check --strict SHA256SUMS.txt
 
       # Aynı etiketle bekleyen bir taslak varsa (örneğin yarıda kalmış bir yayın) o tamamlanır.
-      - name: Sürümü yayımla
+      - name: Publish the release
         run: |
           version="${TAG#v}"
           title="Path of 50cr4735 $version"
@@ -57,5 +57,5 @@ jobs:
             gh release create "$TAG" "${files[@]}" --title "$title" --notes-file notes.md --verify-tag --latest
           fi
 
-      - name: Geçici dalı sil
+      - name: Delete the temporary branch
         run: gh api --method DELETE "repos/$GH_REPO/git/refs/heads/paket/$TAG"

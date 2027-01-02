@@ -1,293 +1,264 @@
-<p align="center"><img src="src-tauri/icons/128x128@2x.png" width="128" alt=""></p>
+<p align="center">
+<a href="README.md"><img src="docs/img/lang/en-on.webp" width="94" alt="English"></a>
+<a href="README.tr.md"><img src="docs/img/lang/tr.webp" width="94" alt="Türkçe"></a>
+<a href="README.de.md"><img src="docs/img/lang/de.webp" width="94" alt="Deutsch"></a>
+<a href="README.ru.md"><img src="docs/img/lang/ru.webp" width="94" alt="Русский"></a>
+<a href="README.zh.md"><img src="docs/img/lang/zh.webp" width="94" alt="中文"></a>
+</p>
 
-<h1 align="center">Path of 50cr4735</h1>
+<p align="center">
+<a href="#download"><picture>
+<source media="(prefers-reduced-motion: reduce)" srcset="docs/img/hero-still.webp">
+<img src="docs/img/hero.webp" width="100%" alt="The hooded sage of Path of 50cr4735 above five glowing steps, which light up one after another">
+</picture></a>
+</p>
 
-<p align="center">Sana göre hazırlanan dersler, adım adım tırmandığın bir yol.<br>
-<a href="#english">English summary below</a></p>
+<h1 align="center">Tell it what you want to learn.<br>Climb there step by step.</h1>
 
-![Yolculuk ekranı](docs/yol.jpg)
+<p align="center">
+<b>Path of 50cr4735</b> is a free, open-source learning app for Windows.<br>The AI you choose plans a path for your level and your time, then writes every lesson for you.<br><b>Lesson video, illustrated PDF, game, quiz and task in every step.</b>
+</p>
 
-Ne öğrenmek istediğini, hangi düzeyden hangi düzeye çıkmak istediğini ve ne kadar zamanın olduğunu
-söylersin. Seçtiğin yapay zeka modeli buna göre bir yol çizer. Yoldaki her basamakta sırasıyla:
+<p align="center">
+<a href="https://github.com/50cr4735/path-of-50cr4735/releases/latest"><img src="docs/img/en/download.webp" width="240" alt="Download for Windows 10 and 11"></a>
+</p>
 
-1. **Ders videosu**: yapay zeka dersin anlatımını ve canlandırmasını o konuya özel yazar; konunun
-   kendisini, insanları ve geçtiği yeri çizer. Video bilgisayarında oluşturulur.
-2. **Ders notu**: aynı dersin görselli PDF'si: kapak çizimi, şemalar, grafikler, zaman çizgileri. Uygulamada okunur,
-   dışarıda açılır ya da kaydedilir. Görselleri beğenmezsen yeniden çizdirebilirsin.
-3. **Oyun**: o konuya özel yazılan, sahnedeki ayarlarla oynanan birkaç turluk bir oyun. Yazılamazsa üç hazır
-   oyundan biri dersin bilgileriyle kurulur: Sinyal Avı, Bellek Matrisi ya da Şifre Çözücü.
-4. **Quiz**: yedi soru türü, enerji hakkı ve puan.
-5. **Görev**: öğrendiğini göstereceğin bir iş. Metin, fotoğraf ya da belge gönderirsin; model onay verirse
-   basamak tamamlanır ve bir sonraki açılır.
+<p align="center">
+<sub>Free and open source (MIT) &nbsp;·&nbsp; <a href="https://github.com/50cr4735/path-of-50cr4735/releases">all versions</a> &nbsp;·&nbsp; <a href="#download">what to expect during setup</a></sub>
+</p>
 
-Yol boyunca sana uygulamanın siber bilgesi **50cr4735** eşlik eder.
+<p align="center">
+<a href="https://github.com/50cr4735/path-of-50cr4735/releases/latest"><img src="https://img.shields.io/github/v/release/50cr4735/path-of-50cr4735?style=flat-square&labelColor=0b1626&label=version&color=0fb5c4" alt="version"></a>
+<a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-2f8f6b?style=flat-square&labelColor=0b1626" alt="license: MIT"></a>
+<a href="docs/technical.md"><img src="https://img.shields.io/badge/made%20with-Rust%20%2B%20Tauri-b7410e?style=flat-square&labelColor=0b1626&logo=rust" alt="made with: Rust + Tauri"></a>
+<a href="#faq"><img src="https://img.shields.io/badge/languages-5-7a5cff?style=flat-square&labelColor=0b1626" alt="languages: 5"></a>
+<a href="#data"><img src="https://img.shields.io/badge/ads%20%C2%B7%20tracking-none-c92a2a?style=flat-square&labelColor=0b1626" alt="ads · tracking: none"></a>
+</p>
 
-Arayüz ve dersler Türkçe, İngilizce, Almanca, Rusça ve Çince kullanılabilir.
+<p align="center">
+<a href="#steps">Steps</a> ·
+<a href="#lesson">Video and PDF</a> ·
+<a href="#play">Game and quiz</a> ·
+<a href="#terms">Terms</a> ·
+<a href="#make">Single pieces</a> ·
+<a href="#modes">Modes</a> ·
+<a href="#source">Your documents</a> ·
+<a href="#model">AI model</a> ·
+<a href="#data">Your data</a> ·
+<a href="#download">Download</a> ·
+<a href="#faq">Questions</a>
+</p>
 
-| | |
-|---|---|
-| ![Basamak ekranı](docs/basamak.jpg) | ![Ders videosu](docs/video.jpg) |
-| ![Derse özel oyun](docs/oyun.jpg) | ![Quiz](docs/quiz.jpg) |
-| ![Görselli ders notu](docs/pdf.jpg) | ![Terim listesi](docs/terimler.jpg) |
-| ![Kaynak seçeneği](docs/kaynak.jpg) | ![Açılış ekranı](docs/acilis.jpg) |
+<p align="center">
+<img src="docs/img/en/path.webp" width="100%" alt="The home screen with two journeys, and the map of a journey about Python">
+</p>
 
-## Terim listesi
+<h2 align="center"><a id="steps"></a>Five parts in every step</h2>
 
-Her basamakta geçen yeni terimler, yabancı sözler, formüller, adlar ve tarihler yolculuğun **Terimler** listesinde
-toplanır. Listede arama yapabilir, türe göre süzebilir ve kendini denemek için anlamları gizleyebilirsin. **Quiz oluştur**
-düğmesi listeden quiz kurar: neyin sorulacağını ve kaç terim olacağını sen seçersin, en az bildiklerin önce gelir. Üç kez
-doğru bilinen terim öğrenilmiş sayılır. Bu quiz yapay zeka kullanmaz.
+<p align="center">
+You choose the topic, your current and target level, the number of days and the minutes per day. The path is divided to match. Each step opens when the one before it is finished.
+</p>
 
-## Tek bir konu için video, oyun ya da PDF
+<p align="center">
+<img src="docs/img/en/steps.webp" width="100%" alt="Five rising steps: lesson video, PDF notes, game, quiz, task">
+</p>
 
-Yolculuk başlatmadan da bir konu hakkında tek bir parça yaptırabilirsin. Ana ekrandaki büyük düğmenin çevresinde
-bunun için üç küçük düğme vardır. Konuyu, özel isteklerini, konuyu ne kadar bildiğini ve istersen belgelerini verirsin;
-ayrıntıyı (sade, dengeli, derin) ve uzunluğu (kısa, orta, uzun) sen seçersin:
+- **Lesson video:** the narration and the animation are written for that one topic, and your own computer draws the film.
+- **PDF notes:** the same lesson to read, with drawings, diagrams and charts.
+- **Game:** a few rounds about the topic.
+- **Quiz:** seven kinds of questions, with energy and points.
+- **Task:** you show what you learned with a text, a photo or a file. Once the model approves it, the next step opens.
 
-![Tek bir konu için video](docs/olustur.jpg)
+<h2 align="center"><a id="lesson"></a>Lesson video and illustrated PDF</h2>
 
-| | Uzunluk | Türe özel seçim |
+<p align="center">
+The film shows the subject itself, the people in it and the place where it happens. Topics with depth, such as planets, molecules and machines, are built in 3D.
+</p>
+
+<p align="center">
+<img src="docs/img/en/lesson.webp" width="100%" alt="The PDF notes of a lesson, with the lesson video in front">
+</p>
+
+- **Read the PDF in the app,** open it elsewhere or save it. If you don't like its pictures, have them drawn again.
+- **Not happy with a video or a game?** **Remake** has it written from scratch.
+- **Written programs run locked away:** they can reach neither your files nor the internet. Each one is tried out first; if it can't be repaired, built-in scenes and games take its place.
+- **Narration:** eight Turkish voices come with the app. Other languages use the voices of Windows, or Gemini if you have a key. Without a voice, the film has subtitles and music.
+
+<h2 align="center"><a id="play"></a>A game about your topic, and a quiz</h2>
+
+<p align="center">
+The game is made for the lesson: you change something in the scene and see what happens. The quiz then shows what has stayed with you.
+</p>
+
+<p align="center">
+<img src="docs/img/en/play.webp" width="100%" alt="A game made for the lesson, with a quiz question in front">
+</p>
+
+- **Three built-in games** stand in when no game could be written: Signal Hunt, Memory Matrix and Decoder.
+- **Wrong answers cost energy.** When it runs out, you simply start the quiz again.
+
+<h2 align="center"><a id="terms"></a>All the new words in one list</h2>
+
+<p align="center">
+New terms, foreign words, formulas, names and dates from every step are collected under <b>Terms</b>. Search them, filter them, or hide the meanings to test yourself.
+</p>
+
+<p align="center">
+<img src="docs/img/en/terms.webp" width="100%" alt="The term list with coloured icons for each kind of term">
+</p>
+
+- **Make a quiz** from the list. The terms you know least come first.
+- **A term counts as learned** after three correct answers.
+- **This quiz uses no AI,** so you can repeat it as often as you like.
+
+<h2 align="center"><a id="make"></a>Just one video, game or PDF</h2>
+
+<p align="center">
+No need to start a whole journey. The small buttons around the big one on the home screen make a single piece about any topic you name.
+</p>
+
+<p align="center">
+<img src="docs/img/en/make.webp" width="100%" alt="The form for a single video, with a choice of length, level of detail and style">
+</p>
+
+| &nbsp; | Length | Style |
 |---|---|---|
-| **Video** | 1 dakika ya da daha az, yaklaşık 5 dakika, 10 dakika ya da daha fazla | ders gibi, hikâye gibi ya da soru cevapla anlatım |
-| **Oyun** | 3-4, 5-6 ya da 7-8 tur | kolay, dengeli ya da zor |
-| **PDF** | 2-3, 4-5 ya da 7-9 bölüm | konu anlatımı, özet ya da cevapları son sayfada olan çalışma kâğıdı |
+| **Video** | 1 minute or less, about 5 minutes, 10 minutes or more | lesson, story, or questions and answers |
+| **Game** | 3-4, 5-6 or 7-8 rounds | easy, balanced or hard |
+| **PDF** | 2-3, 4-5 or 7-9 sections | notes, summary, or worksheet with answers |
 
-Uzun videonun programı bölüm bölüm yazılır ve tek filmde birleştirilir. Bu yüzden daha çok yapay zeka kullanır; yalnızca
-çizimi de yaklaşık videonun süresi kadar sürer.
+A long video is written part by part and joined into one film. It uses more AI, and drawing it takes about as long as the video lasts.
 
-Bunlar ana ekranda **Oluşturdukların** listesinde durur. Puan kazandırmaz, ders dosyasıyla paylaşılmaz; videoyu ve PDF'i
-bilgisayarına kaydedebilirsin.
+<h2 align="center"><a id="modes"></a>For learners, for teachers, for yourself</h2>
 
-## Derse özel canlandırma ve oyun
+<p align="center">
+The app asks on first launch how you will use it. You can change your mind at any time.
+</p>
 
-Yapay zeka, videonun canlandırmasını ve oyunu küçük birer program olarak yazar. Çizim takımı uygulamayla birlikte
-gelir, bu yüzden başka bir şey kurman gerekmez.
+<p align="center">
+<img src="docs/img/en/modes.webp" width="100%" alt="The choice between Student, Teacher and Personal">
+</p>
 
-- Derinliğin önemli olduğu konularda (gezegenler, moleküller, geometrik cisimler, makineler) sahne üç boyutlu kurulur;
-  kamera çevresinde dolaşır.
-- Program, dosyalarına ve internete erişemeyen kilitli bir alanda çalışır.
-- Önce baştan sona denenir. Hata çıkarsa yapay zekaya en çok iki kez düzelttirilir; yine olmazsa hazır sahneler ve
-  hazır oyunlar kullanılır, ders yarım kalmaz.
-- Sonucu beğenmezsen video ve oyun ekranlarındaki **Yeniden yap** düğmesiyle baştan yazdırabilirsin.
-- Bu yöntem daha çok yapay zeka kullanır. Ayarlardaki **Her derse özel canlandırma ve oyun yazılsın** seçeneğini
-  kapatırsan hazır sahneler ve oyunlar kullanılır. Ollama'da bu seçenek kapalı gelir.
-
-## Öğrenci, öğretmen ve normal mod
-
-Uygulama ilk açıldığında nasıl kullanılacağı sorulur. Seçim sonradan bilgiler ekranından ya da ayarlardan değiştirilebilir.
-
-![Mod seçimi](docs/modlar.jpg)
-
-| Mod | Ne sorulur | Ne yapılır |
+| &nbsp; | What you enter | What you do |
 |---|---|---|
-| **Öğrenci** | Yalnızca ad ve soyad | Öğretmenin verdiği ders dosyası eklenir ve izlenir. Yapay zeka hesabı ve internet gerekmez. Görevin ölçütlerini öğrenci kendisi işaretler. |
-| **Öğretmen** | Ad, soyad, branş; öğrencilerin düzeyi, yaş aralığı, sınıfı, ilgi alanları, dikkat edilecekler; model | Dersler sınıfa göre yazılır, bütün basamaklara istenen sırayla bakılır, hazır dersler dosya olarak paylaşılır. |
-| **Normal** | Ad, soyad, yaş, eğitim, ilgi alanları; model | Kendi yolculuğunda ilerlersin. Dersler yine dışa ve içe aktarılabilir. |
+| **Student** | only a name | Open the lesson file your teacher gave you. No AI account and no internet needed. |
+| **Teacher** | your subject; the level, ages and interests of your class | Have lessons written for your class, look through every step and share them as a file. |
+| **Personal** | your age, education and interests | Follow your own path. You can share lessons here too. |
 
-### Ders dosyası (`.pos`)
+- **Share** puts the finished lessons into one `.pos` file: with the videos, or as a small file whose videos the other computer draws.
+- **To open one,** drag it onto the home screen or double-click it.
+- **What stays with you:** your progress, goal, class details and documents are never part of the file.
 
-Yolculuk kartındaki ya da haritadaki **Paylaş** düğmesi hazır dersleri tek dosyaya koyar. Eksik dersler aynı pencereden
-sırayla hazırlatılabilir. Dosya iki boyda kaydedilir: videolar içinde (büyük, hemen izlenir) ya da küçük dosya (videoları
-alan bilgisayar çizer).
+<h2 align="center"><a id="source"></a>Learn from your own documents</h2>
 
-- Alan kişi **Ders dosyası ekle** düğmesini kullanır, dosyayı ana ekrana sürükler ya da dosyaya çift tıklar.
-- Aynı yolculuğun yeni dosyası eklenince dersler güncellenir, öğrencinin ilerlemesi durur.
-- İlerlemen, hedefin, sınıf bilgilerin ve eklediğin belgeler dosyaya girmez.
+<p align="center">
+Add PDF, Word, PowerPoint, Excel, text or picture files and decide how closely the lessons follow them.
+</p>
 
-## Kendi belgenle öğrenmek
+<p align="center">
+<img src="docs/img/en/source.webp" width="100%" alt="The choice between sticking to the source only and using it as a reference">
+</p>
 
-Yolculuğu başlatırken PDF, Word, PowerPoint, Excel, metin ya da görsel ekleyebilirsin. Belge eklediğinde
-derslerin ona ne kadar bağlı kalacağını da seçersin:
-
-| Seçenek | Ne yapar |
+| &nbsp; | What it does |
 |---|---|
-| **Sadece kaynağa bağlı kal** | Yalnızca belgendeki bilgiler öğretilir ve hiçbiri atlanmaz. Yol belgeye göre bölünür; her ders notu kaynakla karşılaştırılır, eksik kalan eklenir, kaynakta olmayan çıkarılır. |
-| **Kaynağı referans al** | Belgen temel alınır. Konuyla ilgili olup belgede bulunmayan bilgilere de yer verilebilir; bunlar seçtiğin modelin kendi bilgisinden gelir, uygulama internette arama yapmaz. |
+| **Stick to the source only** | Teaches only what is in your documents, and leaves nothing out. Every set of notes is compared with the source. |
+| **Use the source as a reference** | Builds on your documents and may add related knowledge. This comes from the model itself; the app does not search the web. |
 
-## Kurulum
+<h2 align="center"><a id="model"></a>Which AI writes the lessons?</h2>
 
-Windows 10 ya da 11 (64 bit) gerekir.
+<p align="center">
+That is up to you. With <b>My own chat</b> you need no key and pay no API costs: you carry the text to a chat such as Gemini, ChatGPT or Claude and bring the answer back.
+</p>
 
-1. [Son sürüm](https://github.com/50cr4735/path-of-50cr4735/releases/latest) sayfasından
-   `POS_<sürüm>_x64-setup.exe` dosyasını indir ve çalıştır. Yönetici izni istemez.
-2. Windows "Kişisel bilgisayarınızı korudu" uyarısı verebilir: kurulum dosyası kendinden imzalı bir
-   sertifikayla imzalanır, ücretli bir sertifika kuruluşuyla değil. **Ek bilgi → Yine de çalıştır** ile
-   devam edilir. Dosyayı `SHA256SUMS.txt` ile karşılaştırarak denetleyebilirsin.
-3. Yeni sürümler için açılış ekranındaki **Güncelle** düğmesi yeterlidir. İndirilen dosya, uygulamanın
-   içindeki anahtarla doğrulanmadan çalıştırılmaz.
+<p align="center">
+<img src="docs/img/en/model.webp" width="100%" alt="The choice of AI model, with the copy and paste window in front">
+</p>
 
-## Yapay zeka modeli
-
-Model açılış ekranında seçilir, sonra ayarlardan değiştirilebilir. Üç yol vardır:
-
-| Seçenek | Gerekli olan |
+| &nbsp; | What you need |
 |---|---|
-| **Kendi sohbetim** | Gemini, ChatGPT, Claude gibi bir yapay zekanın sohbet hesabı. Anahtar istemez, API ücreti çıkmaz. |
-| **API ile kullanım** | Tıklayınca modeller açılır, aşağıdaki tablodan birini seçersin. |
-| **Demo** | Hiçbir şey. Hep aynı örnek dersi gösterir, uygulamayı tanımak içindir. |
+| **My own chat** | An account with any AI chat |
+| **Use with an API** | Your own key for Claude, OpenAI or Gemini; or [Ollama](https://ollama.com) on your computer; or any OpenAI-compatible server |
+| **Demo** | Nothing. It always shows the same sample lesson. |
 
-![Model seçimi](docs/model.jpg)
+- **Copy the text, paste it into your chat, paste the answer back.** One round for the plan, one for each step, and one for checking your task.
+- **The app opens no AI website** and never reads your clipboard by itself.
+- **Is the answer incomplete or broken?** The good parts are kept, and the app prepares a short text for the rest.
 
-### API ile kullanım
+<h2 align="center"><a id="data"></a>Your data stays with you</h2>
 
-| Model | Gerekli olan |
+<p align="center">
+Your details, journeys, videos and notes are stored on your computer only. The app has no server of its own and collects no usage data.
+</p>
+
+- **To prepare lessons,** your name, age, education, job, interests, goal, documents and task answers go to the AI provider you choose. With Ollama they never leave your computer.
+- **API keys** are kept in the Windows Credential Manager, not in a file.
+- **GitHub** is contacted only to look for a new version.
+
+<h2 align="center"><a id="download"></a>Download</h2>
+
+<p align="center">
+For Windows 10 and 11 (64-bit). Setup needs no administrator rights.
+</p>
+
+| File | Good to know |
 |---|---|
-| Claude (Anthropic), GPT (OpenAI), Gemini (Google) | Kendi API anahtarın. Kullanım o hesaba yazılır. |
-| Ollama | Bilgisayarında çalışan [Ollama](https://ollama.com). Ücretsizdir, güçlü bir ekran kartı ister. |
-| Başka sunucu | LM Studio, OpenRouter gibi OpenAI ile uyumlu bir adres |
+| [The `POS_…_x64-setup.exe` file on the release page](https://github.com/50cr4735/path-of-50cr4735/releases/latest) | Installs the app with its voices and tools. There is nothing else to install. |
 
-### Kendi sohbetinle, API'siz
+- **New versions:** press **Update** on the start screen. From the next version on, the app also looks by itself when it opens and tells you.
+- **Updates are signed.** A file without the developer's signature is never installed.
 
-1. **Metni kopyala** düğmesine basarsın.
-2. Metni kullandığın yapay zekanın sohbetine yapıştırıp gönderirsin.
-3. Cevabı kopyalar, uygulamaya döner ve **Cevabı yapıştır** düğmesine basarsın.
+<details>
+<summary><b>Windows: “Windows protected your PC”</b></summary>
 
-![Kendi sohbetinle çalışma](docs/sohbet.jpg)
+The installer is not signed with a paid certificate, so Windows may warn you the first time. Click **More info → Run anyway**. You can compare the file with `SHA256SUMS.txt` on the release page.
 
-Uygulama hiçbir yapay zeka sayfasını açmaz ve panonu kendiliğinden okumaz; cevap ancak sen yapıştırınca alınır.
+</details>
 
-- Yolun planı için bir, her basamak için bir gidiş geliş yeter: ders notu, derse özel film ve oyun, quiz ve görev tek
-  cevapta gelir. Görevin incelenmesi ayrı bir kopyalamadır, çünkü önce görevi yapman gerekir.
-- Tek başına istenen 10 dakikalık video iki seferde yazılır: sohbetine iki metin götürürsün.
-- Basamağın metni uzundur. Sohbet kutusuna sığmazsa **Dosya olarak al** düğmesi onu `request.txt` dosyası olarak verir.
-  Sohbet cevabı dosya olarak verdiyse dosyayı pencereye bırakabilirsin.
-- Film ya da oyun çalışmazsa kısa bir düzeltme istenir; atlarsan hazır sahneler ve oyunlar kullanılır.
-- Cevap eksik, yarım ya da bozuksa sağlam kısımlar kalır; uygulama yalnızca gerisi için aynı sohbete yapıştırılacak
-  kısa bir metin hazırlar.
-- **Sonra** dersen istek bekler. Uygulamayı kapatırsan basamağı açınca yeniden hazırlanır.
-- Sadece kaynağa bağlı kalınan derslerde notu kaynakla ayrıca karşılaştıran ikinci denetim bu modda yapılmaz;
-  sohbetten cevabı vermeden önce kendisinin karşılaştırması istenir.
+<h2 align="center"><a id="faq"></a>Questions</h2>
 
-### Ses
+<details>
+<summary><b>Is it really free?</b></summary>
 
-Türkçe dersleri uygulamayla gelen Yazgı sesleri okur; internet ve anahtar istemez. Dördü erkek, dördü kadın sekiz
-ses vardır, ayarlardan dinleyip seçebilirsin. Öbür diller Windows'ta kurulu seslerle ya da Gemini anahtarın varsa
-Gemini sesiyle seslendirilir. İkisi de yoksa video altyazılı ve müzikli hazırlanır; eksik Windows sesi ayarlardan
-kurulabilir.
+Yes, the app is free and open source, with no ads and no paid extras. If you use an API key, the provider bills you for that usage. My own chat, Demo and Ollama cause no API costs.
 
-Dil derslerinde anlatım dersin diliyle, öğretilen dilin sözleri o dilin kendi sesiyle okunur: Türkçe anlatılan bir
-İngilizce dersinde İngilizce cümleleri Windows'un İngilizce sesi söyler. O dilin sesi yoksa ses **Otomatik** seçiliyken
-ve Gemini anahtarın varsa dersi baştan sona Gemini okur; değilse basamak ekranı eksik sesi kurmayı önerir.
+</details>
 
-## Verilerin
+<details>
+<summary><b>Do I need the internet?</b></summary>
 
-- Bilgilerin, yolculukların, videolar ve notlar yalnızca bilgisayarında durur
-  (`%APPDATA%\com.pathof50cr4735.pos`). Uygulamanın kendi sunucusu yoktur, kullanım verisi toplamaz.
-- API anahtarları dosyaya yazılmaz, Windows Kimlik Bilgileri Yöneticisi'nde saklanır.
-- Dersleri hazırlamak için adın, yaşın, eğitimin, mesleğin, ilgi alanların, hedefin, eklediğin belgeler ve görev yanıtların
-  seçtiğin modelin sağlayıcısına gönderilir. Ollama seçilirse bunlar da bilgisayarından çıkmaz.
+To have lessons written, yes, unless you use Ollama. Finished lessons, and lesson files from others, also work offline.
 
-## Geliştirme
+</details>
 
-Depo Git'in SHA-256 biçimini kullanır; klonlamak için Git 2.30 ya da üstü gerekir.
+<details>
+<summary><b>Which languages are there?</b></summary>
 
-Gerekenler: Rust (MSVC), Visual Studio C++ derleme araçları ve Tauri komutu
-(`cargo install tauri-cli --locked`). Node.js gerekmez; arayüz düz HTML, CSS ve JavaScript'tir.
+The interface and the lessons are available in English, Turkish, German, Russian and Chinese.
 
-```powershell
-cargo tauri dev            # src-tauri klasöründe: geliştirme sürümünü açar
-cargo test --lib           # testler
-cargo clippy --all-targets # kod denetimi
-```
+</details>
 
-`POS_DATA_DIR` ortam değişkeni verilirse kayıtlar o klasörde tutulur; denemeler gerçek yolculuklara karışmaz.
+<details>
+<summary><b>Can the AI make mistakes?</b></summary>
 
-`tauri.conf.json` içindeki `additionalBrowserArgs`, yapay zekanın yazdığı hatalı bir programın belleği doldurmasını
-1 GB'ta durdurur. Baştaki iki seçenek wry'nin varsayılanlarıdır; wry güncellenince onlar da karşılaştırılmalıdır.
+Yes. Check important facts in a second source. If you add your own documents and choose **Stick to the source only**, the lessons stay closest to what you know to be right.
 
-```
-src-tauri/src/      çekirdek (Rust)
-  ai/               model sağlayıcıları, istekler ve demo dersi
-  ai/studio/        film ve oyun yazdıran kılavuzlar ve örnekleri
-  jobs.rs           yolculuğu ve basamakları hazırlayan işler
-  rehearsal.rs      yazılan programın denenmesi
-  pdf.rs, lesson.typ  ders notunun dizgisi (Typst)
-  tts.rs, narration.rs, video.rs, mp4.rs  seslendirme ve video dosyası
-  turkish.rs, reading.rs  uygulamayla gelen Türkçe sesler ve metnin okunuşu
-  quiz.rs           soruların denetimi ve puanlama
-  terms.rs          terim listesi ve listeden quiz
-  pictures.rs       PDF görsellerinin denetimi ve çizime hazırlanması
-  game.rs           oyun içeriğinin denetimi
-  source.rs         kaynağa bağlı kalma: belgeyi bölme ve notu denetleme
-src-tauri/demo/     demo derslerinin metinleri, filmleri ve oyunları
-src-tauri/yazgi/    Yazgı seslerinin hesabı ve ses dosyaları
-src-tauri/okur/     Okur'un metin bölümü: sayı, tarih ve kısaltmaların okunuşu
-ui/js/screens/      ekranlar
-ui/js/lab/          yapay zekanın yazdığı programları kilitli alanda çalıştıran çizim takımı
-ui/js/vendor/       üç boyutlu sahneleri çizen Three.js; yalnızca onu kullanan programlara yüklenir
-ui/js/games/        derse özel oyunun ekranı ve üç hazır oyun
-ui/js/video/        hazır video sahneleri, müzik ve kodlama
-ui/i18n/            beş dilin metinleri
-scripts/            anahtar, imza ve yayın betikleri
-```
+</details>
 
-Çekirdek Windows'a özgü parçaları (Windows sesleri, çökme sonrası toparlanma) ayrı tutar; Linux ve Android
-sürümleri aynı koddan çıkarılacaktır.
+<details>
+<summary><b>Is there a version for Linux, Android or Mac?</b></summary>
 
-### Yeni sürüm yayımlamak
+Not yet. Linux and Android are planned after Windows.
 
-İki imza vardır: biri kurulum dosyasını (Authenticode), öbürü güncellemeleri imzalar. Anahtarlar depoda değil,
-geliştiricinin bilgisayarında `%USERPROFILE%\.tauri` klasöründedir ve `scripts\keys.ps1` ile bir kez oluşturulur.
+</details>
 
-1. `src-tauri\Cargo.toml` içindeki `version` değerini yükselt.
-2. `powershell -ExecutionPolicy Bypass -File scripts\release.ps1 -Notes "Bu sürümde neler değişti"` komutuyla derle ve
-   imzala. Dosyalar `dist\v<sürüm>` klasörüne konur.
-3. Kurulum dosyasını dene, değişiklikleri kaydedip `main` dalına gönder.
-4. `powershell -ExecutionPolicy Bypass -File scripts\publish.ps1` komutuyla yayımla. Etiketi ve imzalı dosyaları Git ile
-   gönderir; sürümü [GitHub Actions](.github/workflows/release.yml) açar, elle dosya yüklemek gerekmez.
+<h2 align="center"><a id="more"></a>Read more</h2>
 
-**Güncelle** düğmesi son sürümün `latest.json` dosyasını okur. Güncelleme anahtarı kaybolursa kurulu uygulamalara
-bir daha güncelleme gönderilemez; yedeği alınmalıdır.
+- **[Technical details](docs/technical.md)**: architecture, building it yourself, releases, third-party licenses
+- **[Issues](https://github.com/50cr4735/path-of-50cr4735/issues)**: report a problem or suggest something
+- **[Releases](https://github.com/50cr4735/path-of-50cr4735/releases)**: what changed in each version
 
-## Lisans
+<h2 align="center"><a id="license"></a>License</h2>
 
-Kod [MIT lisansı](LICENSE) ile açıktır. Uygulama [Tauri](https://tauri.app) ve [Typst](https://typst.app) üzerine
-kuruludur; [Libertinus](https://github.com/alerque/libertinus) yazı tipi kendi lisansıyla
-([SIL Open Font License](ui/assets/fonts/LICENSE-Libertinus.txt)) dağıtılır. Üç boyutlu sahneleri
-[Three.js](https://threejs.org) 0.188.0 çizer ([MIT](ui/js/vendor/three/LICENSE)); dosyaları değiştirilmeden durur.
-
-Türkçe sesler [Yazgı-TTS-1](https://huggingface.co/erkamk/yazgi-tts-1)'dir, © 2026 Erkam Kavak,
-[Apache 2.0](src-tauri/yazgi/LICENSE). Yapay seslerdir. Model PyTorch'tan Rust'a uyarlandı, ağırlıkları 8 bite
-indirildi. Eğitildiği kayıtlar (Alania, YODAS2, Common Voice, MediaSpeech, FLEURS) ve lisansları
-[NOTICE](src-tauri/yazgi/NOTICE) dosyasındadır; YODAS2 videolarının sahipleri modelin
-[ATTRIBUTION.md](https://huggingface.co/erkamk/yazgi-tts-1/blob/main/ATTRIBUTION.md) listesindedir.
-
-Sayıların ve tarihlerin okunuşu [Okur](https://huggingface.co/ahakan/okur-tts)'un metin bölümüyle bulunur, © 2026 Ahmet
-Hakan Beşel, [Apache 2.0](src-tauri/okur/LICENSE). Okur'un sesi artık kullanılmaz.
-
----
-
-## English
-
-Path of 50cr4735 is a personal learning app for Windows, written in Rust with Tauri. Tell it what you want to
-learn, your current and target level and how much time you have; the AI model you choose lays out a path of steps.
-Every step has a lesson video, a PDF with the notes, a short game about the topic, a quiz, and a final task that the
-model has to approve before the next step opens. The model writes the animation of the video and the game as small
-programs made for that lesson; your computer tries them in a sandbox without access to your files or the internet and
-draws the video itself. If a program cannot be repaired, built-in scenes and games take its place. Add your own documents and choose whether the
-lessons teach only what is in them, and all of it, or use them as a reference and add related knowledge. The interface
-and the lessons are available in English, Turkish, German, Russian and Chinese.
-
-The PDF has drawings, diagrams and charts. New terms, foreign words, formulas and names of every step are collected in a
-list, and you can make a quiz from that list without using the AI.
-
-You can also ask for a single **video**, **game** or **PDF** about one topic without starting a path. The small buttons
-around the main one let you choose its length (for a video: 1 minute or less, about 5 minutes, 10 minutes or more), its
-level of detail and a style: lesson, story or questions for a video, the difficulty of a game, and notes, a summary or a
-worksheet with answers for a PDF.
-
-On first launch you choose how to use the app. **Student** asks only for a name and opens lesson files from a teacher,
-without any AI account. **Teacher** asks about the class (level, ages, interests), writes the lessons for it and shares them.
-**Personal** is your own learning path. **Share** puts finished lessons into one `.pos` file, with the videos or as a small
-file whose videos are drawn on the receiving computer. Your progress, goal, class details and documents stay out of it.
-
-Download the installer from the [latest release](https://github.com/50cr4735/path-of-50cr4735/releases/latest). It is
-signed with a self-signed certificate, so Windows SmartScreen may warn you (**More info → Run anyway**).
-
-There are three ways to choose the AI. **My own chat** works by copy and paste with a chat such as Gemini, ChatGPT or Claude,
-without a key and without API costs: copy the text the app prepares, paste it into your chat, then copy the answer and press
-the paste button. The app opens no AI website and never reads your clipboard by itself. **Use with an API** holds Claude,
-OpenAI and Gemini with your own key, Ollama, and any OpenAI-compatible server. **Demo** shows a sample lesson without any AI.
-
-Everything is stored on your computer; only what is needed to prepare your lessons is sent to the model provider
-you select. Released under the [MIT License](LICENSE).
+<p align="center">
+Path of 50cr4735 is released under the <a href="LICENSE">MIT License</a>: use it, change it, share it, also commercially, as long as the copyright and license text stay with it. It comes without any warranty. The licenses of the third-party parts are listed in the <a href="docs/technical.md#licenses">technical details</a>.
+</p>

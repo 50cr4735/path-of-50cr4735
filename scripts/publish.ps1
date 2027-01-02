@@ -44,7 +44,7 @@ try {
         $blob = Invoke-Git hash-object -w --no-filters $file
         Invoke-Git update-index --add --cacheinfo "100644,$blob,$(Split-Path $file -Leaf)"
     }
-    $package = Invoke-Git commit-tree (Invoke-Git write-tree) -m "$tag paketi"
+    $package = Invoke-Git commit-tree (Invoke-Git write-tree) -m "Package of $tag"
 } finally {
     Remove-Item Env:GIT_INDEX_FILE -ErrorAction SilentlyContinue
     Remove-Item $temp -Recurse -Force
