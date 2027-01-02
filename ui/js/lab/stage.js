@@ -139,6 +139,16 @@ export class Stage {
     this.remove(gone);
   }
 
+  /** Birkaç programdan birleşen filmde sonraki programın boş sahnesi; iki program arasında uygulama çağırır. */
+  *fresh() {
+    yield* all(this.clear(), this.backdrop(null), this.host.go('away'));
+    this.side = [];
+    Object.assign(this.camera, { ...MIDDLE, zoom: 1 });
+    Object.assign(this.light, { power: 1, flash: 0, tint: C.accent });
+    this.host.pose = 'talk';
+    this.host.watch(null);
+  }
+
   /** Akışı arka planda başlatır; ders beklemeden sürer. */
   run(...flows) { this.side.push(...flows.map(start)); }
 

@@ -9,7 +9,7 @@ import { opened, scene } from './play.js';
 import { Stage } from './stage.js';
 
 /** Bir filmin en uzun süresi (saniye). */
-export const LONGEST = 360;
+export const LONGEST = 1200;
 /** Küçük karelerin çözünürlüğü: 512×288. */
 const SMALL = 0.4;
 /** Kaç saniyede bir bakılır. */
@@ -284,10 +284,11 @@ const failure = (error, stage, first, count) => ({
 
 /**
  * `make()` programı baştan kurar ve { film } verir. Hata fırlarsa { ok: false, error, line, at, said } döner.
- * `beat()`: dışarıya "çalışıyorum" der. `length`: istenen süre [en az, en çok].
+ * `beat()`: dışarıya "çalışıyorum" der. `length`: istenen süre [en az, en çok]. `joined`: parçaları tek tek denenmiş
+ * uzun film; yalnızca yürütülür.
  */
-export async function checkFilm(make, { portrait, first, count, beat, length: [least, most] = [80, 130] }) {
-  const ledger = new Ledger(first, count);
+export async function checkFilm(make, { portrait, first, count, beat, length: [least, most] = [80, 130], joined = false }) {
+  const ledger = new Ledger(first, count), limit = Math.min(LONGEST, Math.max(360, most * 1.6));
   let stage;
   const broken = (error) => failure(error, stage, first, count);
   ledger.adopt(Stage.prototype);
@@ -301,14 +302,15 @@ export async function checkFilm(make, { portrait, first, count, beat, length: [l
     ledger.adopt(Object.getPrototypeOf(stage.host));
     stage.play(film);
     while (!stage.finished) {
-      if (stage.time > LONGEST) throw new Error(`the film does not end: it is still running after ${LONGEST} s. A forever(...) flow must be started with stage.run(...), not with yield*`);
+      if (stage.time > limit) throw new Error(`the film does not end: it is still running after ${Math.round(limit)} s. A forever(...) flow must be started with stage.run(...), not with yield*`);
       stage.step();
       ledger.look();
       if (performance.now() - told > 1000) { beat(); told = performance.now(); }
     }
   } catch (error) { return broken(error); } finally { ledger.close(); }
 
-  const { lines, chapters, notes } = stage, long = stage.time + 0.5;
+  const { lines, chapters, notes } = stage, long = stage.time + 0.5, told = lines.map(({ text, foreign, start, end }) => ({ text, foreign, start, end }));
+  if (joined) return { ok: true, seconds: long, lines: told, chapters, problems: [], sheets: [] };
   // Her anlatım satırının sonundan bir kare: o satırın çizimleri yerine oturmuştur.
   const wanted = lines.map(({ end, until }) => Math.max(end, until) - 0.1), step = Math.max(1, wanted.length / 18);
   const times = Array.from({ length: Math.min(18, wanted.length) }, (_, i) => wanted[Math.floor(i * step)]);
@@ -349,12 +351,12 @@ export async function checkFilm(make, { portrait, first, count, beat, length: [l
     if (text.length > 260) tell(start, `this narration line is too long (${text.length} characters), split it into two stage.say calls: "${text.slice(0, 40)}…"`);
   }
   if (lines.length < least / 14) tell(null, `there are only ${lines.length} narration lines; the lesson needs ${Math.round(least / 7)} to ${Math.round(most / 7)}`);
-  if (long < least * 0.6) tell(null, `the film is only ${Math.round(long)} s long; ${least} to ${most} s are wanted`);
+  if (long < least * 0.8) tell(null, `the film is only ${Math.round(long)} s long; ${least} to ${most} s are wanted`);
   if (long > most * 1.4) tell(null, `the film is ${Math.round(long)} s long; shorten it to at most ${most} s`);
   if (chapters.length < 3) tell(null, 'call stage.chapter(name) at the start of each part, at least 4 times');
   problems.sort((a, b) => (a.at ?? -1) - (b.at ?? -1));
   return {
-    ok: true, seconds: long, lines: lines.map(({ text, foreign, start, end }) => ({ text, foreign, start, end })), chapters,
+    ok: true, seconds: long, lines: told, chapters,
     problems: problems.slice(0, 30).map(({ text }) => text), sheets: await Promise.all(sheets.map((sheet) => sheet.save())),
   };
 }

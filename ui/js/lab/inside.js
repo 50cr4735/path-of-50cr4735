@@ -24,7 +24,7 @@ export function serve(build, first, count) {
       speak(order.lang);
       const portrait = portraitOf(order.images), send = (message, transfer = []) => port.postMessage(message, transfer);
       if (order.mode === 'check') {
-        const report = await (order.kind === 'game' ? checkGame : checkFilm)(make, { portrait, first, count, length: order.length, beat: () => send({ type: 'alive' }) });
+        const report = await (order.kind === 'game' ? checkGame : checkFilm)(make, { portrait, first, count, length: order.length, joined: order.joined, beat: () => send({ type: 'alive' }) });
         send({ type: 'report', report }, report.sheets ?? []);
       } else await (order.mode === 'game' ? play : render)(make, { ...order, portrait, port, send });
     } catch (error) {

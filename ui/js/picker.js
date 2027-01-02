@@ -7,6 +7,8 @@ import { call } from './api.js';
 import { sfx } from './audio.js';
 
 const OTHER = '\u0000other';
+/** Bunların dışındakiler "API ile kullanım" bölümünde toplanır. */
+const ALONE = ['chat', 'demo'];
 
 export function modelPicker() {
   const { settings } = app;
@@ -22,12 +24,16 @@ export function modelPicker() {
   const info = () => app.providers.find((p) => p.id === provider);
   const model = () => (models[provider] ?? info().default_model).trim();
 
-  const tabs = choices(
-    app.providers.map((p) => [p.id, h('b', null, t(`provider.${p.id}`)), h('small', null, t(`provider.${p.id}.about`))]),
-    provider,
-    (id) => { provider = id; draw(); },
-    { cls: 'providers', label: t('gate.model') },
-  );
+  const tile = (id) => [id, h('b', null, t(`provider.${id}`)), h('small', null, t(`provider.${id}.about`))];
+  const overApi = app.providers.filter(({ id }) => !ALONE.includes(id));
+  const grouped = (id) => (ALONE.includes(id) ? id : 'api');
+  /** Bölüm açılınca seçili gelen: son kullanılan, yoksa anahtarı kayıtlı olan. */
+  let lastApi = (overApi.find(({ id }) => id === provider) ?? overApi.find((one) => one.needs_key && one.has_key) ?? overApi[0]).id;
+  const apis = choices(overApi.map(({ id }) => tile(id)), lastApi, (id) => { provider = lastApi = id; draw(); }, { cls: 'providers', label: t('provider.api') });
+  const tabs = choices(['chat', 'api', 'demo'].map(tile), grouped(provider), (id) => {
+    provider = id === 'api' ? lastApi : id;
+    draw();
+  }, { cls: 'providers ways', label: t('gate.model') });
 
   function say(text, kind = '') {
     status.textContent = text;
@@ -105,15 +111,14 @@ export function modelPicker() {
   function draw() {
     const { needs_key: needsKey } = info();
     const local = provider === 'ollama' || provider === 'compatible';
+    apis.hidden = ALONE.includes(provider);
     say('');
     if (provider === 'demo') {
       details.replaceChildren(h('p', { class: 'demo-note' }, t('picker.demo')));
       return;
     }
     if (provider === 'chat') {
-      details.replaceChildren(
-        field(t('picker.chat'), select(lists.chat.map((m) => [m.id, m.name]), model(), (id) => { models.chat = id; })),
-        h('p', { class: 'demo-note' }, t('picker.chat.note')), status);
+      details.replaceChildren(h('p', { class: 'demo-note' }, t('picker.chat.note')));
       return;
     }
     const check = button(local ? t('picker.fetch') : t('picker.test'), { onclick: () => busy(check, test) });
@@ -141,7 +146,7 @@ export function modelPicker() {
     };
     if (info().needs_key && !info().has_key && !keys[provider]) return missing(t('picker.key.missing'), 'input[type=password]');
     if (provider === 'compatible' && !urls.compatible.trim()) return missing(t('picker.url.missing'), 'input');
-    if (provider !== 'demo' && !model()) return missing(t('picker.model.missing'), '.model-row input, .model-row select');
+    if (!ALONE.includes(provider) && !model()) return missing(t('picker.model.missing'), '.model-row input, .model-row select');
     if (keys[provider]) {
       info().has_key = await call('set_api_key', { provider, key: keys[provider] });
       keys[provider] = '';
@@ -151,11 +156,12 @@ export function modelPicker() {
   }
 
   draw();
-  return { node: h('div', { class: 'picker' }, tabs, details), save };
+  return { node: h('div', { class: 'picker' }, tabs, apis, details), save };
 }
 
 /** Kullanılan modelin kısa adı, ör. "Claude Opus 5.6". */
 export function modelName() {
+  if (app.settings.provider === 'chat') return t('provider.chat');
   const info = app.providers.find((p) => p.id === app.settings.provider);
   const id = app.settings.models[info.id] || info.default_model;
   return info.models.find((m) => m.id === id)?.name ?? id;

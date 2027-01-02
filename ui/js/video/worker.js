@@ -143,9 +143,9 @@ async function received({ port, clips }, fail) {
   const inbox = [], within = (value, low, high) => Number.isFinite(value) && value >= low && value <= high;
   let knock = null, silence;
   // Alan uzun süre ses vermezse film bırakılır.
-  const listen = () => {
+  const listen = (seconds = 30) => {
     clearTimeout(silence);
-    silence = setTimeout(() => fail(new Error('film programi yanit vermiyor')), 30_000);
+    silence = setTimeout(() => fail(new Error('film programi yanit vermiyor')), seconds * 1000);
   };
   port.onmessage = ({ data }) => {
     listen();
@@ -157,15 +157,18 @@ async function received({ port, clips }, fail) {
     while (!inbox.length && !closing) await new Promise((resolve) => { knock = resolve; });
     return inbox.shift();
   };
-  listen();
+  // Uzun film, ilk iletisinden önce baştan sona yürütülür.
+  listen(120);
   const plan = await next();
-  if (plan?.type !== 'plan' || !within(plan.seconds, 1, 400) || !within(plan.width, 640, 1920) || plan.width * 9 !== plan.height * 16) throw new Error('film plani gecersiz');
-  const { width, height, seconds } = plan, sounds = [].concat(plan.sounds ?? []).slice(0, 3000)
+  if (plan?.type !== 'plan' || !within(plan.seconds, 1, 1300) || !within(plan.width, 640, 1920) || plan.width * 9 !== plan.height * 16) throw new Error('film plani gecersiz');
+  const { width, height, seconds } = plan, sounds = [].concat(plan.sounds ?? []).slice(0, 9000)
     .filter(({ name, at, power }) => Object.hasOwn(SOUNDS, name) && within(at, 0, seconds) && within(power, 0, 1))
     .map(({ name, at, power, pitch }) => ({ name, at, power, pitch: within(pitch, 0.1, 9) ? pitch : undefined }));
   const lines = clips.map((_, i) => ({ start: within(plan.lines?.[i]?.start, 0, seconds) ? plan.lines[i].start : seconds }));
   const { sides, mouth } = score({ seconds, sounds, lines, depth: plan.depth instanceof Float32Array ? plan.depth : null }, clips);
-  const chapters = [].concat(plan.chapters ?? []).slice(0, 24).filter(({ at }) => within(at, 0, seconds)).map(({ name, at }) => ({ name: String(name).slice(0, 80), at }));
+  // Uzun filmin müziği kurulurken işçi ileti alamaz; geçen süre alanın sessizliği değildir.
+  listen(120);
+  const chapters = [].concat(plan.chapters ?? []).slice(0, 60).filter(({ at }) => within(at, 0, seconds)).map(({ name, at }) => ({ name: String(name).slice(0, 80), at }));
   port.postMessage({ type: 'score', mouth });
   const count = Math.round(seconds * SMOOTH);
   return {

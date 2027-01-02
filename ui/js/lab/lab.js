@@ -71,7 +71,7 @@ export async function open(code, order, port) {
  * Programı görüntü vermeden baştan sona dener. Döner: { ok, error, line, code } ya da
  * film için { ok, seconds, lines, chapters, problems, sheets }, oyun için { ok, title, rounds, problems, sheets }.
  */
-export async function rehearse({ kind, code, lang, length }) {
+export async function rehearse({ kind, code, lang, length, joined }) {
   const channel = new MessageChannel(), mine = channel.port1;
   let cell, quiet, map;
   try {
@@ -87,7 +87,7 @@ export async function rehearse({ kind, code, lang, length }) {
       listen();
     });
     answer.catch(() => {});
-    cell = await open(code, { mode: 'check', kind, lang, length }, channel.port2);
+    cell = await open(code, { mode: 'check', kind, lang, length, joined }, channel.port2);
     ({ map } = cell);
     return map.report(await Promise.race([answer, cell.broken]));
   } catch (error) {

@@ -46,11 +46,19 @@ export function make({ kind: first = 'video', draft = fresh() } = {}) {
   const own = h('div', { class: 'make-own' });
   const note = h('p');
 
+  /** Uzun videonun neden beklettiği, seçilirken söylenir. */
+  const lengthy = h('p', { class: 'small muted' });
+  function long() {
+    const { provider, animated } = app.settings;
+    lengthy.hidden = kind !== 'video' || draft.size !== 'high' || provider === 'demo';
+    lengthy.textContent = t(provider === 'chat' && (animated ?? true) ? 'make.long.chat' : 'make.long');
+  }
+
   /** Türe göre değişen sorular. */
   function draw() {
     const { styles } = KINDS[kind], style = draft.style[kind];
     const size = choices(AMOUNTS.map((id) => [id, h('b', null, t(`make.size.${id}`)), h('small', null, t(sizeKey(kind, style, id)))]),
-      draft.size, (id) => { draft.size = id; }, { cls: 'three', label: t('make.size') });
+      draft.size, (id) => { draft.size = id; long(); }, { cls: 'three', label: t('make.size') });
     own.replaceChildren(...(plain() ? [h('p', { class: 'demo-note' }, t('make.plain'))] : [
       group(t(`make.style.${kind}`), choices(styles.map((id) => [id, h('b', null, t(`make.style.${id}`)), h('small', null, t(`make.style.${id}.about`))]), style, (id) => {
         const worksheet = [style, id].includes('worksheet');
@@ -58,8 +66,9 @@ export function make({ kind: first = 'video', draft = fresh() } = {}) {
         // Çalışma kâğıdının uzunluğu alıştırma sayısıdır; seçenekler yeniden yazılır.
         if (worksheet) { draw(); own.querySelector('[aria-checked=true]').focus(); }
       }, { cls: 'three', label: t(`make.style.${kind}`) })),
-      group(t('make.size'), size),
+      group(t('make.size'), size, lengthy),
     ]));
+    long();
     const { provider } = app.settings, demo = provider === 'demo';
     note.className = demo ? 'demo-note' : 'small muted';
     note.textContent = demo ? t('make.demo') : t({ ollama: 'make.model.local', compatible: 'make.model.own', chat: 'make.model.chat' }[provider] ?? 'make.model', { model: modelName() });

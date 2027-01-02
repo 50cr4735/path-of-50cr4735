@@ -19,7 +19,7 @@ use crate::model::{Lang, ProviderId};
 use crate::state::{State, Step, lock};
 
 /// Arayüz takılan programı kendisi durdurur; bu süre yalnızca pencere kapandığında dolar.
-const PATIENCE: Duration = Duration::from_secs(120);
+const PATIENCE: Duration = Duration::from_secs(300);
 /// İlk yazımdan sonra en çok kaç düzeltme istenir.
 const REPAIRS: usize = 2;
 
@@ -63,6 +63,8 @@ struct Call {
     lang: Lang,
     /// Filmin istenen süresi, saniye.
     length: (u32, u32),
+    /// Programlar tek tek denendi; birleşmiş hali yalnızca yürütülür, resmine bakılmaz.
+    joined: bool,
 }
 
 /// Programı arayüzde denetir. Arayüz yanıt vermezse `None`.
@@ -72,10 +74,11 @@ pub async fn rehearse(
     code: String,
     lang: Lang,
     length: (u32, u32),
+    joined: bool,
 ) -> Option<Trial> {
     let trials = &app.state::<State>().trials;
     let (id, answer) = trials.open();
-    let sent = app.emit("rehearse", Call { id, kind, code, lang, length });
+    let sent = app.emit("rehearse", Call { id, kind, code, lang, length, joined });
     let trial = match sent {
         Ok(()) => tokio::time::timeout(PATIENCE, answer).await.ok()?.ok(),
         Err(_) => None,

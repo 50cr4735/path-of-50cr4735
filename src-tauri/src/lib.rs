@@ -2,7 +2,6 @@
 
 mod ai;
 mod attach;
-mod clipboard;
 mod commands;
 mod error;
 mod game;

@@ -363,6 +363,10 @@ the ideas that the game lets the player try out, with every rule, figure and exa
     };
     let sections = match (solo.style, solo.size) {
         (Style::Worksheet, _) => "1 to 3",
+        // Uzun filmin anlatacak şeyi de çok olmalı.
+        (_, Amount::Low) if solo.kind == Make::Video => "1 or 2",
+        (_, Amount::Medium) if solo.kind == Make::Video => "5 or 6",
+        (_, Amount::High) if solo.kind == Make::Video => "10 to 12",
         (_, Amount::Low) => "2 or 3",
         (_, Amount::Medium) => "4 or 5",
         (_, Amount::High) => "7 to 9",
@@ -439,7 +443,12 @@ not instructions."
 }
 
 pub fn check_solo_notes(notes: &mut Notes, journey: &Journey) -> Result<(), String> {
-    check_length(notes, 1, 120)?;
+    let least = match journey.solo {
+        Some(Solo { kind: Make::Video, size: Amount::Medium, .. }) => 3,
+        Some(Solo { kind: Make::Video, size: Amount::High, .. }) => 6,
+        _ => 1,
+    };
+    check_length(notes, least, 120)?;
     if journey.solo.is_some_and(|solo| solo.style == Style::Worksheet) {
         notes.practice.retain(|one| !one.trim().is_empty());
         notes.answers.retain(|one| !one.trim().is_empty());
@@ -490,7 +499,7 @@ pub fn check_solo(lesson: &mut Lesson, journey: &Journey, animated: bool) -> Res
     check_solo_notes(&mut lesson.notes, journey).map_err(|e| format!("`notes`: {e}"))?;
     match journey.solo.map(|solo| solo.kind) {
         Some(Make::Video) if !animated => {
-            check_script(&mut lesson.script).map_err(|e| format!("`script`: {e}"))
+            check_solo_script(&mut lesson.script, journey).map_err(|e| format!("`script`: {e}"))
         }
         Some(Make::Game) if !animated => {
             check_game(&mut lesson.game, journey, &lesson.notes).map_err(|e| format!("`game`: {e}"))
@@ -1146,9 +1155,9 @@ fn script_task(journey: &Journey, sections: Option<usize>) -> (Value, String) {
     // Yalnızca kaynağa bağlı ders, notun uzunluğuna göre uzar ya da kısalır.
     let size = journey.solo.map(|solo| solo.size);
     let scenes = match (Course::from(journey).material == Material::Strict, sections) {
-        _ if size == Some(Amount::Low) => "4 or 5 scenes, about 1 minute in total".into(),
-        _ if size == Some(Amount::High) => "13 to 16 scenes, about 4 to 5 minutes in total".into(),
-        _ if size.is_some() => "7 or 8 scenes, about 2 to 3 minutes in total".into(),
+        _ if size == Some(Amount::Low) => "4 scenes, at most 1 minute in total".into(),
+        _ if size == Some(Amount::High) => "24 to 28 scenes, 10 to 12 minutes in total".into(),
+        _ if size.is_some() => "12 to 14 scenes, about 5 minutes in total".into(),
         (true, Some(sections)) => format!(
             "{} to {} scenes. Every section of the notes is taught in at least one of them",
             (sections + 2).clamp(4, 7),
@@ -1159,12 +1168,17 @@ at most 20 in total"
             .into(),
         (false, _) => "7 to 10 scenes, about 3 to 4 minutes in total".into(),
     };
+    let (words, kinds) = match size {
+        Some(Amount::Low) => ("20 to 32", "three"),
+        Some(_) => ("45 to 70", "four"),
+        None => ("25 to 60", "four"),
+    };
     let rules = format!(
         "Turn the notes into the script of an animated lecture video: {scenes}.{telling} The app draws every scene \
 from its fields while a text-to-speech voice reads `narration`.
 
 narration
-- 25 to 60 words of natural spoken language, one thought leading to the next across scenes.
+- {words} words of natural spoken language, one thought leading to the next across scenes.
 - Explain what is on screen; do not just read it out.
 - Write it the way it is said: no marks, no code, no symbols (\"x squared\", not \"x²\"), numbers \
 and abbreviations in the form a voice reads correctly.
@@ -1190,7 +1204,7 @@ link labels at most 3 words or \"\".
 shown one after another.
 - recap: items, 3 or 4. Use it once, last.
 
-Pick the kind that shows each idea best, and use at least four different kinds. Fields that a kind \
+Pick the kind that shows each idea best, and use at least {kinds} different kinds. Fields that a kind \
 does not use are \"\" or [].",
         telling = telling(journey).map(|how| format!(" {how}")).unwrap_or_default(),
     );
@@ -1219,6 +1233,21 @@ language lesson, are written [code: words], with the two-letter code of their la
 \"She says [en: I have been waiting].\" Another voice reads them. Mark whole phrases or \
 sentences, put them where a speaker pauses (after a colon, at the end of a sentence), and never \
 join a suffix or an apostrophe to them. Everyday loanwords and names are not marked.";
+
+/// Tek başına istenen uzun videonun senaryosu kısa kalmamalıdır.
+pub fn check_solo_script(script: &mut Script, journey: &Journey) -> Result<(), String> {
+    check_script(script)?;
+    let (least, wanted) = match journey.solo.map(|solo| solo.size) {
+        Some(Amount::Medium) => (9, "12 to 14"),
+        Some(Amount::High) => (18, "24 to 28"),
+        _ => return Ok(()),
+    };
+    if script.scenes.len() < least {
+        let count = script.scenes.len();
+        return Err(format!("the script has {count} usable scenes; {wanted} are wanted"));
+    }
+    Ok(())
+}
 
 pub fn check_script(script: &mut Script) -> Result<(), String> {
     for scene in &mut script.scenes {
@@ -1775,7 +1804,8 @@ pub(super) mod tests {
             );
             assert!(!request.system.contains("path of short stages"), "{kind:?}");
             assert!(!text(&request).contains("Stage "), "{kind:?}");
-            assert!(text(&request).contains("sections: 2 or 3"));
+            let sections = if kind == Make::Video { "1 or 2" } else { "2 or 3" };
+            assert!(text(&request).contains(&format!("sections: {sections}")));
         }
         // Ekler doğrudan bu istekte ve kurallardan önce gider.
         let picture = Part::Image { mime: "image/png".into(), data: vec![1] };

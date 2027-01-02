@@ -1,7 +1,7 @@
 //! Kullanıcının kendi sohbetiyle çalışma: anahtar ve ücret gerekmez.
 //!
-//! İstek bir sunucuya gitmez. Uygulama onu panoya koyar, kullanıcı Gemini, ChatGPT ya da Claude
-//! sohbetine yapıştırır ve cevabı geri getirir. Sohbet sitesine uygulama hiç dokunmaz.
+//! İstek bir sunucuya gitmez. Kullanıcı onu kopyalar, kullandığı yapay zekânın sohbetine yapıştırır,
+//! cevabı da kendisi geri yapıştırır. Uygulama sohbet sitesini açmaz, panoyu kendiliğinden okumaz.
 //! Kullanılamayan cevap hata değildir: aynı sohbete yapıştırılacak düzeltme isteği hazırlanır.
 
 use std::path::PathBuf;
@@ -82,8 +82,6 @@ struct Open {
     text: String,
     whole: String,
     folder: Option<PathBuf>,
-    /// Cevaptaki JSON'un üst düzey alanları.
-    fields: Vec<String>,
     replies: UnboundedSender<Reply>,
 }
 
@@ -98,8 +96,6 @@ type Listener = Box<dyn Fn(Vec<Ask>) + Send + Sync>;
 #[derive(Default)]
 pub struct Desk {
     last: AtomicU64,
-    /// Panonun kaçıncı kez izlenmeye başlandığı; yeni izleme öncekini bitirir.
-    watch: AtomicU64,
     open: Mutex<Vec<Open>>,
     /// Sohbete eklenecek dosyaların klasörü.
     root: PathBuf,
@@ -153,36 +149,6 @@ impl Desk {
         Ok((folder, note))
     }
 
-    /// Panoyu izlemeye başlar; dönen sayı `watching` için.
-    pub fn watch(&self) -> u64 {
-        self.watch.fetch_add(1, Ordering::Relaxed) + 1
-    }
-
-    /// İstek hâlâ bekliyor mu, izleme de sonuncu mu?
-    pub fn watching(&self, id: u64, watch: u64) -> bool {
-        self.watch.load(Ordering::Relaxed) == watch && self.find(id, |_| ()).is_ok()
-    }
-
-    /// Metin, bekleyen isteğin cevabına benziyor mu? Kopyalanan başka hiçbir şey alınmaz.
-    pub fn recognises(&self, id: u64, text: &str) -> bool {
-        self.find(id, |open| {
-            let Ask { name, programs, follows, .. } = open.ask;
-            if is_own(text) {
-                return false;
-            }
-            if matches!(name, "film" | "play") {
-                return program(name, text).is_ok();
-            }
-            if programs && Sections::find(text).is_some() {
-                return true;
-            }
-            let named = |field: &&String| text.contains(&format!("\"{field}\""));
-            let least = if follows { 1 } else { open.fields.len().min(2) };
-            text.contains('{') && open.fields.iter().filter(named).count() >= least
-        })
-        .unwrap_or(false)
-    }
-
     pub fn answer(&self, id: u64, text: String) -> Result<()> {
         self.find(id, |open| drop(open.replies.send(Reply::Text(text))))
     }
@@ -226,7 +192,6 @@ impl Desk {
             text: if follows { written(request, request.said) } else { whole.clone() },
             whole,
             folder: (files > 0).then(|| self.root.join(id.to_string())),
-            fields: fields(request).into_iter().cloned().collect(),
             replies,
         });
         self.changed();
@@ -808,29 +773,6 @@ mod tests {
         );
         let made = result.unwrap();
         assert_eq!((made["b"].as_str(), made["play"].as_str()), (Some("2"), Some(&*game)));
-    }
-
-    #[test]
-    fn only_the_awaited_answer_is_taken_from_the_clipboard() {
-        let desk = Desk::default();
-        let _lesson = desk.open(&together(), None).unwrap();
-        let _film = desk.open(&request("film", &["code"]), None).unwrap();
-        let film = code("film");
-        let reply = format!("{LESSON}\n{{\"a\": \"1\", \"b\"");
-        assert!(desk.recognises(1, &reply), "yarim cevap da alinir, eksigi istenir");
-        assert!(desk.recognises(1, "{\"a\": \"1\", \"b\": \"2\"}"));
-        assert!(desk.recognises(2, &format!("```js\n{film}\n```")));
-        for other in ["parola123", "{\"x\": 1}", "function f() {}", &desk.text(1, true).unwrap()] {
-            assert!(!desk.recognises(1, other) && !desk.recognises(2, other), "{other}");
-        }
-        assert!(!desk.recognises(2, &code("game")));
-        // Yeni izleme öncekini bitirir; cevabı alınan istek izlenmez.
-        let first = desk.watch();
-        assert!(desk.watching(1, first));
-        let second = desk.watch();
-        assert!(!desk.watching(1, first) && desk.watching(2, second));
-        drop(_film);
-        assert!(!desk.watching(2, second));
     }
 
     #[tokio::test]

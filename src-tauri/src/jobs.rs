@@ -20,7 +20,7 @@ use tokio::task::spawn_blocking;
 
 use crate::ai::chat::Place;
 use crate::ai::prompts::{self, Lesson};
-use crate::ai::studio::{self, Kind, Report};
+use crate::ai::studio::{self, Kind, Report, Share};
 use crate::ai::{Client, Part};
 use crate::attach::ReadsPdf;
 use crate::error::{AppError, Code, Result};
@@ -723,7 +723,7 @@ impl Job<'_> {
             return Ok(script);
         }
         let animated = self.state.settings().animates();
-        let film = if animated { self.program(Kind::Film, notes).await? } else { None };
+        let film = if animated { self.film(notes).await? } else { None };
         let script = match film {
             Some((program, report)) => {
                 let mut script = Script { program, ..Default::default() };
@@ -745,7 +745,9 @@ impl Job<'_> {
                     _ => {
                         let request =
                             prompts::script(&self.profile, &self.journey, self.index, notes);
-                        self.client()?.generate(request, prompts::check_script).await?
+                        let usable =
+                            |script: &mut Script| prompts::check_solo_script(script, &self.journey);
+                        self.client()?.generate(request, usable).await?
                     }
                 };
                 Script { fell_back: animated, ..script }
@@ -759,24 +761,66 @@ impl Job<'_> {
         Ok(script)
     }
 
-    /// Yapay zekânın bu ders için yazdığı program; çalışanı çıkmazsa `None`.
-    async fn program(&self, kind: Kind, notes: &Notes) -> Result<Option<(String, Report)>> {
+    /// Filmin programı. Uzun film birkaç programdan birleşir: önce ilki yazılır, öbürleri onun
+    /// görünümüne uyarak birlikte. Biri bile çıkmazsa film eksik kalmasın diye `None`.
+    async fn film(&self, notes: &Notes) -> Result<Option<(String, Report)>> {
+        let client = self.client()?;
+        let in_chat = client.provider == ProviderId::Chat;
+        let of = match client.provider {
+            ProviderId::Demo => 1,
+            _ => studio::shares(&self.journey, in_chat),
+        };
+        if of == 1 {
+            return self.program(Kind::Film, notes, (Share::WHOLE, None)).await;
+        }
+        let part = async |number, first: Option<&str>| {
+            let share = (Share { number, of }, first);
+            match self.program(Kind::Film, notes, share).await? {
+                // Bir bölüm yüzünden bütün film boşa gitmesin. Sohbette atlanan bölüm atlanmıştır.
+                None if !in_chat => self.program(Kind::Film, notes, share).await,
+                made => Ok(made),
+            }
+        };
+        let Some((first, _)) = part(0, None).await? else { return Ok(None) };
+        let rest: Vec<_> = (1..of).map(|number| part(number, Some(&first))).collect();
+        let rest: Vec<Option<(String, Report)>> =
+            stream::iter(rest).buffered(AT_ONCE).try_collect().await?;
+        let Some(rest) = rest.into_iter().collect::<Option<Vec<_>>>() else { return Ok(None) };
+        let programs: Vec<String> =
+            std::iter::once(first).chain(rest.into_iter().map(|(code, _)| code)).collect();
+        let (code, lang) = (studio::join(&programs), self.journey.language);
+        self.step(Piece::Script, Step::Trying);
+        let length = studio::length(&self.journey, notes);
+        let trial =
+            rehearsal::rehearse(self.app, Kind::Film, code.clone(), lang, length, true).await;
+        Ok(trial.filter(|trial| trial.report.ok).map(|trial| (code, trial.report)))
+    }
+
+    /// Yapay zekânın bu ders için yazdığı program; çalışanı çıkmazsa `None`. `part`: uzun filmin
+    /// hangi programı ve ilk programın kendisi.
+    async fn program(
+        &self,
+        kind: Kind,
+        notes: &Notes,
+        part: (Share, Option<&str>),
+    ) -> Result<Option<(String, Report)>> {
         let (journey, index) = (&self.journey, self.index);
-        let length = studio::length(journey, notes);
+        let length = part.0.length(studio::length(journey, notes));
         let piece = match kind {
             Kind::Film => Piece::Script,
             Kind::Game => Piece::Game,
         };
-        let written = self.draft(piece).and_then(|lesson| match kind {
-            Kind::Film => lesson.film,
-            Kind::Game => lesson.play,
-        });
+        let written =
+            self.draft(piece).filter(|_| part.0.is_first()).and_then(|lesson| match kind {
+                Kind::Film => lesson.film,
+                Kind::Game => lesson.play,
+            });
         rehearsal::produce(
             self.client()?,
             kind,
             written,
-            || studio::write(kind, &self.profile, journey, index, notes),
-            |code| rehearsal::rehearse(self.app, kind, code, journey.language, length),
+            || studio::write(kind, &self.profile, journey, index, notes, part),
+            |code| rehearsal::rehearse(self.app, kind, code, journey.language, length, false),
             |step| self.step(piece, step),
         )
         .await
@@ -794,7 +838,7 @@ impl Job<'_> {
         // Tek başına istenen oyun konuya özel olandır; hazır oyunlar ancak o çıkmazsa yazdırılır.
         if animated && self.journey.solo.is_some() {
             if let Some((code, Report { title, intro, .. })) =
-                self.program(Kind::Game, notes).await?
+                self.program(Kind::Game, notes, (Share::WHOLE, None)).await?
             {
                 let lab = Some(Lab { title, intro, code });
                 return write_json(&path, &Game { lab, ..Default::default() });
@@ -816,7 +860,11 @@ impl Job<'_> {
             }
         };
         let (classic, own) = tokio::join!(classic, async {
-            if animated { self.program(Kind::Game, notes).await } else { Ok(None) }
+            if animated {
+                self.program(Kind::Game, notes, (Share::WHOLE, None)).await
+            } else {
+                Ok(None)
+            }
         });
         let renewing = animated && self.again == Some(Piece::Game);
         let lab = match own {

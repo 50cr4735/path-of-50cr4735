@@ -84,17 +84,96 @@ pub fn length(journey: &Journey, notes: &Notes) -> (u32, u32) {
     ((sections * 18).clamp(80, 200), (sections * 30).clamp(130, 320))
 }
 
-/// Tek başına istenen videonun süresi: yaklaşık bir, iki ya da dört dakika.
+/// Tek başına istenen videonun süresi: en çok bir dakika, yaklaşık beş ya da en az on dakika.
 fn solo_length(size: Amount) -> (u32, u32) {
     match size {
-        Amount::Low => (45, 75),
-        Amount::Medium => (100, 150),
-        Amount::High => (200, 290),
+        Amount::Low => (30, 65),
+        Amount::Medium => (270, 340),
+        Amount::High => (640, 760),
     }
 }
 
+/// Uzun filmin bir programı. Uzun film tek cevaba sığmaz; birkaç programa bölünür, bunlar tek
+/// film olarak art arda oynar.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Share {
+    /// 0'dan başlar.
+    pub number: usize,
+    pub of: usize,
+}
+
+impl Share {
+    pub const WHOLE: Self = Self { number: 0, of: 1 };
+
+    pub fn is_first(self) -> bool {
+        self.number == 0
+    }
+
+    fn is_last(self) -> bool {
+        self.number + 1 == self.of
+    }
+
+    /// Filmin süresinden bu programa düşen.
+    pub fn length(self, (from, to): (u32, u32)) -> (u32, u32) {
+        let of = self.of as u32;
+        (from / of, to.div_ceil(of))
+    }
+
+    /// Bu programın anlatacağı bölümler: ilki ve sonuncusunun ardındaki.
+    fn sections(self, count: usize) -> std::ops::Range<usize> {
+        self.number * count / self.of..(self.number + 1) * count / self.of
+    }
+}
+
+/// Filmin kaç programdan oluşacağı. Kullanıcının kendi sohbetinde her program elle taşınan bir
+/// kopyalama daha demektir; orada daha az ve daha uzundur.
+pub fn shares(journey: &Journey, in_chat: bool) -> usize {
+    match journey.solo {
+        Some(Solo { kind: Make::Video, size: Amount::Medium, .. }) if !in_chat => 2,
+        Some(Solo { kind: Make::Video, size: Amount::High, .. }) => {
+            if in_chat {
+                2
+            } else {
+                4
+            }
+        }
+        _ => 1,
+    }
+}
+
+/// Programları tek programda birleştirir. Her biri kendi adlarıyla, boş sahnede başlar; filmin
+/// görünümünü ilki seçer.
+pub fn join(programs: &[String]) -> String {
+    let mut out = String::new();
+    for (index, program) in programs.iter().enumerate() {
+        let (theme, given) = if index == 0 { ("", "") } else { ("theme", "() => {}") };
+        let program = bare(program);
+        let _ = writeln!(
+            out,
+            "const $film{index} = (({theme}) => {{\n{program}\nreturn film;\n}})({given});"
+        );
+    }
+    out.push_str("function* film(stage) {\n");
+    for index in 0..programs.len() {
+        if index > 0 {
+            out.push_str("  yield* stage.fresh();\n");
+        }
+        let _ = writeln!(out, "  yield* $film{index}(stage);");
+    }
+    out.push_str("}\n");
+    out
+}
+
+/// Program Markdown bloğu içinde gelmiş olabilir.
+fn bare(program: &str) -> &str {
+    let program = program.trim();
+    let Some(rest) = program.strip_prefix("```") else { return program };
+    let body = rest.split_once('\n').map_or("", |(_, body)| body);
+    body.strip_suffix("```").unwrap_or(body).trim_end()
+}
+
 /// Yolculuk olmadan istenen film ya da oyun. Öğrencinin elinde başka bir şey yoktur.
-fn solo_task(solo: &Solo, journey: &Journey) -> String {
+fn solo_task(solo: &Solo, journey: &Journey, notes: Option<&Notes>, share: Share) -> String {
     let language = journey.language.prompt_name();
     let bound = if Course::from(journey).material.is_bound() {
         "
@@ -136,16 +215,17 @@ Decide first which rule or ability the player should get a feeling for, and whic
 try it out. Then plan the rounds and check the answer of each one."
         );
     }
-    let (from, to) = solo_length(solo.size);
-    let chapters = match solo.size {
-        Amount::Low => "4 or 5",
-        Amount::Medium => "6 to 8",
-        Amount::High => "9 to 12",
-    };
+    let whole = solo_length(solo.size);
+    let (from, to) = share.length(whole);
+    let chapters = if to > 200 { "6 to 8" } else { "3 or 4" };
+    let least = (from * 90 / 1000).max(5);
     let telling = prompts::telling(journey).map(|how| format!("\n- {how}")).unwrap_or_default();
+    let part = if share.of > 1 { part_task(share, whole, notes) } else { String::new() };
     format!(
-        "Write a film about the subject that stands on its own: {from} to {to} seconds, told in \
-{least} to {most} calls of stage.say and in {chapters} chapters.
+        "Write a film about the subject that stands on its own. {part}Length of the program you \
+write now: {from} to {to} seconds, told in {fewest} to {most} calls of stage.say and in {chapters} \
+chapters. That takes about {least} to {longest} thousand characters of code; this number replaces \
+the one given with the rules.
 
 - The film is all the learner gets; they never see the notes. It has to be understood without \
 them, and it ends with the one thing worth remembering.
@@ -161,15 +241,64 @@ says your own name.
 Decide four things before you write: the question that leads the film, the place where it \
 happens, the one model or scene that carries the film, and what moves during each sentence. Then \
 work out the positions.",
-        least = from / 7,
+        fewest = from / 7,
         most = to / 7,
+        longest = (to / 10).max(least + 2),
+    )
+}
+
+/// Uzun filmin hangi programının yazılacağı. `notes`: aynı cevapta yazılacaksa henüz yoktur.
+fn part_task(share: Share, (from, to): (u32, u32), notes: Option<&Notes>) -> String {
+    let (number, of) = (share.number + 1, share.of);
+    let sections = match notes {
+        Some(notes) => {
+            let named: Vec<_> = notes.sections[share.sections(notes.sections.len())]
+                .iter()
+                .map(|section| format!("\"{}\"", section.heading))
+                .collect();
+            format!("these sections of the notes: {}", named.join(", "))
+        }
+        None => format!("the first of {of} equal shares of the sections of the notes, in order"),
+    };
+    let open = if share.is_first() {
+        "It opens the film with its question and its title."
+    } else {
+        "The film is already running: no greeting, no title, no introduction of the subject. Its \
+first sentence follows from what the viewer has just seen."
+    };
+    let close = if share.is_last() {
+        "It ends the film with the recap, which sums up the whole film and not only this part."
+    } else {
+        "It does not end the film: no recap and no goodbye. Its last sentence leads to what comes \
+next."
+    };
+    let look = if share.is_first() {
+        ""
+    } else {
+        "
+- Program 1 is given above. Keep its look: the same thing is drawn the same way, and every idea \
+keeps its tint. Nothing in it can be used from your program, so copy the helper functions you \
+need. Its theme applies to the whole film.
+- Do not repeat what program 1 has explained."
+    };
+    format!(
+        "It is long, {from} to {to} seconds in all, so it is written as {of} separate programs \
+that play one after the other as one film. Each is a complete program with its own \
+`function* film(stage)` and starts on an empty stage.
+
+Now write only program {number} of {of}:
+- It covers {sections}. The other programs take care of the other sections.
+- {open}
+- {close}{look}
+
+"
     )
 }
 
 /// Programdan ne beklendiği. `notes`: aynı cevapta yazılacaksa henüz yoktur.
-fn task(kind: Kind, journey: &Journey, notes: Option<&Notes>) -> String {
+fn task(kind: Kind, journey: &Journey, notes: Option<&Notes>, share: Share) -> String {
     if let Some(solo) = &journey.solo {
-        return solo_task(solo, journey);
+        return solo_task(solo, journey, notes, share);
     }
     let strict = Course::from(journey).material == Material::Strict;
     let language = journey.language.prompt_name();
@@ -233,28 +362,35 @@ scene lets them try it out. Then plan the rounds and check the answer of each on
     }
 }
 
-/// İlk istek: programın yazılması.
+/// İlk istek: programın yazılması. `share`: uzun filmin hangi programı; ilkinden sonrakilere
+/// ilk program da (`first`) gösterilir ki film tek elden çıkmış gibi dursun.
 pub fn write(
     kind: Kind,
     profile: &Profile,
     journey: &Journey,
     index: usize,
     notes: &Notes,
+    (share, first): (Share, Option<&str>),
 ) -> Request {
-    let prompt = format!(
+    let task = task(kind, journey, Some(notes), share);
+    let task = format!("{task}\n\nReply with the program as `code`.");
+    let mut prompt = format!(
         "{context}
 Lesson notes:
 <notes>
 {notes}
-</notes>
-
-{task}
-
-Reply with the program as `code`.",
+</notes>",
         context = stage_context(journey, index, ""),
         notes = notes_text(notes),
-        task = task(kind, journey, Some(notes)),
     );
+    match first {
+        Some(first) => {
+            let _ = write!(prompt, "\n\nProgram 1 of the film:\n<program>\n{first}\n</program>");
+        }
+        None => {
+            let _ = write!(prompt, "\n\n{task}");
+        }
+    }
     let name = match kind {
         Kind::Film => "film",
         Kind::Game => "play",
@@ -262,6 +398,11 @@ Reply with the program as `code`.",
     let mut request =
         stage_request(profile, journey, index, name, object(&[("code", text())]), prompt);
     request.parts.insert(0, Part::Text(kind.guide()));
+    if first.is_some() {
+        // Sohbette buraya kadarı zaten durur; yalnızca yeni görev taşınır.
+        request.said = request.parts.len();
+        request.parts.push(Part::Text(task));
+    }
     request.shared = request.parts.len();
     request
 }
@@ -288,8 +429,8 @@ care as if each of them were the only thing asked for.
 
 # The program of the game
 {game}",
-        film = task(Kind::Film, journey, None),
-        game = task(Kind::Game, journey, None),
+        film = task(Kind::Film, journey, None, Share::WHOLE),
+        game = task(Kind::Game, journey, None, Share::WHOLE),
     )));
     request.programs = &[Kind::Film, Kind::Game];
     request
@@ -303,11 +444,12 @@ pub fn solo(profile: &Profile, journey: &Journey, material: Vec<Part>, animated:
         Some(Make::Game) if animated => (Kind::Game, &[Kind::Game]),
         _ => return request,
     };
+    let share = Share { number: 0, of: shares(journey, true) };
     request.parts.insert(0, Part::Text(kind.guide()));
     request.parts.push(Part::Text(format!(
         "The same reply also holds a program, written with the kit described at the beginning. It \
 is made from the notes you have just written.\n\n{}",
-        task(kind, journey, None)
+        task(kind, journey, None, share)
     )));
     request.programs = programs;
     request
@@ -490,13 +632,62 @@ mod tests {
         Notes { title: "Ders".into(), sections: vec![section; sections], ..Default::default() }
     }
 
+    const ALL: (Share, Option<&str>) = (Share::WHOLE, None);
+
+    #[test]
+    fn a_long_film_is_written_as_several_programs() {
+        let long = alone(Make::Video, Amount::High, Style::Lesson);
+        let middle = alone(Make::Video, Amount::Medium, Style::Lesson);
+        assert_eq!((shares(&long, false), shares(&long, true)), (4, 2));
+        assert_eq!((shares(&middle, false), shares(&middle, true)), (2, 1));
+        assert_eq!(shares(&journey(), false), 1);
+
+        let mut notes = notes(9);
+        for (index, section) in notes.sections.iter_mut().enumerate() {
+            section.heading = format!("Konu {index}.");
+        }
+        let asked: Vec<_> = (0..4)
+            .map(|number| {
+                let share = Share { number, of: 4 };
+                let first = (number > 0).then_some("PROGRAM BIR");
+                write(Kind::Film, &Profile::default(), &long, 0, &notes, (share, first))
+            })
+            .collect();
+        let tasks: Vec<_> = asked.iter().map(joined).collect();
+        // Her bölüm tam bir programdadır.
+        for index in 0..9 {
+            let name = format!("\"Konu {index}.\"");
+            assert_eq!(tasks.iter().filter(|task| task.contains(&name)).count(), 1, "{name}");
+        }
+        for (number, task) in tasks.iter().enumerate() {
+            assert!(task.contains(&format!("only program {} of 4", number + 1)));
+            assert!(task.contains("160 to 190 seconds") && task.contains("640 to 760 seconds"));
+            assert_eq!(task.contains("opens the film"), number == 0);
+            assert_eq!(task.contains("ends the film with the recap"), number == 3);
+            assert_eq!(task.contains("PROGRAM BIR"), number > 0);
+        }
+        // Sohbette yalnızca yeni görev taşınır.
+        assert_eq!((asked[0].said, asked[1].said), (0, 2));
+        assert!(matches!(&asked[1].parts[2], Part::Text(task) if !task.contains("PROGRAM BIR")));
+    }
+
+    #[test]
+    fn programs_are_joined_into_one() {
+        let one = "```js\ntheme({});\nfunction* film(stage) { a }\n```".to_string();
+        let two = "function* film(stage) { b }\n".to_string();
+        let code = join(&[one, two]);
+        assert!(!code.contains("```") && code.matches("stage.fresh()").count() == 1);
+        assert!(code.contains("const $film1 = ((theme) => {\nfunction* film(stage) { b }\n"));
+        assert!(code.ends_with("yield* $film1(stage);\n}\n"));
+    }
+
     #[test]
     fn requests_introduce_the_kit_and_keep_to_the_shared_schema_subset() {
         for (kind, name, main) in [
             (Kind::Film, "film", "function* film(stage)"),
             (Kind::Game, "play", "function game(stage)"),
         ] {
-            let request = write(kind, &Profile::default(), &journey(), 1, &notes(3));
+            let request = write(kind, &Profile::default(), &journey(), 1, &notes(3), ALL);
             walk(&request.schema, 1);
             assert_eq!((request.name, request.shared), (name, 2));
             let text = joined(&request);
@@ -522,9 +713,9 @@ mod tests {
             let fences = text.lines().filter(|line| line.starts_with("```")).count();
             assert!(fences.is_multiple_of(2), "kod bloklari kapanmali");
         }
-        let strict = task(Kind::Film, &with_material(SourceMode::Strict), None);
+        let strict = task(Kind::Film, &with_material(SourceMode::Strict), None, Share::WHOLE);
         assert!(strict.contains("18 to 30 seconds for each section"));
-        let first = write(Kind::Game, &Profile::default(), &journey(), 1, &notes(3));
+        let first = write(Kind::Game, &Profile::default(), &journey(), 1, &notes(3), ALL);
         let parts = first.parts.len();
         let missing = still_missing(Kind::Game, first);
         assert_eq!((missing.said, missing.parts.len()), (parts, parts + 1));
@@ -534,12 +725,13 @@ mod tests {
     fn a_single_piece_follows_the_chosen_size_and_style() {
         let profile = Profile::default();
         let video = alone(Make::Video, Amount::High, Style::Story);
-        assert_eq!(length(&video, &notes(3)), (200, 290));
-        let text = joined(&write(Kind::Film, &profile, &video, 0, &notes(3)));
-        assert!(text.contains("200 to 290 seconds") && text.contains("as one story"));
+        assert_eq!(length(&video, &notes(3)), (640, 760));
+        let brief = alone(Make::Video, Amount::Low, Style::Story);
+        let text = joined(&write(Kind::Film, &profile, &brief, 0, &notes(3), ALL));
+        assert!(text.contains("30 to 65 seconds") && text.contains("as one story"));
         assert!(!text.contains("reads the notes after the film"));
         let game = alone(Make::Game, Amount::Low, Style::Hard);
-        let text = joined(&write(Kind::Game, &profile, &game, 0, &notes(3)));
+        let text = joined(&write(Kind::Game, &profile, &game, 0, &notes(3), ALL));
         assert!(text.contains("3 or 4 rounds") && text.contains("Difficulty: hard"));
         assert!(!text.contains("its quiz"));
 
@@ -583,13 +775,14 @@ mod tests {
             &with_material(SourceMode::Strict),
             1,
             &notes(8),
+            ALL,
         );
         assert!(joined(&strict).contains("Every section of the notes has its part"));
     }
 
     #[test]
     fn a_repair_shows_what_went_wrong_and_repeats_the_first_request() {
-        let first = || write(Kind::Film, &Profile::default(), &journey(), 1, &notes(3));
+        let first = || write(Kind::Film, &Profile::default(), &journey(), 1, &notes(3), ALL);
         let broken = Report {
             error: "balll is not defined".into(),
             line: 7,

@@ -67,7 +67,7 @@ impl ModelInfo {
 /// sağlayıcının kendi listesi bunların yerini alır.
 pub fn known_models(provider: ProviderId) -> Vec<ModelInfo> {
     let list: &[(&str, &str)] = match provider {
-        ProviderId::Chat => &[("gemini", "Gemini"), ("chatgpt", "ChatGPT"), ("claude", "Claude")],
+        ProviderId::Chat => &[("chat", "Chat")],
         ProviderId::Anthropic => &[
             ("claude-opus-5-6", "Claude Opus 5.6"),
             ("claude-sonnet-5-6", "Claude Sonnet 5.6"),
@@ -98,7 +98,7 @@ pub fn default_model(provider: ProviderId) -> &'static str {
         ProviderId::Openai => "gpt-6.2-sol",
         ProviderId::Gemini => "gemini-helium",
         ProviderId::Demo => "demo",
-        ProviderId::Chat => "gemini",
+        ProviderId::Chat => "chat",
         ProviderId::Ollama | ProviderId::Compatible => "",
     }
 }

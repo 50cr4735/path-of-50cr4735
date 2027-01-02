@@ -1,19 +1,18 @@
-// Kullanıcının kendi sohbetiyle çalışma: isteği kopyalatan, cevabı geri alan pencere ve kapalıyken
-// onu hatırlatan düğme. Sohbet sitesine uygulama dokunmaz, metni kullanıcı taşır.
+// Kullanıcının kendi sohbetiyle çalışma: isteği kopyalatan, cevabı yapıştırtan pencere ve kapalıyken
+// onu hatırlatan düğme. Uygulama hiçbir siteyi açmaz, panoyu da ancak yapıştır düğmesine basılınca okur.
 import { h } from './dom.js';
 import { has, t } from './i18n.js';
 import { app, screen } from './app.js';
 import { button, busy, dialog, report, toast } from './ui.js';
 import { call, on, onDrop } from './api.js';
 import { sfx } from './audio.js';
-import { modelName } from './picker.js';
 
 let asks = [];
 /** Açık pencereyi yeniden çizen işlev. */
 let redraw = null;
 /** "Sonra" denen istekler kendiliğinden açılmaz. */
 const later = new Set();
-/** Sohbete götürülen ve cevabı beklenen istekler. */
+/** Metni kopyalanan ve cevabı beklenen istekler. */
 const sent = new Set();
 /** Sohbetin cevap olarak verebileceği dosyalar. */
 const REPLY = /\.(txt|md|json|js|html)$/i;
@@ -35,29 +34,25 @@ function wanted() {
   return ['wizard', 'task'].includes(name) ? asks.filter(({ place }) => !place) : [];
 }
 
-const site = () => app.settings.models.chat || app.providers.find(({ id }) => id === 'chat').default_model;
-
 function content(ask, rest, close) {
-  const chat = modelName();
   const number = (n) => h('span', { class: 'chat-number', 'aria-hidden': 'true' }, n);
   const steps = [];
   const step = (...parts) => steps.push(h('li', null, number(steps.length + 1), h('div', null, parts)));
 
+  /** Metin kopyalanınca sıradaki iş yapıştırmaktır: öne çıkan düğme o olur. */
+  const turn = () => {
+    const gone = sent.has(ask.id);
+    copy.classList.toggle('primary', !gone);
+    paste.classList.toggle('primary', gone);
+  };
   const gone = () => {
     sent.add(ask.id);
-    wait.hidden = false;
+    turn();
     sfx('step');
   };
-  const send = async (node, whole, open) => {
+  const send = async (node, whole) => {
     await call('chat_copy', { id: ask.id, whole });
     node.querySelector('span').textContent = t('chat.copied');
-    gone();
-    if (open) await call('open_link', { name: `chat.${site()}` });
-  };
-  // Klasör en son açılır ki dosya, arkasındaki sohbete sürüklenebilsin.
-  const sendFile = async () => {
-    await call('open_link', { name: `chat.${site()}` });
-    await call('chat_as_file', { id: ask.id });
     gone();
   };
   const take = async (node, command, args) => {
@@ -68,26 +63,27 @@ function content(ask, rest, close) {
   };
   const give = (text) => take(paste, 'chat_paste', { text });
   give.file = (path) => take(pick, 'chat_file', { path });
-  // Kısa istek panoyla gider, uzunu kutuya sığmayabilir ve dosya olarak eklenir.
-  const asFile = ask.long && !ask.follows;
-  const label = asFile ? 'chat.file' : !ask.follows ? 'chat.copy' : ask.fault || ask.name === 'repair' ? 'chat.copy.follow' : 'chat.copy.rest';
-  const copy = button(t(label, { chat }), {
-    kind: 'primary', autofocus: true, icon: ask.follows ? 'file' : 'open',
-    onclick: () => busy(copy, () => (asFile ? sendFile() : send(copy, false, !ask.follows))).catch(report),
-  });
-  const plain = button(t('chat.file.text'), { kind: 'ghost', onclick: () => busy(plain, () => send(plain, false, true)).catch(report) });
-  const wait = h('p', { class: 'chat-wait', role: 'status', hidden: !sent.has(ask.id) }, h('i', { 'aria-hidden': 'true' }), t('chat.wait'));
+  const label = !ask.follows ? 'chat.copy' : ask.fault || ask.name === 'repair' ? 'chat.copy.follow' : 'chat.copy.rest';
+  const copy = button(t(label), { autofocus: true, icon: 'file', onclick: () => busy(copy, () => send(copy, false)).catch(report) });
   const paste = button(t('chat.paste'), { icon: 'save', onclick: () => give(null) });
   const pick = button(t('chat.pick'), { kind: 'ghost', icon: 'folder', onclick: () => give.file(null) });
-  const whole = button(t('chat.whole'), { kind: 'ghost', onclick: () => busy(whole, () => (ask.long ? sendFile() : send(whole, true, true))).catch(report) });
+  const whole = button(t('chat.whole'), { kind: 'ghost', onclick: () => busy(whole, () => send(whole, true)).catch(report) });
+  // Uzun metin her sohbetin kutusuna sığmaz; istenirse dosya olarak da eklenebilir.
+  const file = button(t('chat.file'), { kind: 'ghost', icon: 'folder', onclick: () => busy(file, async () => {
+    await call('chat_as_file', { id: ask.id });
+    hint.textContent = t('chat.file.drag');
+    gone();
+  }).catch(report) });
+  const hint = h('p', { class: 'small muted' }, t('chat.long'));
 
-  if (ask.files && !ask.follows && !asFile) {
+  if (ask.files && !ask.follows) {
     step(h('p', null, t('chat.files', { n: ask.files })),
       button(t('chat.files.show'), { icon: 'folder', onclick: () => call('chat_files', { id: ask.id }).catch(report) }));
   }
-  step(copy, ask.follows && h('p', { class: 'small muted' }, t('chat.same')), ask.follows && whole, asFile && plain);
-  step(h('p', null, t(asFile ? 'chat.file.drag' : 'chat.send', { chat })));
-  step(h('p', null, t('chat.take')), wait);
+  step(copy, ask.follows && whole);
+  step(h('p', null, t(ask.follows ? 'chat.same' : 'chat.send')));
+  step(h('p', null, t('chat.take')), paste);
+  turn();
 
   return [
     h('div', { class: 'row title' }, h('h2', { class: 'grow' }, t(`chat.ask.${ask.name}`)),
@@ -97,7 +93,9 @@ function content(ask, rest, close) {
       ? h('p', { class: 'trouble', role: 'alert' }, t(`chat.fault.${ask.fault}`))
       : ask.programs && ask.name === 'lesson' ? h('p', { class: 'muted' }, t('chat.about.whole')) : has(`chat.about.${ask.name}`) && h('p', { class: 'muted' }, t(`chat.about.${ask.name}`)),
     h('ol', { class: 'chat-steps' }, steps),
-    h('div', { class: 'chat-else' }, h('p', { class: 'small muted' }, t('chat.else')), paste, pick),
+    h('div', { class: 'chat-else' },
+      ask.long && !ask.follows && h('div', null, hint, file),
+      h('div', null, h('p', { class: 'small muted' }, t('chat.else')), pick)),
     rest > 0 && h('p', { class: 'small muted' }, t('chat.more', { n: rest })),
     h('div', { class: 'row end' },
       ask.optional && button(t(ask.name === 'play' ? 'chat.skip.game' : ask.name === 'film' ? 'chat.skip.film' : 'chat.skip.repair'), {

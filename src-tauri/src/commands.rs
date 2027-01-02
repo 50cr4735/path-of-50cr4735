@@ -31,7 +31,7 @@ use crate::store::read_json;
 use crate::terms::{self, Entry};
 use crate::tts::{self, SystemVoice};
 use crate::video::{self, Chapter, Format, Upload};
-use crate::{clipboard, jobs, plan, secrets, share, updater};
+use crate::{jobs, plan, secrets, share, updater};
 
 type Shared<'a> = tauri::State<'a, State>;
 
@@ -1017,12 +1017,10 @@ pub async fn chat_asks(state: Shared<'_>) -> Result<Vec<Ask>> {
 #[tauri::command]
 pub async fn chat_copy(app: AppHandle, state: Shared<'_>, id: u64, whole: bool) -> Result<()> {
     let text = state.desk.text(id, whole)?;
-    app.clipboard().write_text(text).map_err(|e| AppError::new(Code::Io, e.to_string()))?;
-    clipboard::watch(&app, id);
-    Ok(())
+    app.clipboard().write_text(text).map_err(|e| AppError::new(Code::Io, e.to_string()))
 }
 
-/// Cevabı alır; `text` yoksa panodan okur.
+/// Cevabı alır; `text` yoksa panodan okur. Pano yalnızca kullanıcı yapıştır dediğinde okunur.
 #[tauri::command]
 pub async fn chat_paste(
     app: AppHandle,
@@ -1045,7 +1043,6 @@ pub async fn chat_skip(state: Shared<'_>, id: u64) -> Result<()> {
 pub async fn chat_as_file(app: AppHandle, state: Shared<'_>, id: u64) -> Result<()> {
     let (folder, note) = state.desk.as_file(id)?;
     app.clipboard().write_text(note).map_err(|e| AppError::new(Code::Io, e.to_string()))?;
-    clipboard::watch(&app, id);
     show(&app, &folder, false)
 }
 
@@ -1158,9 +1155,6 @@ pub async fn open_link(app: AppHandle, state: Shared<'_>, name: String) -> Resul
         "openai" => "https://platform.openai.com/api-keys",
         "gemini" => "https://aistudio.google.com/api-keys",
         "ollama" => "https://ollama.com/download",
-        "chat.gemini" => "https://gemini.google.com/app",
-        "chat.chatgpt" => "https://chatgpt.com/",
-        "chat.claude" => "https://claude.ai/new",
         "speech" => "ms-settings:speech",
         "data" => return show(&app, state.store.root(), false),
         other => return Err(AppError::invalid(other)),
