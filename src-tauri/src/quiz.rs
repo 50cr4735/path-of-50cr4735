@@ -8,6 +8,8 @@ use rand::Rng;
 use rand::seq::SliceRandom;
 use serde::{Deserialize, Serialize};
 
+use crate::terms::Made;
+
 pub const CELLS: u8 = 5;
 /// Bir quizin kullanılabilir sayılması için gereken en az sağlam soru.
 pub const MIN_QUESTIONS: usize = 4;
@@ -411,7 +413,12 @@ pub struct AnswerResult {
 
 pub struct QuizSession {
     pub journey: String,
-    pub stage: usize,
+    /// Terim listesinden kurulan quiz bir basamağa ait değildir.
+    pub stage: Option<usize>,
+    /// Her sorunun ölçtüğü terimler; basamağın quizinde boştur.
+    about: Vec<Vec<String>>,
+    /// Son yanıtla ilk kez ölçülen terimler ve bilinip bilinmedikleri.
+    judged: Vec<(String, bool)>,
     questions: Vec<Question>,
     views: Vec<QuestionView>,
     queue: VecDeque<usize>,
@@ -431,7 +438,9 @@ impl QuizSession {
         let views = questions.iter().map(|q| view(q, rng)).collect();
         Self {
             journey,
-            stage,
+            stage: Some(stage),
+            about: Vec::new(),
+            judged: Vec::new(),
             queue: (0..questions.len()).collect(),
             first_try: vec![None; questions.len()],
             views,
@@ -439,6 +448,26 @@ impl QuizSession {
             cells: CELLS,
             combo: 0,
             best_combo: 0,
+        }
+    }
+
+    /// Terim listesinden kurulan quiz.
+    pub fn terms(journey: String, made: Vec<Made>, rng: &mut impl Rng) -> Self {
+        let (questions, about) = made.into_iter().map(|one| (one.question, one.about)).unzip();
+        Self { stage: None, about, ..Self::new(journey, 0, questions, rng) }
+    }
+
+    pub fn judged(&self) -> &[(String, bool)] {
+        &self.judged
+    }
+
+    /// Sıradaki sorunun doğru yanıtı, arayüzün göndereceği biçimde.
+    #[cfg(test)]
+    pub fn solution(&self) -> Vec<String> {
+        let question = &self.questions[self.queue[0]];
+        match question.kind {
+            Kind::Match => question.pairs.iter().map(|pair| pair.right.clone()).collect(),
+            _ => question.answers.clone(),
         }
     }
 
@@ -475,6 +504,16 @@ impl QuizSession {
         let grade = grade(question, given);
         let correct = grade != Grade::Wrong;
 
+        self.judged.clear();
+        if let Some(about) = self.about.get(index).filter(|_| self.first_try[index].is_none()) {
+            // Eşleştirmede her çift ayrı değerlendirilir.
+            let knew = |at: usize| match question.pairs.get(at) {
+                Some(pair) => given.get(at).is_some_and(|right| norm(right) == norm(&pair.right)),
+                None => correct,
+            };
+            self.judged =
+                about.iter().enumerate().map(|(at, term)| (term.clone(), knew(at))).collect();
+        }
         self.first_try[index].get_or_insert(correct);
         if correct {
             self.combo += 1;

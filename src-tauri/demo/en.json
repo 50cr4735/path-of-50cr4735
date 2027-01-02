@@ -60,7 +60,8 @@
         "glossary": [
           {"term": "Recall", "meaning": "Bringing a fact out of memory without looking at the source."},
           {"term": "Illusion of fluency", "meaning": "Believing you have learned something because it is easy to read."},
-          {"term": "Testing effect", "meaning": "Testing yourself makes learning last longer than rereading does."}
+          {"term": "Testing effect", "meaning": "Testing yourself makes learning last longer than rereading does."},
+          {"term": "Roediger and Karpicke", "meaning": "The researchers who showed in 2006 that recall keeps knowledge longer than rereading.", "kind": "name"}
         ],
         "recap": [
           "Feeling familiar does not mean you know it.",
@@ -146,7 +147,8 @@
         "glossary": [
           {"term": "Forgetting curve", "meaning": "A curve that shows how learned material fades over time."},
           {"term": "Spacing effect", "meaning": "Reviews spread over time last longer than reviews packed together."},
-          {"term": "Cramming", "meaning": "Squeezing all your study into a single session."}
+          {"term": "Cramming", "meaning": "Squeezing all your study into a single session."},
+          {"term": "Hermann Ebbinghaus", "meaning": "The researcher who measured forgetting on himself in 1885.", "kind": "name"}
         ],
         "recap": [
           "Forgetting is fast in the first days, then slows down.",
@@ -232,7 +234,8 @@
         "glossary": [
           {"term": "Feynman technique", "meaning": "Finding what you do not understand by explaining it simply."},
           {"term": "Analogy", "meaning": "Explaining something new through something familiar."},
-          {"term": "Gap", "meaning": "The point where you get stuck, so what you do not know yet."}
+          {"term": "Gap", "meaning": "The point where you get stuck, so what you do not know yet."},
+          {"term": "Richard Feynman", "meaning": "The physicist known for explaining hard topics simply.", "kind": "name"}
         ],
         "recap": [
           "If you cannot say it simply, there is a gap.",

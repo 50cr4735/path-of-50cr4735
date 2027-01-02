@@ -552,7 +552,8 @@ mod tests {
         let plain = solo(&profile, &game, vec![], false);
         assert!(plain.programs.is_empty() && plain.schema["properties"]["game"].is_object());
         let paper = solo(&profile, &alone(Make::Pdf, Amount::Low, Style::Notes), vec![], true);
-        assert_eq!(paper.schema["properties"].as_object().unwrap().len(), 1);
+        let fields: Vec<_> = paper.schema["properties"].as_object().unwrap().keys().collect();
+        assert_eq!(fields, ["notes", "pictures"]);
     }
 
     #[test]

@@ -60,7 +60,8 @@
         "glossary": [
           {"term": "Geri çağırma", "meaning": "Bilgiyi kaynağa bakmadan bellekten çıkarma."},
           {"term": "Akıcılık yanılsaması", "meaning": "Kolay okunan bir şeyi öğrenilmiş sanma."},
-          {"term": "Sınama etkisi", "meaning": "Kendini sınamanın yeniden okumaktan daha kalıcı öğretmesi."}
+          {"term": "Sınama etkisi", "meaning": "Kendini sınamanın yeniden okumaktan daha kalıcı öğretmesi."},
+          {"term": "Roediger ve Karpicke", "meaning": "Hatırlamanın yeniden okumaktan kalıcı olduğunu 2006'da gösteren araştırmacılar.", "kind": "name"}
         ],
         "recap": [
           "Tanıdık gelmesi bildiğin anlamına gelmez.",
@@ -146,7 +147,8 @@
         "glossary": [
           {"term": "Unutma eğrisi", "meaning": "Öğrenilen bilginin zamanla nasıl azaldığını gösteren eğri."},
           {"term": "Aralık etkisi", "meaning": "Yayılmış tekrarın yığılmış tekrardan daha kalıcı olması."},
-          {"term": "Yığma", "meaning": "Bütün çalışmayı tek oturuma sıkıştırma."}
+          {"term": "Yığma", "meaning": "Bütün çalışmayı tek oturuma sıkıştırma."},
+          {"term": "Hermann Ebbinghaus", "meaning": "1885'te unutmayı kendi üzerinde ölçen araştırmacı.", "kind": "name"}
         ],
         "recap": [
           "Unutma ilk günlerde hızlı, sonra yavaştır.",
@@ -232,7 +234,8 @@
         "glossary": [
           {"term": "Feynman yöntemi", "meaning": "Konuyu sade anlatarak anlamadığın yeri bulma."},
           {"term": "Benzetme", "meaning": "Yeni bir şeyi bilinen bir şeyle açıklama."},
-          {"term": "Boşluk", "meaning": "Anlatırken takıldığın, yani henüz bilmediğin nokta."}
+          {"term": "Boşluk", "meaning": "Anlatırken takıldığın, yani henüz bilmediğin nokta."},
+          {"term": "Richard Feynman", "meaning": "Zor konuları sade anlatmasıyla tanınan fizikçi.", "kind": "name"}
         ],
         "recap": [
           "Sade anlatamıyorsan bir boşluk vardır.",

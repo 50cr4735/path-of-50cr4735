@@ -12,7 +12,7 @@ import { PARTS } from '../parts.js';
 import { factory } from '../video/factory.js';
 import { rewritable, rewrite } from '../remake.js';
 import { asking, awaits, openChat } from '../chat.js';
-import { art } from '../art.js';
+import { art, partTone } from '../art.js';
 import { voiceWarning } from '../silence.js';
 import { made } from './made.js';
 import { dayRange } from './path.js';
@@ -47,8 +47,8 @@ export async function stage({ id, stage: index, gained = 0 }) {
 
   function status(part) {
     const { done } = PARTS.find(({ id: name }) => name === part);
-    // Yeniden yapılan video ya da oyunun eskisi, yenisi bitene kadar kullanılır.
-    const made = { video: view.video, game: view.game }[part];
+    // Yeniden yapılan video, not ya da oyunun eskisi, yenisi bitene kadar kullanılır.
+    const made = { video: view.video, game: view.game, notes: view.pages.length > 0 }[part];
     const renewing = made && ((part === 'video' && view.stale) || PIECES[part].some((piece) => view.pieces[piece].state === 'working'));
     if (info[done]) {
       // Oyun bölümü gelmeden önce bitirilmiş basamağın oyunu sonradan hazırlanır.
@@ -61,7 +61,7 @@ export async function stage({ id, stage: index, gained = 0 }) {
     if (closed && part === 'game' && !(info.video_done && info.notes_done)) return { state: 'locked', text: t('terminal.after.both') };
     if (closed && part === 'quiz' && !info.game_done) return { state: 'locked', text: t('terminal.after.game') };
     if (closed && part === 'task' && !info.quiz_done) return { state: 'locked', text: t('terminal.after.quiz') };
-    if (made) return { state: 'ready', text: renewing ? t('terminal.remaking') : t(part === 'video' ? 'terminal.watch' : 'terminal.go.game') };
+    if (made) return { state: 'ready', text: renewing ? t('terminal.remaking') : t(part === 'video' ? 'terminal.watch' : `terminal.go.${part}`) };
     const broken = PIECES[part].map((piece) => view.pieces[piece]).find((piece) => piece.state === 'failed');
     if (broken) return { state: 'failed', text: t('terminal.failed'), error: broken.error };
     const waiting = PIECES[part].find((piece) => view.pieces[piece].state !== 'ready');
@@ -132,7 +132,7 @@ export async function stage({ id, stage: index, gained = 0 }) {
   }
 
   PARTS.forEach(({ id: part }, i) => {
-    terminals[part] = h('button', { type: 'button', data: { silent: '' }, onclick: () => enter(part) },
+    terminals[part] = h('button', { type: 'button', data: { silent: '' }, style: { '--tone': partTone(part) }, onclick: () => enter(part) },
       h('span', { class: 'plug', 'aria-hidden': 'true' }, i + 1),
       h('span', { class: 'terminal-screen' }, art(part),
         h('i', { class: 'shutter left' }), h('i', { class: 'shutter right' }),
@@ -179,7 +179,7 @@ export async function stage({ id, stage: index, gained = 0 }) {
     node: h('div', { class: 'stage-view' },
       h('header', { class: 'topbar' },
         button(journey.title, { kind: 'ghost', icon: 'back', onclick: () => go('path', { id }) }),
-        h('span', { class: 'grow' }), mute?.node, streak(), money),
+        h('span', { class: 'grow' }), mute?.node, button(t('terms.button'), { icon: 'terms', onclick: () => go('terms', { id, from: index }) }), streak(), money),
       h('div', { class: 'stage-head' },
         h('small', null, `${t('path.step', { n: index + 1 })} · ${dayRange(info)}`), h('h1', null, info.title)),
       h('div', { class: 'terminals' }, Object.values(terminals)),

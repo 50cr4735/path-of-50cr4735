@@ -60,7 +60,8 @@
         "glossary": [
           {"term": "Abrufen", "meaning": "Etwas aus dem Gedächtnis holen, ohne in die Quelle zu schauen."},
           {"term": "Illusion der Geläufigkeit", "meaning": "Etwas für gelernt halten, weil es sich leicht liest."},
-          {"term": "Testeffekt", "meaning": "Sich selbst zu prüfen, wirkt länger nach als erneutes Lesen."}
+          {"term": "Testeffekt", "meaning": "Sich selbst zu prüfen, wirkt länger nach als erneutes Lesen."},
+          {"term": "Roediger und Karpicke", "meaning": "Die Forscher, die 2006 zeigten, dass Erinnern länger wirkt als erneutes Lesen.", "kind": "name"}
         ],
         "recap": [
           "Vertraut heißt noch nicht gewusst.",
@@ -146,7 +147,8 @@
         "glossary": [
           {"term": "Vergessenskurve", "meaning": "Eine Kurve, die zeigt, wie Gelerntes mit der Zeit verblasst."},
           {"term": "Verteilungseffekt", "meaning": "Verteiltes Wiederholen hält länger als geballtes."},
-          {"term": "Pauken", "meaning": "Den ganzen Stoff in eine einzige Sitzung packen."}
+          {"term": "Pauken", "meaning": "Den ganzen Stoff in eine einzige Sitzung packen."},
+          {"term": "Hermann Ebbinghaus", "meaning": "Der Forscher, der 1885 das Vergessen an sich selbst maß.", "kind": "name"}
         ],
         "recap": [
           "Vergessen geht in den ersten Tagen schnell, dann langsamer.",
@@ -232,7 +234,8 @@
         "glossary": [
           {"term": "Feynman-Methode", "meaning": "Durch einfaches Erklären herausfinden, was man nicht versteht."},
           {"term": "Vergleich", "meaning": "Etwas Neues mit etwas Bekanntem erklären."},
-          {"term": "Lücke", "meaning": "Die Stelle, an der du stockst, also was du noch nicht weißt."}
+          {"term": "Lücke", "meaning": "Die Stelle, an der du stockst, also was du noch nicht weißt."},
+          {"term": "Richard Feynman", "meaning": "Der Physiker, der für einfache Erklärungen schwerer Themen bekannt war.", "kind": "name"}
         ],
         "recap": [
           "Was du nicht einfach sagen kannst, hat eine Lücke.",

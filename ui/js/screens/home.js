@@ -1,6 +1,6 @@
 // Ana ekran: ortadaki çekirdek, yeni bir yolculuk başlatan düğmedir. Çevresindeki küçük düğmeler
 // tek bir konu hakkında yalnızca bir parça yaptırır (bkz. solo.js).
-import { h, s, icon } from '../dom.js';
+import { h, s, icon, tone } from '../dom.js';
 import { t } from '../i18n.js';
 import { app, go } from '../app.js';
 import { button, choices, confirm, report, toast } from '../ui.js';
@@ -14,15 +14,16 @@ import { factory } from '../video/factory.js';
 import { importCourse, isCourse } from '../course.js';
 import { maker, openShare } from '../share.js';
 import { isStudent, isTeacher } from '../roles.js';
+import { PARTS } from '../parts.js';
 import { KINDS } from '../solo.js';
 import { discard } from './made.js';
 
 export const streak = () => h('span', { class: `stat streak${app.streak ? '' : ' out'}`, title: t('stat.streak') }, icon('bolt', 20), app.streak);
 export const purse = (xp) => h('span', { class: 'stat xp', title: t('stat.xp') }, icon('core', 21), h('b', null, xp));
 
-/** Logodaki gibi yukarı çıkan beş ışıklı basamak. */
+/** Logodaki gibi yukarı çıkan beş ışıklı basamak; her biri dersin bir bölümünün rengindedir. */
 const steps = () => s('svg', { class: 'five-steps', viewBox: '0 0 100 56', 'aria-hidden': 'true' },
-  [44, 36, 28.5, 21.5, 15].map((half, i) => s('path', { d: `M${50 - half} ${51 - i * 10.5 + i * i * 0.35}h${half * 2}`, style: { '--i': i } })));
+  [44, 36, 28.5, 21.5, 15].map((half, i) => s('path', { d: `M${50 - half} ${51 - i * 10.5 + i * i * 0.35}h${half * 2}`, style: { '--i': i, '--tone': tone(PARTS[i].icon) } })));
 
 /** Küçük düğmelerin merkezinin portalın merkezine uzaklığı, ekran yüksekliğinin yüzdesi olarak. */
 const ORBIT = 29.5;
@@ -47,7 +48,7 @@ export async function home({ shelf = 'journeys' } = {}) {
       const turn = (angle * Math.PI) / 180;
       return h('button', {
         type: 'button', class: 'moon', title: t(`make.create.${kind}`), data: { silent: '' },
-        style: { left: `${(Math.cos(turn) * ORBIT).toFixed(2)}vh`, top: `${(Math.sin(turn) * ORBIT).toFixed(2)}vh`, '--i': i },
+        style: { left: `${(Math.cos(turn) * ORBIT).toFixed(2)}vh`, top: `${(Math.sin(turn) * ORBIT).toFixed(2)}vh`, '--i': i, '--tone': tone(name) },
         onclick: () => { sfx('open'); go('make', { kind }); }, onpointerenter: () => sfx('hover'),
       }, icon(name, 30), h('span', null, t(`make.kind.${kind}`)));
     }));
@@ -58,7 +59,7 @@ export async function home({ shelf = 'journeys' } = {}) {
     const { kind } = journey.solo;
     return h('article', { class: 'journey-card panel' },
       h('button', { type: 'button', class: 'journey-open made-open', onclick: () => go('stage', { id: journey.id, stage: 0 }) },
-        h('i', { class: 'made-icon' }, icon(KINDS[kind].icon, 24)),
+        h('i', { class: 'made-icon', style: { '--tone': tone(KINDS[kind].icon) } }, icon(KINDS[kind].icon, 24)),
         h('h3', null, journey.title),
         h('p', { class: 'small muted' }, `${t(`make.kind.${kind}`)} · ${t(journey.ready ? 'made.state.ready' : journey.preparing ? 'made.state.working' : 'made.state.waiting')}`)),
       h('div', { class: 'journey-tools' }, button('', { kind: 'ghost', icon: 'trash', title: t('made.delete'), onclick: async () => { if (await discard(journey)) forget(journey); } })));

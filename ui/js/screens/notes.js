@@ -6,6 +6,8 @@ import { button, busy, report, toast } from '../ui.js';
 import { asset, call } from '../api.js';
 import { sfx } from '../audio.js';
 import { meter } from '../meter.js';
+import { rewritable, rewrite } from '../remake.js';
+import { announceTerms, kindIcon } from '../terms.js';
 
 const ZOOMS = [0.7, 0.85, 1, 1.2, 1.45];
 
@@ -34,6 +36,7 @@ export async function notes({ id, stage }) {
       try {
         const reward = await earn('complete_part', { id, stage, part: 'notes' });
         sfx('correct');
+        announceTerms(journey, stage, info);
         return await go('stage', { id, stage, gained: reward.gained });
       } catch (error) { return report(error); }
     }),
@@ -42,7 +45,7 @@ export async function notes({ id, stage }) {
 
   const terms = view.notes?.glossary ?? [];
   const glossary = h('aside', { class: 'glossary panel', hidden: true },
-    h('h3', null, t('reader.glossary')), h('dl', { class: 'selectable' }, terms.flatMap(({ term, meaning }) => [h('dt', null, term), h('dd', null, meaning)])));
+    h('h3', null, t('reader.glossary')), h('dl', { class: 'selectable' }, terms.flatMap(({ term, meaning, kind }) => [h('dt', null, kindIcon(kind || 'term', 17), term), h('dd', null, meaning)])));
 
   const scrolled = () => progress.set(desk.scrollTop / Math.max(1, desk.scrollHeight - desk.clientHeight));
   desk.addEventListener('scroll', scrolled, { passive: true });
@@ -56,6 +59,7 @@ export async function notes({ id, stage }) {
         button('−', { kind: 'ghost', title: t('reader.smaller'), onclick: () => setZoom(-1) }),
         button('+', { kind: 'ghost', title: t('reader.larger'), onclick: () => setZoom(1) }),
         terms.length > 0 && button(t('reader.glossary'), { kind: 'ghost', onclick: () => { glossary.hidden = !glossary.hidden; } }),
+        rewritable() && button('', { kind: 'ghost', icon: 'image', title: t('remake.pdf'), onclick: () => rewrite(id, stage, 'pdf') }),
         button(t('reader.open'), { icon: 'open', onclick: () => act('open') }),
         button(t('common.save'), { icon: 'save', onclick: () => act('save') })),
       desk, glossary),

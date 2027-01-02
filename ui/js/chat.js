@@ -26,7 +26,7 @@ export const asking = (journey, stage) => asks.filter(({ place }) => place?.jour
 /** Parça kullanıcının sohbetinden cevap mı bekliyor? `step`: parçanın o anki adımı. */
 export const awaits = (journey, stage, piece, step) => asking(journey, stage).some(({ name }) => (name === 'repair'
   ? step === 'polishing'
-  : ({ lesson: 'notes', solo: 'notes', film: 'script', play: 'game', assessment: 'quiz' }[name] ?? name) === piece));
+  : ({ lesson: 'notes', solo: 'notes', film: 'script', play: 'game', assessment: 'quiz', pictures: 'pdf' }[name] ?? name) === piece));
 
 /** Açık ekranın beklediği istekler; yeni yolculuk ile görevin basamağı yazmaz. */
 function wanted() {

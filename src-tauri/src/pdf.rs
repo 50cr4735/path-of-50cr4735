@@ -14,7 +14,9 @@ use typst::{Library, LibraryExt, World};
 use typst_layout::PagedDocument;
 
 use crate::error::{AppError, Code, Result};
-use crate::model::{Journey, Lang, Notes, Style};
+use crate::model::{Journey, Lang, Notes, Pictures, Style};
+use crate::pictures;
+use crate::terms;
 
 pub struct Lesson {
     /// Yazdırılabilir, açık zeminli belge.
@@ -24,32 +26,67 @@ pub struct Lesson {
 }
 
 /// Uzun sürebilir; ayrı bir iş parçacığında çağrılmalıdır.
-pub fn lesson(journey: &Journey, index: usize, notes: &Notes) -> Result<Lesson> {
-    let mut data = document_data(journey, index, notes);
-    let failed =
-        |errors: Vec<String>| AppError::new(Code::Io, format!("PDF: {}", errors.join("; ")));
-    let mut typeset = |dark: bool| -> Result<PagedDocument> {
-        data["dark"] = dark.into();
-        typst::compile(&Sheet::new(&data.to_string()))
-            .output
-            .map_err(|errors| failed(errors.iter().map(|e| e.message.to_string()).collect()))
-    };
+pub fn lesson(
+    journey: &Journey,
+    index: usize,
+    notes: &Notes,
+    pictures: &Pictures,
+) -> Result<Lesson> {
+    typeset(journey, index, notes, pictures).or_else(|error| {
+        // Denetimden geçip yine de dizilemeyen bir çizim dersi notsuz bırakmasın.
+        let drawn = !pictures.cover.is_empty() || !pictures.visuals.is_empty();
+        if drawn { typeset(journey, index, notes, &Pictures::default()) } else { Err(error) }
+    })
+}
 
-    let pdf = typst_pdf::pdf(&typeset(false)?, &typst_pdf::PdfOptions::default())
-        .map_err(|errors| failed(errors.iter().map(|e| e.message.to_string()).collect()))?;
-    let options = typst_render::RenderOptions { pixel_per_pt: 2.0.into(), ..Default::default() };
-    let pages = typeset(true)?
-        .pages()
-        .iter()
-        .map(|page| {
-            typst_render::render(page, &options)
-                .encode_png()
-                .map_err(|e| failed(vec![e.to_string()]))
-        })
-        .collect::<Result<Vec<_>>>()?;
+/// Çizimlerdeki tek başına duran yazı ve çizgilerin rengi; şablondaki `ink` ile aynıdır.
+const INK: [&str; 2] = ["#0e1b2a", "#dcebf2"];
+
+fn failed(errors: &[String]) -> AppError {
+    AppError::new(Code::Io, format!("PDF: {}", errors.join("; ")))
+}
+
+fn typeset(journey: &Journey, index: usize, notes: &Notes, pictures: &Pictures) -> Result<Lesson> {
+    let paper = compile(journey, index, notes, pictures, false)?;
+    let pdf = typst_pdf::pdf(&paper, &typst_pdf::PdfOptions::default()).map_err(|errors| {
+        failed(&errors.iter().map(|e| e.message.to_string()).collect::<Vec<_>>())
+    })?;
+    let pages = paint(&compile(journey, index, notes, pictures, true)?)?;
     // Typst ara sonuçları saklar; uygulama uzun süre açık kalınca birikmesin.
     typst::comemo::evict(2);
     Ok(Lesson { pdf, pages })
+}
+
+fn compile(
+    journey: &Journey,
+    index: usize,
+    notes: &Notes,
+    pictures: &Pictures,
+    dark: bool,
+) -> Result<PagedDocument> {
+    let mut data = document_data(journey, index, notes);
+    data["dark"] = dark.into();
+    // Kapağın zemini iki belgede de koyudur.
+    let cover = pictures::drawing(&pictures.cover, INK[1]).ok();
+    data["cover"] = cover.map_or(Value::Null, |one| json!({"svg": one.svg, "ratio": one.ratio}));
+    let visuals = pictures::usable(pictures, notes.sections.len());
+    for (at, section) in data["sections"].as_array_mut().into_iter().flatten().enumerate() {
+        let own = visuals.iter().filter(|one| one.section == at + 1).take(2);
+        let ink = INK[usize::from(dark)];
+        section["visuals"] =
+            own.map(|one| pictures::sheet_data(one, journey.language, ink)).collect();
+    }
+    typst::compile(&Sheet::new(&data.to_string()))
+        .output
+        .map_err(|errors| failed(&errors.iter().map(|e| e.message.to_string()).collect::<Vec<_>>()))
+}
+
+fn paint(document: &PagedDocument) -> Result<Vec<Vec<u8>>> {
+    let options = typst_render::RenderOptions { pixel_per_pt: 2.0.into(), ..Default::default() };
+    let png = |page| {
+        typst_render::render(page, &options).encode_png().map_err(|e| failed(&[e.to_string()]))
+    };
+    document.pages().iter().map(png).collect()
 }
 
 fn labels(lang: Lang) -> Value {
@@ -156,7 +193,7 @@ fn document_data(journey: &Journey, index: usize, notes: &Notes) -> Value {
         "practice": lines(&notes.practice),
         "answers": lines(&notes.answers),
         "glossary": notes.glossary.iter()
-            .map(|g| json!({"term": g.term, "meaning": inline(&g.meaning)}))
+            .map(|g| json!({"term": g.term, "kind": terms::kind(g), "meaning": inline(&g.meaning)}))
             .collect::<Vec<_>>(),
     })
 }
@@ -367,6 +404,14 @@ const SYSTEM_FONTS: &[Script] = &[
     (|c| matches!(c, '\u{0900}'..='\u{0dff}'), &["C:/Windows/Fonts/Nirmala.ttc"]),
     (|c| matches!(c, '\u{0e00}'..='\u{0eff}'), &["C:/Windows/Fonts/LeelawUI.ttf"]),
     (
+        |c| matches!(c, '\u{2300}'..='\u{2bff}' | '\u{1f000}'..='\u{1faff}'),
+        &[
+            "C:/Windows/Fonts/seguiemj.ttf",
+            "/usr/share/fonts/truetype/noto/NotoColorEmoji.ttf",
+            "/system/fonts/NotoColorEmoji.ttf",
+        ],
+    ),
+    (
         |c| matches!(c, '\u{2190}'..='\u{2bff}' | '\u{1d400}'..='\u{1faff}'),
         &["C:/Windows/Fonts/seguisym.ttf"],
     ),
@@ -548,12 +593,64 @@ mod tests {
             title: title.into(),
             lead: body.into(),
             sections: vec![section; 3],
-            glossary: vec![Term { term: title.into(), meaning: body.into() }],
+            glossary: vec![Term { term: title.into(), meaning: body.into(), ..Default::default() }],
             recap: vec![body.into()],
             practice: vec![body.into()],
             ..Default::default()
         };
         (journey, notes)
+    }
+
+    /// Her türden bir görsel, üç bölüme ikişer ikişer dağıtılmış.
+    fn every_picture() -> Pictures {
+        use crate::model::{Mark, Visual};
+        let svg = "<svg viewBox='0 0 640 360'><circle cx='300' cy='180' r='90' fill='url(#gold)'/>\
+<rect x='20' y='20' width='90' height='60' fill='#4a86e0'/><path d='M0 0L90 90' \
+stroke='currentColor'/><text x='420' y='180' font-size='22'>Q&A</text></svg>";
+        let items = |count: usize| {
+            let one = |n: usize| Mark {
+                icon: "🌍".into(),
+                label: format!("Öğe {n}"),
+                text: "Kısa bir açıklama".into(),
+                value: n as f64 * 12.5,
+            };
+            (1..=count).map(one).collect::<Vec<_>>()
+        };
+        let visuals = pictures::KINDS.iter().enumerate().map(|(at, (kind, least, _))| Visual {
+            section: at % 3 + 1,
+            kind: kind.to_string(),
+            caption: "Görselin anlattığı".into(),
+            unit: "%".into(),
+            items: items(*least),
+            svg: svg.into(),
+        });
+        Pictures { cover: svg.into(), visuals: visuals.collect() }
+    }
+
+    #[test]
+    fn every_kind_of_picture_can_be_drawn_and_a_bad_one_does_not_stop_the_lesson() {
+        let (journey, notes) = sample(Lang::Tr, "Kalp", "Kanı pompalayan kas.");
+        let all = every_picture();
+        for one in &all.visuals {
+            assert_eq!(pictures::flaw(one), None, "{}", one.kind);
+            for most in
+                [one.items.len(), pictures::KINDS.iter().find(|k| k.0 == one.kind).unwrap().2]
+            {
+                let mut full = one.clone();
+                full.section = 1;
+                while full.items.len() < most {
+                    full.items.push(one.items[full.items.len() % one.items.len()].clone());
+                }
+                let pictures = Pictures { visuals: vec![full], ..Default::default() };
+                let made = typeset(&journey, 0, &notes, &pictures).unwrap();
+                let text = pdf_extract::extract_text_from_mem(&made.pdf).unwrap();
+                assert!(text.contains("Görselin anlattığı"), "{} {most}", one.kind);
+            }
+        }
+        // Renk olmayan renk gibi, çizimin anlamını bozan değer en çok o şekli eksiltir.
+        let mut odd = every_picture();
+        odd.cover = odd.cover.replace("#4a86e0", "mavimsi").replace("r='90'", "r='-5'");
+        assert!(lesson(&journey, 0, &notes, &odd).is_ok());
     }
 
     #[test]
@@ -565,7 +662,7 @@ mod tests {
         ];
         for (lang, title, body) in cases {
             let (journey, notes) = sample(lang, title, body);
-            let lesson = lesson(&journey, 0, &notes).unwrap();
+            let lesson = lesson(&journey, 0, &notes, &every_picture()).unwrap();
             assert!(lesson.pdf.starts_with(b"%PDF-"));
             assert!(!lesson.pages.is_empty());
             let page = image::load_from_memory(&lesson.pages[0]).unwrap();
@@ -586,7 +683,7 @@ mod tests {
         let size = Amount::Medium;
         journey.solo = Some(Solo { kind: Make::Pdf, size, detail: size, style: Style::Worksheet });
         notes.answers = vec!["Yanıt üç bölü dört.".into()];
-        let made = lesson(&journey, 0, &notes).unwrap();
+        let made = lesson(&journey, 0, &notes, &Pictures::default()).unwrap();
         let sheets = pdf_extract::extract_text_from_mem_by_pages(&made.pdf).unwrap();
         assert!(sheets[0].contains("Çalışma kâğıdı") && !sheets[0].contains("Basamak"));
         assert!(sheets.last().unwrap().contains("Yanıt üç bölü dört."));
@@ -594,25 +691,37 @@ mod tests {
     }
 
     /// Şablonu gözle denetlemek için: `POS_SAMPLES=<klasör> cargo test samples -- --ignored`
-    /// Klasörde `notes.json` varsa Türkçe örnek ondan dizilir.
+    /// Örnek dersler basılan ve okunan halleriyle yazılır; klasörde `notes.json` ve `pictures.json`
+    /// varsa onlardan da bir ders dizilir.
     #[test]
     #[ignore]
     fn samples() {
         let dir = std::path::PathBuf::from(std::env::var("POS_SAMPLES").unwrap());
-        for (lang, title) in [(Lang::Tr, "Öğrenmeyi Öğrenmek"), (Lang::Zh, "学会学习")] {
-            let request = crate::ai::Request { name: "notes", lang, ..Default::default() };
-            let runtime =
-                tokio::runtime::Builder::new_current_thread().enable_all().build().unwrap();
-            let text = runtime.block_on(crate::ai::demo::complete(&request)).unwrap();
-            let own = std::fs::read_to_string(dir.join("notes.json")).ok();
-            let text = own.filter(|_| lang == Lang::Tr).unwrap_or(text);
-            let notes: Notes = serde_json::from_str(&text).unwrap();
-            let (mut journey, _) = sample(lang, title, "");
-            journey.stages[0].objectives = vec!["Bir hedef".into(), "İkinci hedef".into()];
-            let lesson = lesson(&journey, 0, &notes).unwrap();
-            std::fs::write(dir.join(format!("{}.pdf", lang.code())), &lesson.pdf).unwrap();
-            for (i, page) in lesson.pages.iter().enumerate() {
-                std::fs::write(dir.join(format!("{}-{i}.png", lang.code())), page).unwrap();
+        let runtime = tokio::runtime::Builder::new_current_thread().enable_all().build().unwrap();
+        let demo = |name, lang, stage| {
+            let request = crate::ai::Request { name, lang, stage, ..Default::default() };
+            runtime.block_on(crate::ai::demo::complete(&request)).unwrap()
+        };
+        let own = |name| std::fs::read_to_string(dir.join(name)).ok();
+        let mut lessons = vec![];
+        if let (Some(notes), Some(pictures)) = (own("notes.json"), own("pictures.json")) {
+            lessons.push(("own".to_string(), Lang::Tr, notes, pictures));
+        }
+        for (lang, stage) in [(Lang::Tr, 0), (Lang::De, 1), (Lang::Ru, 2), (Lang::Zh, 1)] {
+            let name = format!("{}{stage}", lang.code());
+            lessons.push((name, lang, demo("notes", lang, stage), demo("pictures", lang, stage)));
+        }
+        for (name, lang, notes, pictures) in lessons {
+            let notes: Notes = serde_json::from_str(&notes).unwrap();
+            let pictures: Pictures = serde_json::from_str(&pictures).unwrap();
+            let (journey, _) = sample(lang, &notes.title, "");
+            let made = typeset(&journey, 0, &notes, &pictures).unwrap();
+            std::fs::write(dir.join(format!("{name}.pdf")), &made.pdf).unwrap();
+            let light = paint(&compile(&journey, 0, &notes, &pictures, false).unwrap()).unwrap();
+            for (look, pages) in [("koyu", &made.pages), ("acik", &light)] {
+                for (i, page) in pages.iter().enumerate() {
+                    std::fs::write(dir.join(format!("{name}-{look}-{i}.png")), page).unwrap();
+                }
             }
         }
     }

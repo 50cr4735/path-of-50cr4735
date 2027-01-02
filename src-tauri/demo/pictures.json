@@ -1,0 +1,720 @@
+[
+ {
+  "cover": "<svg viewBox='0 0 400 300'><defs><radialGradient id='halo'><stop offset='0' stop-color='#ffe89a' stop-opacity='.55'/><stop offset='1' stop-color='#ffe89a' stop-opacity='0'/></radialGradient></defs><circle cx='200' cy='96' r='94' fill='url(#halo)'/><path d='M132 121L115 127' stroke='#ffd766' stroke-width='5' stroke-linecap='round'/><path d='M129 83L111 80' stroke='#ffd766' stroke-width='5' stroke-linecap='round'/><path d='M149 45L136 32' stroke='#ffd766' stroke-width='5' stroke-linecap='round'/><path d='M200 24L200 6' stroke='#ffd766' stroke-width='5' stroke-linecap='round'/><path d='M251 45L264 32' stroke='#ffd766' stroke-width='5' stroke-linecap='round'/><path d='M271 83L289 80' stroke='#ffd766' stroke-width='5' stroke-linecap='round'/><path d='M268 121L285 127' stroke='#ffd766' stroke-width='5' stroke-linecap='round'/><path d='M34 192L50 186L50 276C100 262 158 264 200 286C242 264 300 262 350 276L350 186L366 192L366 292C300 280 246 280 200 298C154 280 100 280 34 292Z' fill='url(#blue)'/><path d='M50 184C100 168 160 172 200 196L200 286C158 264 100 262 50 276Z' fill='url(#paper)'/><path d='M350 184C300 168 240 172 200 196L200 286C242 264 300 262 350 276Z' fill='url(#paper)'/><path d='M200 196C190 190 180 186 170 184L170 270C182 274 192 280 200 286Z' fill='#b9a982' fill-opacity='.45'/><path d='M70 206C110 198 150 200 184 212' fill='none' stroke='#8f9bb0' stroke-width='3' stroke-linecap='round'/><path d='M330 206C290 198 250 200 216 212' fill='none' stroke='#8f9bb0' stroke-width='3' stroke-linecap='round'/><path d='M72 220C110 212 150 214 184 226' fill='none' stroke='#8f9bb0' stroke-width='3' stroke-linecap='round'/><path d='M328 220C290 212 250 214 216 226' fill='none' stroke='#8f9bb0' stroke-width='3' stroke-linecap='round'/><path d='M74 234C110 226 150 228 184 240' fill='none' stroke='#8f9bb0' stroke-width='3' stroke-linecap='round'/><path d='M326 234C290 226 250 228 216 240' fill='none' stroke='#8f9bb0' stroke-width='3' stroke-linecap='round'/><path d='M76 248C110 240 150 242 184 254' fill='none' stroke='#8f9bb0' stroke-width='3' stroke-linecap='round'/><path d='M324 248C290 240 250 242 216 254' fill='none' stroke='#8f9bb0' stroke-width='3' stroke-linecap='round'/><path d='M200 40C166 40 144 64 144 94C144 118 158 128 168 144C172 150 173 156 174 162L226 162C227 156 228 150 232 144C242 128 256 118 256 94C256 64 234 40 200 40Z' fill='url(#gold)'/><path d='M164 74C170 60 182 52 196 51' fill='none' stroke='#fffbe6' stroke-width='7' stroke-linecap='round'/><path d='M186 160L182 108L194 120L200 106L206 120L218 108L214 160' fill='none' stroke='#b0671a' stroke-width='4' stroke-linejoin='round'/><rect x='174' y='162' width='52' height='8' rx='4' fill='url(#steel)'/><rect x='177' y='172' width='46' height='8' rx='4' fill='url(#steel)'/><path d='M184 182L216 182C214 190 208 193 200 193C192 193 186 190 184 182Z' fill='url(#iron)'/></svg>",
+  "visuals": [
+   {
+    "section": 1,
+    "kind": "compare",
+    "caption": {
+     "en": "The song feels known until the music stops.",
+     "tr": "Şarkı, müzik susana kadar tanıdık gelir.",
+     "de": "Das Lied wirkt bekannt, bis die Musik aufhört.",
+     "ru": "Песня кажется знакомой, пока играет музыка.",
+     "zh": "音乐停下之前，歌好像很熟。"
+    },
+    "unit": "",
+    "items": [
+     {
+      "icon": "👀",
+      "label": {
+       "en": "Recognising",
+       "tr": "Tanımak",
+       "de": "Wiedererkennen",
+       "ru": "Узнавание",
+       "zh": "认得"
+      },
+      "text": {
+       "en": "The text is in front of you and feels familiar.",
+       "tr": "Metin önündedir ve tanıdık gelir.",
+       "de": "Der Text liegt vor dir und wirkt vertraut.",
+       "ru": "Текст перед глазами и кажется знакомым.",
+       "zh": "文字就在眼前，看着很熟悉。"
+      },
+      "value": 0
+     },
+     {
+      "icon": "🧠",
+      "label": {
+       "en": "Remembering",
+       "tr": "Hatırlamak",
+       "de": "Erinnern",
+       "ru": "Вспоминание",
+       "zh": "记得"
+      },
+      "text": {
+       "en": "There is no hint; you find the knowledge yourself.",
+       "tr": "İpucu yoktur; bilgiyi kendin bulursun.",
+       "de": "Es gibt keinen Hinweis; du findest das Wissen selbst.",
+       "ru": "Подсказки нет: знание находишь сам.",
+       "zh": "没有提示，要自己把知识找出来。"
+      },
+      "value": 0
+     }
+    ],
+    "svg": ""
+   },
+   {
+    "section": 2,
+    "kind": "drawing",
+    "caption": {
+     "en": "Every recall widens the path that leads to the knowledge.",
+     "tr": "Her hatırlayış, bilgiye giden yolu genişletir.",
+     "de": "Jedes Erinnern macht den Weg zum Wissen breiter.",
+     "ru": "Каждое вспоминание расширяет дорогу к знанию.",
+     "zh": "每回忆一次，通往知识的路就宽一些。"
+    },
+    "unit": "",
+    "items": [],
+    "svg": "<svg viewBox='0 0 640 330'><g transform='translate(10 0)'><clipPath id='p0'><rect width='190' height='262' rx='12'/></clipPath><g clip-path='url(#p0)'><rect width='190' height='262' fill='url(#sky)'/><circle cx='40' cy='42' r='17' fill='#ffe79a'/><path d='M0 128C40 96 74 108 104 92C138 76 164 96 190 104L190 262L0 262Z' fill='#7fb58a'/><path d='M0 146C50 122 130 128 190 146L190 262L0 262Z' fill='url(#leaf)'/><path d='M62 262C40 232 104 208 84 176C74 160 92 150 96 142' fill='none' stroke='#c9b184' stroke-width='5' stroke-dasharray='8 12' stroke-linecap='round'/><g transform='translate(98 142)'><rect x='-20' y='-24' width='40' height='26' fill='url(#paper)'/><path d='M-28 -22L0 -46L28 -22Z' fill='url(#red)'/><rect x='-6' y='-14' width='12' height='16' fill='url(#wood)'/><rect x='10' y='-16' width='7' height='7' fill='#ffd766'/></g><g transform='translate(30 176) scale(0.75)'><rect x='-3' y='-10' width='6' height='16' fill='url(#wood)'/><path d='M0 -62L20 -30L11 -31L26 -8L-26 -8L-11 -31L-20 -30Z' fill='url(#leaf)'/><path d='M0 -62L-20 -30L-11 -31L-26 -8L-6 -8Z' fill='#ffffff' fill-opacity='.14'/></g><g transform='translate(160 170) scale(0.7)'><rect x='-3' y='-10' width='6' height='16' fill='url(#wood)'/><path d='M0 -62L20 -30L11 -31L26 -8L-26 -8L-11 -31L-20 -30Z' fill='url(#leaf)'/><path d='M0 -62L-20 -30L-11 -31L-26 -8L-6 -8Z' fill='#ffffff' fill-opacity='.14'/></g><g transform='translate(168 232) scale(1.05)'><rect x='-3' y='-10' width='6' height='16' fill='url(#wood)'/><path d='M0 -62L20 -30L11 -31L26 -8L-26 -8L-11 -31L-20 -30Z' fill='url(#leaf)'/><path d='M0 -62L-20 -30L-11 -31L-26 -8L-6 -8Z' fill='#ffffff' fill-opacity='.14'/></g></g></g><g transform='translate(225 0)'><clipPath id='p1'><rect width='190' height='262' rx='12'/></clipPath><g clip-path='url(#p1)'><rect width='190' height='262' fill='url(#sky)'/><circle cx='92' cy='42' r='17' fill='#ffe79a'/><path d='M0 128C40 96 74 108 104 92C138 76 164 96 190 104L190 262L0 262Z' fill='#7fb58a'/><path d='M0 146C50 122 130 128 190 146L190 262L0 262Z' fill='url(#leaf)'/><path d='M44 262C34 228 92 206 80 176C74 160 88 150 92 140L102 140C98 152 90 160 100 178C116 208 70 232 92 262Z' fill='url(#earth)'/><g transform='translate(98 142)'><rect x='-20' y='-24' width='40' height='26' fill='url(#paper)'/><path d='M-28 -22L0 -46L28 -22Z' fill='url(#red)'/><rect x='-6' y='-14' width='12' height='16' fill='url(#wood)'/><rect x='10' y='-16' width='7' height='7' fill='#ffd766'/></g><g transform='translate(30 176) scale(0.75)'><rect x='-3' y='-10' width='6' height='16' fill='url(#wood)'/><path d='M0 -62L20 -30L11 -31L26 -8L-26 -8L-11 -31L-20 -30Z' fill='url(#leaf)'/><path d='M0 -62L-20 -30L-11 -31L-26 -8L-6 -8Z' fill='#ffffff' fill-opacity='.14'/></g><g transform='translate(160 170) scale(0.7)'><rect x='-3' y='-10' width='6' height='16' fill='url(#wood)'/><path d='M0 -62L20 -30L11 -31L26 -8L-26 -8L-11 -31L-20 -30Z' fill='url(#leaf)'/><path d='M0 -62L-20 -30L-11 -31L-26 -8L-6 -8Z' fill='#ffffff' fill-opacity='.14'/></g><g transform='translate(168 232) scale(1.05)'><rect x='-3' y='-10' width='6' height='16' fill='url(#wood)'/><path d='M0 -62L20 -30L11 -31L26 -8L-26 -8L-11 -31L-20 -30Z' fill='url(#leaf)'/><path d='M0 -62L-20 -30L-11 -31L-26 -8L-6 -8Z' fill='#ffffff' fill-opacity='.14'/></g></g></g><g transform='translate(440 0)'><clipPath id='p2'><rect width='190' height='262' rx='12'/></clipPath><g clip-path='url(#p2)'><rect width='190' height='262' fill='url(#sky)'/><circle cx='144' cy='42' r='17' fill='#ffe79a'/><path d='M0 128C40 96 74 108 104 92C138 76 164 96 190 104L190 262L0 262Z' fill='#7fb58a'/><path d='M0 146C50 122 130 128 190 146L190 262L0 262Z' fill='url(#leaf)'/><path d='M18 262C24 228 78 206 72 176C70 160 82 150 86 138L110 138C106 152 104 160 116 178C136 208 126 232 148 262Z' fill='url(#stone)'/><path d='M82 262C84 228 112 206 95 178C88 162 96 150 98 140' fill='none' stroke='#fff6d8' stroke-width='4' stroke-dasharray='13 10'/><g transform='translate(98 142)'><rect x='-20' y='-24' width='40' height='26' fill='url(#paper)'/><path d='M-28 -22L0 -46L28 -22Z' fill='url(#red)'/><rect x='-6' y='-14' width='12' height='16' fill='url(#wood)'/><rect x='10' y='-16' width='7' height='7' fill='#ffd766'/></g><g transform='translate(30 176) scale(0.75)'><rect x='-3' y='-10' width='6' height='16' fill='url(#wood)'/><path d='M0 -62L20 -30L11 -31L26 -8L-26 -8L-11 -31L-20 -30Z' fill='url(#leaf)'/><path d='M0 -62L-20 -30L-11 -31L-26 -8L-6 -8Z' fill='#ffffff' fill-opacity='.14'/></g><g transform='translate(160 170) scale(0.7)'><rect x='-3' y='-10' width='6' height='16' fill='url(#wood)'/><path d='M0 -62L20 -30L11 -31L26 -8L-26 -8L-11 -31L-20 -30Z' fill='url(#leaf)'/><path d='M0 -62L-20 -30L-11 -31L-26 -8L-6 -8Z' fill='#ffffff' fill-opacity='.14'/></g><g transform='translate(168 232) scale(1.05)'><rect x='-3' y='-10' width='6' height='16' fill='url(#wood)'/><path d='M0 -62L20 -30L11 -31L26 -8L-26 -8L-11 -31L-20 -30Z' fill='url(#leaf)'/><path d='M0 -62L-20 -30L-11 -31L-26 -8L-6 -8Z' fill='#ffffff' fill-opacity='.14'/></g></g></g><text x='105' y='298' font-size='20' text-anchor='middle' fill='currentColor'>{{a}}</text><text x='320' y='298' font-size='20' text-anchor='middle' fill='currentColor'>{{b}}</text><text x='535' y='298' font-size='20' text-anchor='middle' fill='currentColor'>{{c}}</text></svg>",
+    "words": {
+     "a": {
+      "en": "first recall",
+      "tr": "ilk hatırlayış",
+      "de": "erstes Erinnern",
+      "ru": "в первый раз",
+      "zh": "第一次回忆"
+     },
+     "b": {
+      "en": "a few times",
+      "tr": "birkaç kez",
+      "de": "einige Male",
+      "ru": "несколько раз",
+      "zh": "回忆几次"
+     },
+     "c": {
+      "en": "many times",
+      "tr": "pek çok kez",
+      "de": "viele Male",
+      "ru": "много раз",
+      "zh": "回忆多次"
+     }
+    }
+   },
+   {
+    "section": 2,
+    "kind": "compare",
+    "caption": {
+     "en": "The result of the 2006 experiment changed with time.",
+     "tr": "2006'daki deneyin sonucu zamanla değişti.",
+     "de": "Das Ergebnis des Versuchs von 2006 änderte sich mit der Zeit.",
+     "ru": "Результат опыта 2006 года менялся со временем.",
+     "zh": "2006 年实验的结果随时间变化。"
+    },
+    "unit": "",
+    "items": [
+     {
+      "icon": "⏱️",
+      "label": {
+       "en": "After 5 minutes",
+       "tr": "5 dakika sonra",
+       "de": "Nach 5 Minuten",
+       "ru": "Через 5 минут",
+       "zh": "5 分钟后"
+      },
+      "text": {
+       "en": "Those who reread were ahead.",
+       "tr": "Yeniden okuyanlar öndeydi.",
+       "de": "Wer noch einmal gelesen hatte, lag vorn.",
+       "ru": "Впереди были те, кто перечитывал.",
+       "zh": "重读的人领先。"
+      },
+      "value": 0
+     },
+     {
+      "icon": "📅",
+      "label": {
+       "en": "After 1 week",
+       "tr": "1 hafta sonra",
+       "de": "Nach 1 Woche",
+       "ru": "Через неделю",
+       "zh": "1 周后"
+      },
+      "text": {
+       "en": "Those who recalled knew clearly more.",
+       "tr": "Hatırlayanlar belirgin biçimde daha çok şey biliyordu.",
+       "de": "Wer sich erinnert hatte, wusste deutlich mehr.",
+       "ru": "Те, кто вспоминал, знали заметно больше.",
+       "zh": "回忆的人明显记得更多。"
+      },
+      "value": 0
+     }
+    ],
+    "svg": ""
+   },
+   {
+    "section": 3,
+    "kind": "steps",
+    "caption": {
+     "en": "One round of recall.",
+     "tr": "Bir hatırlama turu.",
+     "de": "Eine Runde Erinnern.",
+     "ru": "Один круг вспоминания.",
+     "zh": "一轮回忆。"
+    },
+    "unit": "",
+    "items": [
+     {
+      "icon": "📖",
+      "label": {
+       "en": "Read",
+       "tr": "Oku",
+       "de": "Lesen",
+       "ru": "Прочитай",
+       "zh": "阅读"
+      },
+      "text": {
+       "en": "One or two pages.",
+       "tr": "Bir iki sayfa.",
+       "de": "Ein oder zwei Seiten.",
+       "ru": "Одну-две страницы.",
+       "zh": "一两页。"
+      },
+      "value": 0
+     },
+     {
+      "icon": "📕",
+      "label": {
+       "en": "Close",
+       "tr": "Kapat",
+       "de": "Schließen",
+       "ru": "Закрой",
+       "zh": "合上"
+      },
+      "text": {
+       "en": "Put the text away.",
+       "tr": "Metni kaldır.",
+       "de": "Leg den Text weg.",
+       "ru": "Убери текст.",
+       "zh": "把文章收起来。"
+      },
+      "value": 0
+     },
+     {
+      "icon": "✍️",
+      "label": {
+       "en": "Write",
+       "tr": "Yaz",
+       "de": "Schreiben",
+       "ru": "Запиши",
+       "zh": "写下"
+      },
+      "text": {
+       "en": "Everything you remember.",
+       "tr": "Aklında kalan her şeyi.",
+       "de": "Alles, woran du dich erinnerst.",
+       "ru": "Всё, что помнишь.",
+       "zh": "写下记得的一切。"
+      },
+      "value": 0
+     },
+     {
+      "icon": "🔍",
+      "label": {
+       "en": "Check",
+       "tr": "Karşılaştır",
+       "de": "Vergleichen",
+       "ru": "Сверь",
+       "zh": "对照"
+      },
+      "text": {
+       "en": "Add what was missing in another colour.",
+       "tr": "Eksikleri başka renkle ekle.",
+       "de": "Ergänze Fehlendes in einer anderen Farbe.",
+       "ru": "Допиши пропущенное другим цветом.",
+       "zh": "用另一种颜色补上遗漏。"
+      },
+      "value": 0
+     }
+    ],
+    "svg": ""
+   }
+  ]
+ },
+ {
+  "cover": "<svg viewBox='0 0 400 300'><rect x='42' y='50' width='244' height='226' rx='16' fill='#0a1626' fill-opacity='.4'/><rect x='38' y='42' width='244' height='226' rx='16' fill='url(#paper)'/><path d='M38 58C38 49 45 42 54 42L266 42C275 42 282 49 282 58L282 100L38 100Z' fill='url(#red)'/><path d='M38 92H282V100H38Z' fill='#8d2530' fill-opacity='.5'/><rect x='84' y='24' width='12' height='40' rx='6' fill='url(#steel)'/><rect x='154' y='24' width='12' height='40' rx='6' fill='url(#steel)'/><rect x='224' y='24' width='12' height='40' rx='6' fill='url(#steel)'/><rect x='62' y='124' width='26' height='24' rx='5' fill='#45b26b'/><rect x='98' y='124' width='26' height='24' rx='5' fill='#d5dbe6'/><rect x='134' y='124' width='26' height='24' rx='5' fill='#45b26b'/><rect x='170' y='124' width='26' height='24' rx='5' fill='#d5dbe6'/><rect x='206' y='124' width='26' height='24' rx='5' fill='#d5dbe6'/><rect x='242' y='124' width='26' height='24' rx='5' fill='#d5dbe6'/><rect x='62' y='158' width='26' height='24' rx='5' fill='#45b26b'/><rect x='98' y='158' width='26' height='24' rx='5' fill='#d5dbe6'/><rect x='134' y='158' width='26' height='24' rx='5' fill='#d5dbe6'/><rect x='170' y='158' width='26' height='24' rx='5' fill='#d5dbe6'/><rect x='206' y='158' width='26' height='24' rx='5' fill='#d5dbe6'/><rect x='242' y='158' width='26' height='24' rx='5' fill='#d5dbe6'/><rect x='62' y='192' width='26' height='24' rx='5' fill='#d5dbe6'/><rect x='98' y='192' width='26' height='24' rx='5' fill='#d5dbe6'/><rect x='134' y='192' width='26' height='24' rx='5' fill='#d5dbe6'/><rect x='170' y='192' width='26' height='24' rx='5' fill='#d5dbe6'/><rect x='206' y='192' width='26' height='24' rx='5' fill='#d5dbe6'/><rect x='242' y='192' width='26' height='24' rx='5' fill='#d5dbe6'/><rect x='62' y='226' width='26' height='24' rx='5' fill='#d5dbe6'/><rect x='98' y='226' width='26' height='24' rx='5' fill='#d5dbe6'/><rect x='134' y='226' width='26' height='24' rx='5' fill='#45b26b'/><rect x='170' y='226' width='26' height='24' rx='5' fill='#d5dbe6'/><rect x='206' y='226' width='26' height='24' rx='5' fill='#d5dbe6'/><rect x='242' y='226' width='26' height='24' rx='5' fill='#d5dbe6'/><path d='M68 136l5 6l9 -11' fill='none' stroke='#ffffff' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'/><path d='M140 136l5 6l9 -11' fill='none' stroke='#ffffff' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'/><path d='M68 170l5 6l9 -11' fill='none' stroke='#ffffff' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'/><path d='M140 238l5 6l9 -11' fill='none' stroke='#ffffff' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'/><circle cx='300' cy='212' r='70' fill='#0a1626' fill-opacity='.4'/><circle cx='296' cy='206' r='70' fill='url(#gold)'/><circle cx='296' cy='206' r='59' fill='url(#paper)'/><path d='M350.0 206.0L340.0 206.0' stroke='#33415c' stroke-width='5' stroke-linecap='round'/><path d='M342.8 233.0L338.4 230.5' stroke='#33415c' stroke-width='3' stroke-linecap='round'/><path d='M323.0 252.8L320.5 248.4' stroke='#33415c' stroke-width='3' stroke-linecap='round'/><path d='M296.0 260.0L296.0 250.0' stroke='#33415c' stroke-width='5' stroke-linecap='round'/><path d='M269.0 252.8L271.5 248.4' stroke='#33415c' stroke-width='3' stroke-linecap='round'/><path d='M249.2 233.0L253.6 230.5' stroke='#33415c' stroke-width='3' stroke-linecap='round'/><path d='M242.0 206.0L252.0 206.0' stroke='#33415c' stroke-width='5' stroke-linecap='round'/><path d='M249.2 179.0L253.6 181.5' stroke='#33415c' stroke-width='3' stroke-linecap='round'/><path d='M269.0 159.2L271.5 163.6' stroke='#33415c' stroke-width='3' stroke-linecap='round'/><path d='M296.0 152.0L296.0 162.0' stroke='#33415c' stroke-width='5' stroke-linecap='round'/><path d='M323.0 159.2L320.5 163.6' stroke='#33415c' stroke-width='3' stroke-linecap='round'/><path d='M342.8 179.0L338.4 181.5' stroke='#33415c' stroke-width='3' stroke-linecap='round'/><path d='M296 206L296 168' stroke='#33415c' stroke-width='6' stroke-linecap='round'/><path d='M296 206L324 222' stroke='#e5534f' stroke-width='5' stroke-linecap='round'/><circle cx='296' cy='206' r='6' fill='#33415c'/><path d='M248 172C260 154 278 146 296 146' fill='none' stroke='#ffffff' stroke-width='5' stroke-opacity='.7' stroke-linecap='round'/></svg>",
+  "visuals": [
+   {
+    "section": 1,
+    "kind": "drawing",
+    "caption": {
+     "en": "Green: with reviews. After each one the curve falls more slowly.",
+     "tr": "Yeşil: tekrarla. Her tekrardan sonra eğri daha yavaş düşer.",
+     "de": "Grün: mit Wiederholung. Nach jeder fällt die Kurve langsamer.",
+     "ru": "Зелёная: с повторением. После каждого кривая падает медленнее.",
+     "zh": "绿线：有复习。每次复习后，曲线下降得更慢。"
+    },
+    "unit": "",
+    "items": [],
+    "svg": "<svg viewBox='0 0 640 340'><path d='M80 280L80.0 60.0L83.3 68.4L86.7 76.4L90.0 84.0L93.3 91.3L96.7 98.3L100.0 105.0L103.3 111.3L106.7 117.4L110.0 123.3L113.3 128.9L116.7 134.2L120.0 139.3L123.3 144.1L126.7 148.8L130.0 153.3L133.3 157.5L136.7 161.6L140.0 165.5L143.3 169.2L146.7 172.8L150.0 176.2L153.3 179.4L156.7 182.5L160.0 185.5L160.0 60.0L165.4 66.3L170.8 72.3L176.2 78.2L181.7 83.9L187.1 89.4L192.5 94.7L197.9 99.8L203.3 104.8L208.8 109.6L214.2 114.2L219.6 118.7L225.0 123.0L230.4 127.2L235.8 131.3L241.2 135.2L246.7 139.0L252.1 142.6L257.5 146.2L262.9 149.6L268.3 152.9L273.8 156.1L279.2 159.2L284.6 162.2L290.0 165.1L290.0 60.0L296.7 63.8L303.3 67.5L310.0 71.1L316.7 74.6L323.3 78.1L330.0 81.5L336.7 84.8L343.3 88.1L350.0 91.3L356.7 94.4L363.3 97.5L370.0 100.5L376.7 103.5L383.3 106.4L390.0 109.2L396.7 112.0L403.3 114.8L410.0 117.4L416.7 120.1L423.3 122.6L430.0 125.2L436.7 127.6L443.3 130.1L450.0 132.4L450.0 60.0L456.7 61.6L463.3 63.3L470.0 64.9L476.7 66.5L483.3 68.1L490.0 69.6L496.7 71.2L503.3 72.7L510.0 74.3L516.7 75.8L523.3 77.3L530.0 78.8L536.7 80.2L543.3 81.7L550.0 83.2L556.7 84.6L563.3 86.0L570.0 87.4L576.7 88.8L583.3 90.2L590.0 91.6L596.7 93.0L603.3 94.3L610.0 95.7L610 280Z' fill='#45b26b' fill-opacity='.16'/><path d='M80 60H610' stroke='currentColor' stroke-opacity='.15'/><path d='M80 115H610' stroke='currentColor' stroke-opacity='.15'/><path d='M80 170H610' stroke='currentColor' stroke-opacity='.15'/><path d='M80 225H610' stroke='currentColor' stroke-opacity='.15'/><path d='M80.0 60.0L102.1 112.8L124.2 152.1L146.2 181.2L168.3 202.8L190.4 218.8L212.5 230.7L234.6 239.6L256.7 246.1L278.8 251.0L300.8 254.6L322.9 257.3L345.0 259.3L367.1 260.7L389.2 261.8L411.2 262.7L433.3 263.3L455.4 263.7L477.5 264.0L499.6 264.3L521.7 264.5L543.8 264.6L565.8 264.7L587.9 264.8L610.0 264.8' fill='none' stroke='#e5534f' stroke-width='4' stroke-dasharray='9 7'/><path d='M80.0 60.0L83.3 68.4L86.7 76.4L90.0 84.0L93.3 91.3L96.7 98.3L100.0 105.0L103.3 111.3L106.7 117.4L110.0 123.3L113.3 128.9L116.7 134.2L120.0 139.3L123.3 144.1L126.7 148.8L130.0 153.3L133.3 157.5L136.7 161.6L140.0 165.5L143.3 169.2L146.7 172.8L150.0 176.2L153.3 179.4L156.7 182.5L160.0 185.5L160.0 60.0L165.4 66.3L170.8 72.3L176.2 78.2L181.7 83.9L187.1 89.4L192.5 94.7L197.9 99.8L203.3 104.8L208.8 109.6L214.2 114.2L219.6 118.7L225.0 123.0L230.4 127.2L235.8 131.3L241.2 135.2L246.7 139.0L252.1 142.6L257.5 146.2L262.9 149.6L268.3 152.9L273.8 156.1L279.2 159.2L284.6 162.2L290.0 165.1L290.0 60.0L296.7 63.8L303.3 67.5L310.0 71.1L316.7 74.6L323.3 78.1L330.0 81.5L336.7 84.8L343.3 88.1L350.0 91.3L356.7 94.4L363.3 97.5L370.0 100.5L376.7 103.5L383.3 106.4L390.0 109.2L396.7 112.0L403.3 114.8L410.0 117.4L416.7 120.1L423.3 122.6L430.0 125.2L436.7 127.6L443.3 130.1L450.0 132.4L450.0 60.0L456.7 61.6L463.3 63.3L470.0 64.9L476.7 66.5L483.3 68.1L490.0 69.6L496.7 71.2L503.3 72.7L510.0 74.3L516.7 75.8L523.3 77.3L530.0 78.8L536.7 80.2L543.3 81.7L550.0 83.2L556.7 84.6L563.3 86.0L570.0 87.4L576.7 88.8L583.3 90.2L590.0 91.6L596.7 93.0L603.3 94.3L610.0 95.7' fill='none' stroke='#45b26b' stroke-width='5' stroke-linejoin='round'/><path d='M160 185.5V66' stroke='#45b26b' stroke-width='3' stroke-dasharray='5 5'/><circle cx='160' cy='60' r='9' fill='url(#green)' stroke='#ffffff' stroke-width='2'/><text x='160' y='38' font-size='20' text-anchor='middle' fill='currentColor'>1</text><path d='M290 165.1V66' stroke='#45b26b' stroke-width='3' stroke-dasharray='5 5'/><circle cx='290' cy='60' r='9' fill='url(#green)' stroke='#ffffff' stroke-width='2'/><text x='290' y='38' font-size='20' text-anchor='middle' fill='currentColor'>2</text><path d='M450 132.4V66' stroke='#45b26b' stroke-width='3' stroke-dasharray='5 5'/><circle cx='450' cy='60' r='9' fill='url(#green)' stroke='#ffffff' stroke-width='2'/><text x='450' y='38' font-size='20' text-anchor='middle' fill='currentColor'>3</text><path d='M80 46V280H616' fill='none' stroke='currentColor' stroke-width='2.5' stroke-linecap='round'/><path d='M610 273L622 280L610 287Z M73 50L80 36L87 50Z' fill='currentColor'/><text x='606' y='312' font-size='20' text-anchor='end' fill='currentColor'>{{time}}</text><text x='64' y='170' font-size='20' text-anchor='middle' fill='currentColor' transform='rotate(-90 64 170)'>{{left}}</text><text x='606' y='250' font-size='20' text-anchor='end' fill='currentColor'>{{none}}</text><text x='600' y='176' font-size='20' text-anchor='end' fill='currentColor'>{{with}}</text></svg>",
+    "words": {
+     "time": {
+      "en": "time",
+      "tr": "zaman",
+      "de": "Zeit",
+      "ru": "время",
+      "zh": "时间"
+     },
+     "left": {
+      "en": "remembered",
+      "tr": "akılda kalan",
+      "de": "behalten",
+      "ru": "осталось в памяти",
+      "zh": "记住的"
+     },
+     "none": {
+      "en": "no review",
+      "tr": "tekrar yok",
+      "de": "ohne Wiederholung",
+      "ru": "без повторения",
+      "zh": "不复习"
+     },
+     "with": {
+      "en": "with reviews",
+      "tr": "tekrarla",
+      "de": "mit Wiederholung",
+      "ru": "с повторением",
+      "zh": "有复习"
+     }
+    }
+   },
+   {
+    "section": 1,
+    "kind": "line",
+    "caption": {
+     "en": "What was left in Ebbinghaus's own measurements.",
+     "tr": "Ebbinghaus'un kendi ölçümlerinde geriye kalan.",
+     "de": "Was in Ebbinghaus' eigenen Messungen übrig blieb.",
+     "ru": "Сколько оставалось в измерениях самого Эббингауза.",
+     "zh": "艾宾浩斯自己测得的剩余量。"
+    },
+    "unit": "%",
+    "items": [
+     {
+      "icon": "",
+      "label": {
+       "en": "20 min",
+       "tr": "20 dk",
+       "de": "20 Min.",
+       "ru": "20 мин",
+       "zh": "20 分钟"
+      },
+      "text": "",
+      "value": 58
+     },
+     {
+      "icon": "",
+      "label": {
+       "en": "1 hour",
+       "tr": "1 saat",
+       "de": "1 Std.",
+       "ru": "1 час",
+       "zh": "1 小时"
+      },
+      "text": "",
+      "value": 44
+     },
+     {
+      "icon": "",
+      "label": {
+       "en": "9 hours",
+       "tr": "9 saat",
+       "de": "9 Std.",
+       "ru": "9 часов",
+       "zh": "9 小时"
+      },
+      "text": "",
+      "value": 36
+     },
+     {
+      "icon": "",
+      "label": {
+       "en": "1 day",
+       "tr": "1 gün",
+       "de": "1 Tag",
+       "ru": "1 день",
+       "zh": "1 天"
+      },
+      "text": "",
+      "value": 34
+     },
+     {
+      "icon": "",
+      "label": {
+       "en": "2 days",
+       "tr": "2 gün",
+       "de": "2 Tage",
+       "ru": "2 дня",
+       "zh": "2 天"
+      },
+      "text": "",
+      "value": 28
+     },
+     {
+      "icon": "",
+      "label": {
+       "en": "6 days",
+       "tr": "6 gün",
+       "de": "6 Tage",
+       "ru": "6 дней",
+       "zh": "6 天"
+      },
+      "text": "",
+      "value": 25
+     },
+     {
+      "icon": "",
+      "label": {
+       "en": "31 days",
+       "tr": "31 gün",
+       "de": "31 Tage",
+       "ru": "31 день",
+       "zh": "31 天"
+      },
+      "text": "",
+      "value": 21
+     }
+    ],
+    "svg": ""
+   },
+   {
+    "section": 2,
+    "kind": "compare",
+    "caption": {
+     "en": "The same four hours, two results.",
+     "tr": "Aynı dört saat, iki ayrı sonuç.",
+     "de": "Dieselben vier Stunden, zwei Ergebnisse.",
+     "ru": "Те же четыре часа, два результата.",
+     "zh": "同样四个小时，两种结果。"
+    },
+    "unit": "",
+    "items": [
+     {
+      "icon": "🌙",
+      "label": {
+       "en": "One evening",
+       "tr": "Tek akşam",
+       "de": "Ein Abend",
+       "ru": "Один вечер",
+       "zh": "一个晚上"
+      },
+      "text": {
+       "en": "4 hours at once. It may help the next day, but little is left a month later.",
+       "tr": "4 saat birden. Ertesi gün işe yarayabilir, bir ay sonra pek azı kalır.",
+       "de": "4 Stunden am Stück. Am nächsten Tag hilft es vielleicht, nach einem Monat bleibt wenig.",
+       "ru": "4 часа сразу. Назавтра может помочь, но через месяц останется мало.",
+       "zh": "一口气学 4 小时。第二天也许有用，一个月后所剩无几。"
+      },
+      "value": 0
+     },
+     {
+      "icon": "🌱",
+      "label": {
+       "en": "Four days",
+       "tr": "Dört gün",
+       "de": "Vier Tage",
+       "ru": "Четыре дня",
+       "zh": "四天"
+      },
+      "text": {
+       "en": "1 hour a day. The knowledge stays.",
+       "tr": "Günde 1 saat. Bilgi kalıcı olur.",
+       "de": "1 Stunde am Tag. Das Wissen bleibt.",
+       "ru": "По часу в день. Знания остаются.",
+       "zh": "每天 1 小时。知识留得住。"
+      },
+      "value": 0
+     }
+    ],
+    "svg": ""
+   },
+   {
+    "section": 3,
+    "kind": "timeline",
+    "caption": {
+     "en": "The gap grows each time you remember.",
+     "tr": "Hatırladıkça aralık uzar.",
+     "de": "Mit jedem Erinnern wird der Abstand größer.",
+     "ru": "С каждым успешным вспоминанием промежуток растёт.",
+     "zh": "每次记得，间隔就拉长。"
+    },
+    "unit": "",
+    "items": [
+     {
+      "icon": "🌱",
+      "label": {
+       "en": "Day 1",
+       "tr": "1. gün",
+       "de": "Tag 1",
+       "ru": "День 1",
+       "zh": "第 1 天"
+      },
+      "text": {
+       "en": "first review",
+       "tr": "ilk tekrar",
+       "de": "erste Wiederholung",
+       "ru": "первое повторение",
+       "zh": "第一次复习"
+      },
+      "value": 0
+     },
+     {
+      "icon": "🌿",
+      "label": {
+       "en": "Day 3",
+       "tr": "3. gün",
+       "de": "Tag 3",
+       "ru": "День 3",
+       "zh": "第 3 天"
+      },
+      "text": {
+       "en": "second review",
+       "tr": "ikinci tekrar",
+       "de": "zweite Wiederholung",
+       "ru": "второе повторение",
+       "zh": "第二次复习"
+      },
+      "value": 0
+     },
+     {
+      "icon": "🪴",
+      "label": {
+       "en": "Day 7",
+       "tr": "7. gün",
+       "de": "Tag 7",
+       "ru": "День 7",
+       "zh": "第 7 天"
+      },
+      "text": {
+       "en": "third review",
+       "tr": "üçüncü tekrar",
+       "de": "dritte Wiederholung",
+       "ru": "третье повторение",
+       "zh": "第三次复习"
+      },
+      "value": 0
+     },
+     {
+      "icon": "🌳",
+      "label": {
+       "en": "Day 21",
+       "tr": "21. gün",
+       "de": "Tag 21",
+       "ru": "День 21",
+       "zh": "第 21 天"
+      },
+      "text": {
+       "en": "fourth review",
+       "tr": "dördüncü tekrar",
+       "de": "vierte Wiederholung",
+       "ru": "четвёртое повторение",
+       "zh": "第四次复习"
+      },
+      "value": 0
+     }
+    ],
+    "svg": ""
+   }
+  ]
+ },
+ {
+  "cover": "<svg viewBox='0 0 400 300'><g transform='translate(110 186) scale(1.02)'><path d='M-62 110C-62 66 -38 50 0 50C38 50 62 66 62 110Z' fill='url(#green)'/><path d='M-14 32H14V56C8 64 -8 64 -14 56Z' fill='#c98d64'/><path d='M-30 -6C-30 -36 -16 -46 0 -46C16 -46 30 -36 30 -6C30 22 16 40 0 40C-16 40 -30 22 -30 -6Z' fill='url(#skin)'/><path d='M-34 -2C-40 -46 -18 -62 4 -60C30 -60 42 -38 34 -2C30 -14 28 -24 20 -30C4 -22 -16 -24 -24 -28C-30 -20 -32 -12 -34 -2Z' fill='#4a2f22'/><circle cx='-11' cy='0' r='3.4' fill='#2a2f3a'/><circle cx='11' cy='0' r='3.4' fill='#2a2f3a'/><path d='M-9 18C-4 24 5 24 10 17' fill='none' stroke='#9c4a3c' stroke-width='3' stroke-linecap='round'/></g><g transform='translate(296 206) scale(0.86)'><path d='M-62 110C-62 66 -38 50 0 50C38 50 62 66 62 110Z' fill='url(#violet)'/><path d='M-14 32H14V56C8 64 -8 64 -14 56Z' fill='#c98d64'/><path d='M-30 -6C-30 -36 -16 -46 0 -46C16 -46 30 -36 30 -6C30 22 16 40 0 40C-16 40 -30 22 -30 -6Z' fill='url(#skin)'/><path d='M-34 -2C-40 -46 -18 -62 4 -60C30 -60 42 -38 34 -2C30 -14 28 -24 20 -30C4 -22 -16 -24 -24 -28C-30 -20 -32 -12 -34 -2Z' fill='#1f2230'/><circle cx='-11' cy='0' r='3.4' fill='#2a2f3a'/><circle cx='11' cy='0' r='3.4' fill='#2a2f3a'/><path d='M-9 18C-4 24 5 24 10 17' fill='none' stroke='#9c4a3c' stroke-width='3' stroke-linecap='round'/></g><path d='M92 18H300C312 18 320 26 320 38V92C320 104 312 112 300 112H176L146 138L150 112H92C80 112 72 104 72 92V38C72 26 80 18 92 18Z' fill='url(#paper)'/><path d='M96 74C92 40 116 34 120 62C124 92 142 88 138 58C134 32 100 48 110 78C120 98 146 72 130 50C118 36 92 56 104 70' fill='none' stroke='#7b8aa3' stroke-width='4' stroke-linecap='round'/><path d='M162 65H204' stroke='#e5883a' stroke-width='7' stroke-linecap='round'/><path d='M200 51L222 65L200 79Z' fill='#e5883a'/><path d='M266 34C250 34 240 45 240 59C240 70 246 75 251 82C253 85 253 88 254 91H278C279 88 279 85 281 82C286 75 292 70 292 59C292 45 282 34 266 34Z' fill='url(#gold)'/><rect x='255' y='93' width='22' height='5' rx='2' fill='url(#iron)'/><path d='M250 52C253 45 258 42 264 41' fill='none' stroke='#ffffff' stroke-width='4' stroke-linecap='round'/></svg>",
+  "visuals": [
+   {
+    "section": 1,
+    "kind": "cycle",
+    "caption": {
+     "en": "Go round until the explanation has no gap left.",
+     "tr": "Anlatımda boşluk kalmayana kadar dön.",
+     "de": "Dreh weiter, bis die Erklärung keine Lücke mehr hat.",
+     "ru": "Иди по кругу, пока в объяснении есть пробелы.",
+     "zh": "一圈圈重复，直到讲解没有漏洞。"
+    },
+    "unit": "",
+    "items": [
+     {
+      "icon": "🎯",
+      "label": {
+       "en": "Choose",
+       "tr": "Seç",
+       "de": "Wählen",
+       "ru": "Выбери",
+       "zh": "选择"
+      },
+      "text": {
+       "en": "a concept",
+       "tr": "bir kavram",
+       "de": "einen Begriff",
+       "ru": "понятие",
+       "zh": "一个概念"
+      },
+      "value": 0
+     },
+     {
+      "icon": "🗣️",
+      "label": {
+       "en": "Explain",
+       "tr": "Anlat",
+       "de": "Erklären",
+       "ru": "Объясни",
+       "zh": "讲解"
+      },
+      "text": {
+       "en": "as if to a beginner",
+       "tr": "hiç bilmeyene",
+       "de": "wie für Anfänger",
+       "ru": "как новичку",
+       "zh": "像讲给外行听"
+      },
+      "value": 0
+     },
+     {
+      "icon": "🔎",
+      "label": {
+       "en": "Find the gap",
+       "tr": "Boşluğu bul",
+       "de": "Lücke finden",
+       "ru": "Найди пробел",
+       "zh": "找出漏洞"
+      },
+      "text": {
+       "en": "back to the source",
+       "tr": "kaynağa dön",
+       "de": "zurück zur Quelle",
+       "ru": "вернись к источнику",
+       "zh": "回到资料"
+      },
+      "value": 0
+     },
+     {
+      "icon": "✨",
+      "label": {
+       "en": "Simplify",
+       "tr": "Sadeleştir",
+       "de": "Vereinfachen",
+       "ru": "Упрости",
+       "zh": "简化"
+      },
+      "text": {
+       "en": "and explain again",
+       "tr": "ve yeniden anlat",
+       "de": "und neu erklären",
+       "ru": "и объясни снова",
+       "zh": "再讲一遍"
+      },
+      "value": 0
+     }
+    ],
+    "svg": ""
+   },
+   {
+    "section": 2,
+    "kind": "compare",
+    "caption": {
+     "en": "The same thing, said twice.",
+     "tr": "Aynı şeyin iki anlatımı.",
+     "de": "Dasselbe, zweimal gesagt.",
+     "ru": "Одно и то же, сказанное дважды.",
+     "zh": "同一件事，两种说法。"
+    },
+    "unit": "",
+    "items": [
+     {
+      "icon": "🎩",
+      "label": {
+       "en": "Fancy",
+       "tr": "Süslü",
+       "de": "Gelehrt",
+       "ru": "Мудрёно",
+       "zh": "深奥"
+      },
+      "text": {
+       "en": "“Inflation is a sustained rise in the general price level.”",
+       "tr": "“Enflasyon, fiyatlar genel düzeyindeki sürekli artıştır.”",
+       "de": "„Inflation ist ein anhaltender Anstieg des allgemeinen Preisniveaus.“",
+       "ru": "«Инфляция — это устойчивый рост общего уровня цен».",
+       "zh": "“通货膨胀是总体价格水平的持续上升。”"
+      },
+      "value": 0
+     },
+     {
+      "icon": "🛒",
+      "label": {
+       "en": "Plain",
+       "tr": "Sade",
+       "de": "Einfach",
+       "ru": "Просто",
+       "zh": "通俗"
+      },
+      "text": {
+       "en": "“The shopping that cost 100 last year costs 150 now: my money has shrunk.”",
+       "tr": "“Geçen yıl 100'e dolan sepet bu yıl 150: param küçüldü.”",
+       "de": "„Der Einkauf für 100 kostet jetzt 150: Mein Geld ist weniger wert.“",
+       "ru": "«Покупки за 100 теперь стоят 150: мои деньги усохли».",
+       "zh": "“去年花 100 买的东西今年要 150：我的钱变少了。”"
+      },
+      "value": 0
+     }
+    ],
+    "svg": ""
+   },
+   {
+    "section": 3,
+    "kind": "drawing",
+    "caption": {
+     "en": "Alike: pressure pushes water, voltage pushes current. The limit: a cut cable does not leak.",
+     "tr": "Benzer: suyu basınç, akımı gerilim iter. Sınırı: kesilen kablodan elektrik dökülmez.",
+     "de": "Ähnlich: Druck treibt Wasser, Spannung treibt Strom. Die Grenze: Ein durchtrenntes Kabel läuft nicht aus.",
+     "ru": "Похоже: воду гонит давление, ток — напряжение. Предел: из перерезанного провода ничего не вытекает.",
+     "zh": "相似：水压推动水，电压推动电流。界限：剪断的电线不会漏出电来。"
+    },
+    "unit": "",
+    "items": [],
+    "svg": "<svg viewBox='0 0 640 350'><path d='M30 56H122V150H30Z' fill='url(#glass)' fill-opacity='.55'/><path d='M34 76C50 70 64 82 80 76C96 70 108 80 118 76V146H34Z' fill='url(#water)'/><path d='M30 52V150H122V52' fill='none' stroke='#6c7c8b' stroke-width='5' stroke-linejoin='round'/><path d='M44 86V138' stroke='#ffffff' stroke-opacity='.5' stroke-width='5' stroke-linecap='round'/><path d='M66 150H86V222H136V246H66Z' fill='url(#water)'/><path d='M136 222H152L160 229H200L208 222H232V246H208L200 239H160L152 246H136Z' fill='url(#water)'/><path d='M62 152V250H150L160 243H200L210 250H234M90 152V218H150L160 225H200L210 218H234' fill='none' stroke='#6c7c8b' stroke-width='5' stroke-linejoin='round'/><path d='M234 234C262 234 268 250 268 284' fill='none' stroke='#3ba3d8' stroke-width='16'/><path d='M238 290C250 282 286 282 298 290C294 302 242 302 238 290Z' fill='url(#water)'/><path d='M104 234H128M214 234H230' stroke='#ffffff' stroke-width='3' stroke-linecap='round'/><path d='M320 30V300' stroke='currentColor' stroke-opacity='.25' stroke-width='2' stroke-dasharray='6 8'/><path d='M392 92V60H580V120M580 196V250H500M428 250H392V176' fill='none' stroke='#cf7d48' stroke-width='6' stroke-linejoin='round'/><rect x='366' y='96' width='52' height='80' rx='6' fill='url(#iron)'/><rect x='366' y='96' width='52' height='26' rx='6' fill='url(#gold)'/><rect x='382' y='87' width='20' height='9' rx='2' fill='url(#steel)'/><path d='M374 104V168' stroke='#ffffff' stroke-opacity='.35' stroke-width='5' stroke-linecap='round'/><path d='M384 109H400M392 101V117' stroke='#4a3208' stroke-width='4'/><path d='M384 154H400' stroke='#ffffff' stroke-width='4'/><rect x='428' y='238' width='72' height='24' rx='11' fill='url(#paper)' stroke='#a8741a' stroke-width='2'/><path d='M444 238V262' stroke='#a82e36' stroke-width='7'/><path d='M460 238V262' stroke='#5f41a8' stroke-width='7'/><path d='M476 238V262' stroke='#a8741a' stroke-width='7'/><circle cx='580' cy='148' r='38' fill='#ffd766' fill-opacity='.28'/><path d='M580 116C560 116 550 130 550 146C550 162 562 168 566 182H594C598 168 610 162 610 146C610 130 600 116 580 116Z' fill='url(#gold)'/><path d='M572 180L568 148L576 156L580 146L584 156L592 148L588 180' fill='none' stroke='#b0671a' stroke-width='3'/><rect x='566' y='183' width='28' height='14' rx='3' fill='url(#steel)'/><path d='M470 53L484 60L470 67Z' fill='#cf7d48'/><path d='M128 100H150' stroke='currentColor' stroke-width='1.6'/><path d='M180 216V196' stroke='currentColor' stroke-width='1.6'/><path d='M423 130H432' stroke='currentColor' stroke-width='1.6'/><path d='M464 234V214' stroke='currentColor' stroke-width='1.6'/><text x='156' y='106' font-size='18' text-anchor='start' fill='currentColor'>{{pressure}}</text><text x='180' y='186' font-size='18' text-anchor='middle' fill='currentColor'>{{narrow}}</text><text x='436' y='136' font-size='17' text-anchor='start' fill='currentColor'>{{voltage}}</text><text x='464' y='204' font-size='18' text-anchor='middle' fill='currentColor'>{{resistance}}</text><text x='165' y='336' font-size='22' text-anchor='middle' fill='currentColor' font-weight='bold'>{{water}}</text><text x='480' y='336' font-size='22' text-anchor='middle' fill='currentColor' font-weight='bold'>{{current}}</text></svg>",
+    "words": {
+     "pressure": {
+      "en": "pressure",
+      "tr": "basınç",
+      "de": "Druck",
+      "ru": "давление",
+      "zh": "水压"
+     },
+     "narrow": {
+      "en": "narrow pipe",
+      "tr": "dar boru",
+      "de": "enges Rohr",
+      "ru": "узкая труба",
+      "zh": "细管"
+     },
+     "voltage": {
+      "en": "voltage",
+      "tr": "gerilim",
+      "de": "Spannung",
+      "ru": "напряжение",
+      "zh": "电压"
+     },
+     "resistance": {
+      "en": "resistance",
+      "tr": "direnç",
+      "de": "Widerstand",
+      "ru": "сопротивление",
+      "zh": "电阻"
+     },
+     "water": {
+      "en": "Water",
+      "tr": "Su",
+      "de": "Wasser",
+      "ru": "Вода",
+      "zh": "水"
+     },
+     "current": {
+      "en": "Electricity",
+      "tr": "Elektrik",
+      "de": "Strom",
+      "ru": "Электричество",
+      "zh": "电"
+     }
+    }
+   }
+  ]
+ }
+]

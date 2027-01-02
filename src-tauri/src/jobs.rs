@@ -26,14 +26,14 @@ use crate::attach::ReadsPdf;
 use crate::error::{AppError, Code, Result};
 use crate::model::{
     Attachment, Audience, Clip, Foreign, Game, Journey, JourneyRequest, LOOK, Lab, Lang, MAX_LEVEL,
-    Notes, Profile, ProviderId, Role, Script, SoloRequest, SourceMode, Stage, Unit, Voice,
-    VoiceEngine,
+    Notes, Pictures, Profile, ProviderId, Role, Script, SoloRequest, SourceMode, Stage, Unit,
+    Voice, VoiceEngine,
 };
 use crate::rehearsal;
 use crate::source::{self, Passage};
 use crate::state::{Piece, State, Status, Step};
 use crate::store::{read_json, write_file, write_json};
-use crate::{attach, narration, pdf, plan, quiz, tts};
+use crate::{attach, narration, pdf, pictures, plan, quiz, tts};
 
 /// Basamağın istemine eklenen belge bölümlerinin toplam uzunluğu.
 const PASSAGE_CHARS: usize = 14_000;
@@ -367,7 +367,7 @@ pub fn prepare(app: &AppHandle, id: &str, index: usize) {
 /// Hazır bir parçayı (ve ona bağlı olanları) yeniden yapar. Eskisi, yenisi bitene kadar durur:
 /// yenisi yapılamazsa ders eksilmez.
 pub fn remake(app: &AppHandle, id: &str, index: usize, piece: Piece) -> Result<()> {
-    if !matches!(piece, Piece::Script | Piece::Voice | Piece::Game) {
+    if !matches!(piece, Piece::Pdf | Piece::Script | Piece::Voice | Piece::Game) {
         return Err(AppError::invalid(piece.file()));
     }
     if begin(app, id, index, Some(piece)) {
@@ -662,14 +662,48 @@ impl Job<'_> {
         client.generate(again, usable).await
     }
 
+    /// Notun görselleri. Çıkmazlarsa not görselsiz dizilir; kullanıcı sonradan yeniden isteyebilir.
+    async fn pictures(&self, notes: &Notes) -> Result<Pictures> {
+        let path = self.dir.join(pictures::FILE);
+        let (again, sections) = (self.again == Some(Piece::Pdf), notes.sections.len());
+        if !again && let Ok(pictures) = read_json(&path) {
+            return Ok(pictures);
+        }
+        let usable = |made: &mut Pictures| prompts::check_pictures(made, sections);
+        let made = match self.draft(Piece::Pdf) {
+            Some(mut lesson) => usable(&mut lesson.pictures)
+                .map(|()| lesson.pictures)
+                .map_err(|reason| AppError::new(Code::BadOutput, reason)),
+            // Sohbette ayrı bir kopyalama ancak kullanıcı görselleri kendisi isteyince yapılır.
+            None => match self.client() {
+                Ok(client) if again || client.provider != ProviderId::Chat => {
+                    let request =
+                        prompts::pictures(&self.profile, &self.journey, self.index, notes);
+                    client.generate(request, usable).await
+                }
+                Ok(_) => return Ok(Pictures::default()),
+                Err(error) => Err(error),
+            },
+        };
+        match made {
+            Ok(pictures) => {
+                write_json(&path, &pictures)?;
+                Ok(pictures)
+            }
+            Err(error) if again => Err(error),
+            Err(_) => Ok(Pictures::default()),
+        }
+    }
+
     async fn pdf(&self, notes: &Notes) -> Result<()> {
         if self.made(Piece::Pdf) {
             return Ok(());
         }
+        let pictures = self.pictures(notes).await?;
         let (journey, index, notes) = (self.journey.clone(), self.index, notes.clone());
         let dir = self.dir.clone();
         spawn_blocking(move || {
-            let lesson = pdf::lesson(&journey, index, &notes)?;
+            let lesson = pdf::lesson(&journey, index, &notes, &pictures)?;
             let pages = dir.join("pages");
             let _ = std::fs::remove_dir_all(&pages);
             for (number, page) in lesson.pages.iter().enumerate() {

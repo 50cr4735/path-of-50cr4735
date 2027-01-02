@@ -297,8 +297,8 @@ mod tests {
             title: name.into(),
             sections: vec![Section { heading: name.into(), ..Default::default() }; 2],
             glossary: vec![
-                Term { term: "Ortak".into(), meaning: name.into() },
-                Term { term: name.into(), meaning: "x".into() },
+                Term { term: "Ortak".into(), meaning: name.into(), ..Default::default() },
+                Term { term: name.into(), meaning: "x".into(), ..Default::default() },
             ],
             ..Default::default()
         };

@@ -577,6 +577,56 @@ pub struct Section {
 pub struct Term {
     pub term: String,
     pub meaning: String,
+    /// term, word (yabancı söz), formula ya da name (kişi, yer, tarih); eski derslerde boştur.
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub kind: String,
+}
+
+/// Ders notunun görselleri; neyin çizilebileceğini `pictures.rs` denetler.
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Pictures {
+    /// Kapaktaki çizim (SVG).
+    pub cover: String,
+    #[serde(deserialize_with = "readable")]
+    pub visuals: Vec<Visual>,
+}
+
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Visual {
+    /// Ait olduğu bölüm, 1'den başlar.
+    pub section: usize,
+    pub kind: String,
+    pub caption: String,
+    /// Grafikteki sayıların birimi.
+    pub unit: String,
+    pub items: Vec<Mark>,
+    pub svg: String,
+}
+
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Mark {
+    /// Emoji.
+    pub icon: String,
+    pub label: String,
+    pub text: String,
+    #[serde(deserialize_with = "number")]
+    pub value: f64,
+}
+
+/// Okunabilen görseller: birinin bozuk yazılması ötekileri düşürmez.
+fn readable<'de, D: serde::Deserializer<'de>>(source: D) -> Result<Vec<Visual>, D::Error> {
+    let list = Vec::<serde_json::Value>::deserialize(source)?;
+    Ok(list.into_iter().filter_map(|one| serde_json::from_value(one).ok()).collect())
+}
+
+/// Sohbetten gelen cevapta sayı bazen tırnak içinde ya da boştur.
+fn number<'de, D: serde::Deserializer<'de>>(source: D) -> Result<f64, D::Error> {
+    let value = serde_json::Value::deserialize(source)?;
+    let text = || value.as_str()?.trim().replace(',', ".").parse().ok();
+    Ok(value.as_f64().or_else(text).unwrap_or(0.0))
 }
 
 /// Quizden önceki mini oyunların içeriği; kuralları `game.rs` denetler.

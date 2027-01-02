@@ -78,6 +78,12 @@ const ICONS = {
   share: 'M12 15.5V3.5M7.5 8L12 3.5 16.5 8M5 12v8.5h14V12',
   student: 'M12 4L2.5 9 12 14l9.5-5zM6 11v5c0 1.7 2.7 3 6 3s6-1.3 6-3v-5M21.5 9v6',
   teacher: 'M3.5 4h17v11.5h-17zM8 20.5l4-5 4 5M7.5 11.8l3-3 2.6 2 3.4-3.6',
+  // Ders filmi, terim listesi ve terim türleri.
+  film: 'M5 4.5h14a2 2 0 012 2v11a2 2 0 01-2 2H5a2 2 0 01-2-2v-11a2 2 0 012-2zM10 8.7v6.6l5.4-3.3z',
+  terms: 'M12 6.3C9.8 4.9 7 4.4 3.2 4.8v13.6c3.8-.4 6.6.1 8.8 1.5 2.2-1.4 5-1.9 8.8-1.5V4.8C17 4.4 14.2 4.9 12 6.3zM12 6.3v13.6M6.3 9.2h2.8M6.3 12.7h2.8M14.9 9.2h2.8M14.9 12.7h2.8',
+  formula: 'M18 5.5V4H6l6.5 8L6 20h12v-1.5',
+  person: 'M12 3.5a4 4 0 100 8 4 4 0 000-8zM4.5 20.5c.4-4 3.3-6.3 7.5-6.3s7.1 2.3 7.5 6.3z',
+  eye: 'M2.5 12C5 7.8 8.2 5.7 12 5.7s7 2.1 9.5 6.3c-2.5 4.2-5.7 6.3-9.5 6.3S5 16.2 2.5 12zM12 9.3a2.7 2.7 0 100 5.4 2.7 2.7 0 000-5.4z',
   steps: 'M3 20h4.5v-5H12v-5h4.5V5H21',
   clock: 'M12 3a9 9 0 100 18 9 9 0 000-18zM12 7.5V12l3 2',
 };
@@ -93,9 +99,26 @@ const SOLID = {
   star: 'M12 2.5l2.7 6.3 6.8.6-5.2 4.5 1.6 6.7-5.9-3.6-5.9 3.6 1.6-6.7-5.2-4.5 6.8-.6z',
 };
 
+/**
+ * Neyi açtığını anlatan simgelerin kendi renkleri; uygulamanın camgöbeğinden ayrılırlar. Ok, onay,
+ * oynatma düğmesi gibi yön ve durum simgeleri burada yoktur, yazının rengini alırlar.
+ */
+const TONES = {
+  film: '#ff6b81', file: '#ffb443', game: '#9be15d', quiz: '#c792ff', build: '#ff8f4d',
+  terms: '#6ea8ff', formula: '#ffb443', person: '#ff8fc7', globe: '#5fd3a2', eye: '#a9b8ff',
+  steps: '#ff7ad9', student: '#ffcf5c', teacher: '#c792ff', image: '#ff9ad5', folder: '#ffcf5c',
+  key: '#ffd75e', gear: '#a9b8ff', trash: '#ff7f88', save: '#7fdc8f', open: '#8fb4ff', share: '#ff8fc7',
+  shield: '#7ee0a1', clock: '#ffcf5c', update: '#7ee0a1', core: '#ffc94d', bolt: '#ff9d3c',
+};
+/** Kapalı şekiller: içleri renklerinin ince katıyla dolar. */
+const FILLED = new Set(['film', 'file', 'game', 'quiz', 'build', 'terms', 'person', 'globe', 'eye', 'student', 'teacher', 'image', 'folder', 'key', 'gear', 'trash', 'shield', 'clock']);
+
+/** Simgenin rengi; kendi rengi yoksa boş. */
+export const tone = (name) => TONES[name];
+
 export function icon(name, size = 20) {
-  const solid = SOLID[name];
-  return s('svg', { class: 'icon', viewBox: '0 0 24 24', width: size, height: size, 'aria-hidden': 'true' },
+  const solid = SOLID[name], own = TONES[name];
+  return s('svg', { class: `icon${own ? ' tone' : ''}${FILLED.has(name) ? ' filled' : ''}`, style: own && { '--tone': own }, viewBox: '0 0 24 24', width: size, height: size, 'aria-hidden': 'true' },
     s('path', solid
       ? { d: solid, fill: 'currentColor', 'fill-rule': 'evenodd' }
       : { d: ICONS[name], fill: 'none', stroke: 'currentColor', 'stroke-width': 1.9, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }));

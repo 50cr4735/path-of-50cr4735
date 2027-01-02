@@ -1,4 +1,5 @@
 // Quiz: beş enerji hücresi, artan seri ve yanlışların geri geldiği soru kuyruğu.
+// `terms` verilirse sorular basamaktan değil, yolculuğun terim listesinden gelir.
 // Yanıtlar Rust tarafında denetlenir; doğru yanıt buraya ancak denetimden sonra gelir.
 import { h, icon, rich, wait } from '../dom.js';
 import { t } from '../i18n.js';
@@ -148,11 +149,16 @@ const KINDS = {
   },
 };
 
-export async function quiz({ id, stage }) {
-  const [journey, view] = await Promise.all([call('get_journey', { id }), call('open_stage', { id, stage, prepare: false })]);
-  if (view.pieces.quiz.state !== 'ready') return go('stage', { id, stage });
-  const info = journey.stages[stage];
-  let state = await call('quiz_start', { id, stage });
+export async function quiz({ id, stage, terms }) {
+  const home = (gained) => (terms ? go('terms', { id, from: terms.from }) : go('stage', { id, stage, gained }));
+  let info, state;
+  if (terms) state = await call('terms_quiz', { id, kinds: terms.kinds, weak: terms.weak, count: terms.count });
+  else {
+    const [journey, view] = await Promise.all([call('get_journey', { id }), call('open_stage', { id, stage, prepare: false })]);
+    if (view.pieces.quiz.state !== 'ready') return go('stage', { id, stage });
+    info = journey.stages[stage];
+    state = await call('quiz_start', { id, stage });
+  }
   let current = null, phase = 'answer', finish;
   const progress = meter(state.total, t('quiz.progress'));
   const cells = h('div', { class: 'cells', role: 'img' }, Array.from({ length: CELLS }, () => icon('cell', 26)));
@@ -249,21 +255,22 @@ export async function quiz({ id, stage }) {
         h('div', null, h('b', null, result.best_combo), h('small', null, t('quiz.best'))),
         h('div', { class: 'gain' }, xp, h('small', null, t('stat.xp.short')))),
       h('div', { class: 'row center' },
-        button(t('quiz.back'), { onclick: () => go('stage', { id, stage, gained: reward.gained }) }),
-        !info.task_done && button(t('theater.next.task'), { kind: 'primary big', icon: 'next', onclick: () => go('task', { id, stage }) })));
+        button(t(terms ? 'terms.quiz.back' : 'quiz.back'), { kind: terms ? 'primary big' : 'glass', onclick: () => home(reward.gained) }),
+        terms && button(t('terms.quiz.again'), { icon: 'retry', onclick: () => go('quiz', { id, terms }) }),
+        info && !info.task_done && button(t('theater.next.task'), { kind: 'primary big', icon: 'next', onclick: () => go('task', { id, stage }) })));
     countUp(score, result.score, { format: (n) => t('quiz.percent', { n }) });
     countUp(xp, reward.gained, { format: (n) => `+${n}` });
     sfx('fanfare');
     leaves(result.score === 100 ? 90 : 45);
-    sage.say(t(result.score === 100 ? 'quiz.sage.perfect' : 'quiz.sage.passed'), { mood: 'proud' });
+    sage.say(t(result.score === 100 ? 'quiz.sage.perfect' : terms ? 'terms.sage.passed' : 'quiz.sage.passed'), { mood: 'proud' });
   }
 
   function lostAll() {
     ending('lost',
-      h('h1', null, t('quiz.failed')), h('p', { class: 'muted' }, t('quiz.failed.text')),
+      h('h1', null, t('quiz.failed')), h('p', { class: 'muted' }, t(terms ? 'terms.quiz.failed' : 'quiz.failed.text')),
       h('div', { class: 'row center' },
-        button(t('quiz.notes'), { icon: 'file', onclick: () => go('notes', { id, stage }) }),
-        button(t('quiz.restart'), { kind: 'primary big', icon: 'retry', onclick: () => go('quiz', { id, stage }) })));
+        terms ? button(t('terms.quiz.back'), { icon: 'terms', onclick: () => home() }) : button(t('quiz.notes'), { icon: 'file', onclick: () => go('notes', { id, stage }) }),
+        button(t('quiz.restart'), { kind: 'primary big', icon: 'retry', onclick: () => go('quiz', { id, stage, terms }) })));
     sage.say(t('quiz.sage.failed'), { mood: 'sad' });
   }
 
@@ -276,7 +283,7 @@ export async function quiz({ id, stage }) {
   addEventListener('keydown', keys);
 
   const leaveQuiz = async () => {
-    if (state.solved === 0 || !foot.isConnected || await confirm(t('quiz.quit.title'), t('quiz.quit.text'), t('quiz.quit'), { danger: true })) go('stage', { id, stage });
+    if (state.solved === 0 || !foot.isConnected || await confirm(t('quiz.quit.title'), t('quiz.quit.text'), t('quiz.quit'), { danger: true })) home();
   };
 
   return {

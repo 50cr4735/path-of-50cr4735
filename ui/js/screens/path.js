@@ -321,6 +321,7 @@ export async function path({ id, fresh = false, completed }) {
     h('div', { class: 'path-title' }, h('b', null, journey.title), h('small', null, journey.open ? t('path.ready', { done, n: stages.length }) : `${t('path.count', { done, n: stages.length })} · ${t('path.today', { day: Math.min(journey.today, journey.days), n: journey.days })}`,
       journey.source_mode === 'strict' && h('span', { class: 'strict', title: t('source.strict.about') }, icon('shield', 15), t('source.strict')))),
     h('div', { class: 'grow' }, progress),
+    button(t('terms.button'), { icon: 'terms', onclick: () => go('terms', { id }) }),
     !student && button(t('share.open'), { kind: journey.open ? 'primary' : 'glass', icon: 'share', onclick: () => share() }), !journey.open && streak(), !journey.open && purse(journey.xp),
     button('', { kind: 'ghost', icon: 'gear', title: t('settings.title'), onclick: openSettings }));
 

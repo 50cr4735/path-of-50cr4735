@@ -9,10 +9,10 @@ import { factory } from './video/factory.js';
 /** Deneme modunun dersleri hazırdır, yeniden yapılınca değişmez; öğrenci modunda yapay zeka yoktur. */
 export const rewritable = () => app.settings.provider !== 'demo' && !isStudent();
 
-/** `piece`: script (sesiyle birlikte), voice, game */
+/** `piece`: script (sesiyle birlikte), voice, game, pdf (görselleriyle) */
 export async function remake(id, stage, piece) {
   try {
-    if (piece !== 'game') await factory.forget(id, stage);
+    if (piece === 'script' || piece === 'voice') await factory.forget(id, stage);
     await call('remake', { id, stage, piece });
     await go('stage', { id, stage });
   } catch (error) {
@@ -23,7 +23,7 @@ export async function remake(id, stage, piece) {
 
 /** Yapay zekâya baştan yazdırmak zaman ve kullanım ister; önce sorulur. */
 export async function rewrite(id, stage, part) {
-  if (await confirm(t(`remake.${part}`), t('remake.text'), t('remake.go'))) await remake(id, stage, part === 'game' ? 'game' : 'script');
+  if (await confirm(t(`remake.${part}`), t('remake.text'), t('remake.go'))) await remake(id, stage, part === 'video' ? 'script' : part);
 }
 
 /** Yenisi yapılamadıysa haber verir; o sırada hangi ekranın açık olduğu bilinmez. */

@@ -11,9 +11,10 @@ use serde_json::{Map, Value, json};
 use super::{Part, Request};
 use crate::game;
 use crate::model::{
-    Amount, Audience, Game, Journey, JourneyRequest, Lang, Make, Notes, Profile, Script, Solo,
-    SourceMode, Style, Task, Verdict, level_name,
+    Amount, Audience, Game, Journey, JourneyRequest, Lang, Make, Notes, Pictures, Profile, Script,
+    Solo, SourceMode, Style, Task, Verdict, level_name,
 };
+use crate::pictures;
 use crate::quiz::{self, RawQuestion};
 use crate::source::{self, Passage, Span};
 use crate::tts;
@@ -43,6 +44,10 @@ pub(super) fn text() -> Value {
 
 fn texts() -> Value {
     list(text())
+}
+
+fn number() -> Value {
+    json!({"type": "number"})
 }
 
 fn integer() -> Value {
@@ -400,7 +405,7 @@ it in one or two sentences."
 - sections: {sections}, building on each other. body: {body}. Allowed marks: {MARKS}
 - example: {example}
 - tip: one common mistake or practical hint in 1 or 2 sentences, or \"\".
-- glossary: {glossary} terms, each explained in one plain sentence.
+- glossary: {glossary} terms, formulas or foreign words that matter here. {TERMS}
 - recap: 3 to 5 sentences worth remembering.
 {practice}",
         example = if solo.style == Style::Summary {
@@ -461,6 +466,7 @@ pub(super) fn solo(
     let own = match journey.solo.map(|solo| solo.kind) {
         Some(Make::Video) if !animated => Some(("script", script_task(journey, None))),
         Some(Make::Game) if !animated => Some(("game", game_task(journey))),
+        Some(Make::Pdf) => Some(("pictures", pictures_task(journey, drawings(journey, 0)))),
         _ => None,
     };
     let notes = std::mem::take(&mut request.schema);
@@ -759,7 +765,14 @@ fn notes_schema(answers: bool) -> Value {
                 ("tip", text()),
             ])),
         ),
-        ("glossary", list(object(&[("term", text()), ("meaning", text())]))),
+        (
+            "glossary",
+            list(object(&[
+                ("term", text()),
+                ("meaning", text()),
+                ("kind", one_of(&["term", "word", "formula", "name"])),
+            ])),
+        ),
         ("recap", texts()),
         ("practice", texts()),
     ];
@@ -768,6 +781,14 @@ fn notes_schema(answers: bool) -> Value {
     }
     object(&fields)
 }
+
+/// Sözlük yolculuğun terim listesine de gider ve oradan sorulur.
+const TERMS: &str = "These go into the learner's list and are asked about later. term: only the \
+thing itself, in plain text: the term, the foreign word as it is written, the whole formula such as \
+F = m × a, or the name or date. meaning: one plain sentence that can be understood without the \
+lesson; for a foreign word its translation, and how it is said in brackets when the writing does \
+not show it; for a formula what it gives and what every letter stands for. kind: term, word (of a \
+foreign language that is being learned), formula, or name (a person, place, work or date).";
 
 const MARKS: &str = "**bold** for key terms, *italic*, `code`, lines that start with \"- \" for a \
 list, and ``` fences around code blocks. No headings, tables or links.";
@@ -784,7 +805,8 @@ quiz are made from them, so they must be complete and correct on their own.
 by an empty line. Allowed marks: {MARKS}
 - example: one worked example with the same marks, or \"\" when the body already shows one.
 - tip: one common mistake or practical hint in 1 or 2 sentences, or \"\".
-- glossary: 3 to 6 terms of this lesson, each explained in one plain sentence.
+- glossary: everything new in this lesson that is worth knowing by heart: terms, formulas, \
+foreign words, important names and dates. Usually 4 to 12. {TERMS}
 - recap: 3 to 5 sentences worth remembering.
 - practice: 2 to 4 short exercises to try on one's own, without answers.",
         context = stage_context(journey, index, excerpts),
@@ -832,8 +854,8 @@ leftovers of the file's layout are not content.
 250 words in short paragraphs separated by an empty line. Allowed marks: {MARKS}
 - example: an example that the material itself gives, with all its details, or \"\".
 - tip: a warning, an exception or a hint that the material itself gives, or \"\".
-- glossary: the terms that the material defines or explains, each with that meaning in one plain \
-sentence. Empty when it explains none.
+- glossary: the terms, formulas, foreign words, names and dates that the material defines or \
+explains, with the meaning it gives. Empty when it explains none. {TERMS}
 - recap: 2 to 5 sentences worth remembering.
 - practice: 2 to 4 short exercises that can be solved with this material, without answers.",
         context = stage_context(journey, index, ""),
@@ -950,6 +972,115 @@ pub(super) fn notes_text(notes: &Notes) -> String {
         out.push_str(&format!("- {}: {}\n", term.term, term.meaning));
     }
     out
+}
+
+// ---- PDF'in görselleri ------------------------------------------------------
+
+/// `drawings`: istenen çizim sayısı. Şema ve grafikleri uygulama çizer, yalnızca içerikleri istenir.
+fn pictures_task(journey: &Journey, drawings: usize) -> (Value, String) {
+    let kinds = pictures::KINDS.map(|(name, ..)| name);
+    let schema = object(&[
+        ("cover", text()),
+        (
+            "visuals",
+            list(object(&[
+                ("section", integer()),
+                ("kind", one_of(&kinds)),
+                ("caption", text()),
+                ("unit", text()),
+                (
+                    "items",
+                    list(object(&[
+                        ("icon", text()),
+                        ("label", text()),
+                        ("text", text()),
+                        ("value", number()),
+                    ])),
+                ),
+                ("svg", text()),
+            ])),
+        ),
+    ]);
+    let bound = if Course::from(journey).material.is_bound() {
+        " Show nothing that the notes do not say."
+    } else {
+        ""
+    };
+    let rules = format!(
+        "Design the pictures of the printed lesson. Without them it is a page of plain text; with \
+them the learner sees at a glance what each section is about. Everything in them must be correct \
+and agree with the notes, and numbers are never invented.{bound}
+
+cover: a drawing (SVG) of the subject itself for the top of the first page, as on the cover of a \
+good book. viewBox='0 0 400 300'. It stands on a dark navy ground, so use bright, natural colours \
+and light edges, and no text.
+
+visuals: one for nearly every section of the notes, never more than two for one section. \
+{drawings} of them are of kind drawing; take the others from at least two different kinds.
+- section: the number of the section it belongs to, the first is 1.
+- caption: one short sentence that says what to see in it.
+- kind and items (texts are plain, without marks; icon is one fitting emoji or \"\"; value is 0 \
+where it is not used; unit is \"\" except for numbers):
+  - drawing: a picture of the thing itself, how it is built or how it works. items is [], svg holds it.
+  - steps: 2 to 6 steps in order. label: 1 to 4 words, text: one short sentence.
+  - cycle: 3 to 6 stages that lead back to the first. label: 1 to 4 words, text: a few words.
+  - timeline: 2 to 6 events. label: the time, text: what happened.
+  - compare: 2 to 4 things side by side. label: its name, text: what makes it different.
+  - facts: 2 to 4 key facts. label: the number or the few words to remember, text: what it means.
+  - bars: 2 to 8 amounts to compare. label, value, unit.
+  - line: 3 to 12 points of a development, in order. label: the time or place, value, unit.
+  - parts: 2 to 6 parts of a whole. label, value, unit.
+  - formula: label of the first item is the whole formula, text says what it gives; each further \
+item is one of its symbols with its meaning.
+
+Rules for every drawing in `cover` and `svg`:
+- One <svg> element with a viewBox, '0 0 640 360' for a section, and single quotes around all \
+attributes. Allowed are g, path, rect, circle, ellipse, line, polyline, polygon, text, tspan, defs, \
+linearGradient, radialGradient, stop and clipPath. No CSS, image, filter, marker, symbol or use.
+- Draw the real thing with its true proportions and its characteristic parts, from back to front, \
+with 20 to 60 shapes. A few plain boxes and circles are not a picture.
+- Ready paints with light and shade: fill='url(#NAME)' with {paints}. Add lighter and darker shapes \
+of your own for depth.
+- The page is white in print and dark navy on the screen, and there is no background: no white or \
+black areas that only work on one of them. Lines that stand alone and texts take currentColor.
+- Name the important parts in the lesson's language: 1 to 3 words, font-size 18 to 24, beside the \
+part and joined to it by a thin line. No text may touch another text, a shape it does not belong \
+to, or the edge.",
+        paints = pictures::paint_names(),
+    );
+    (schema, rules)
+}
+
+/// Kaç çizim istenir? Çizim uzun yazılır; öteki görseller birkaç satırdır.
+fn drawings(journey: &Journey, sections: usize) -> usize {
+    match journey.solo.map(|solo| solo.size) {
+        Some(Amount::Low) => 2,
+        Some(Amount::Medium) => 3,
+        Some(Amount::High) => 4,
+        None => sections.div_ceil(2).clamp(1, 3),
+    }
+}
+
+pub fn pictures(profile: &Profile, journey: &Journey, index: usize, notes: &Notes) -> Request {
+    let task = pictures_task(journey, drawings(journey, notes.sections.len()));
+    from_notes(profile, journey, index, notes, "pictures", task)
+}
+
+/// Birkaçı bozuksa kalanlar yeter; hiçbiri kullanılamıyorsa nedenleri söylenir.
+pub fn check_pictures(made: &mut Pictures, sections: usize) -> Result<(), String> {
+    if !pictures::usable(made, sections).is_empty() {
+        return Ok(());
+    }
+    let flaws: Vec<String> = made
+        .visuals
+        .iter()
+        .enumerate()
+        .map(|(at, one)| {
+            let reason = pictures::flaw(one);
+            format!("visual {}: {}", at + 1, reason.unwrap_or_else(|| "no such section".into()))
+        })
+        .collect();
+    Err(format!("none of the visuals can be used. {}", flaws.join("; ")))
 }
 
 // ---- 3. Video senaryosu -----------------------------------------------------
@@ -1272,6 +1403,10 @@ pub fn check_assessment(value: &mut Assessment) -> Result<(), String> {
 
 // ---- Bütün basamak tek istekte -----------------------------------------------
 
+fn or_none<'de, D: serde::Deserializer<'de>>(source: D) -> Result<Pictures, D::Error> {
+    Ok(serde_json::from_value(Value::deserialize(source)?).unwrap_or_default())
+}
+
 /// Kullanıcının kendi sohbetinde her istek elle taşınır, her şey bu yüzden tek cevapta istenir.
 /// `script` ile `game`, programlar çalışmazsa kullanılan hazır sahneler ve oyunlardır.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
@@ -1281,6 +1416,9 @@ pub struct Lesson {
     pub script: Script,
     pub game: Game,
     pub assessment: Assessment,
+    /// PDF'in görselleri; eksik ya da bozuk gelmeleri dersi durdurmaz.
+    #[serde(deserialize_with = "or_none")]
+    pub pictures: Pictures,
     /// Derse özel programlar: istenmediyse `None`, istenip de gelmediyse boş.
     pub film: Option<String>,
     pub play: Option<String>,
@@ -1301,6 +1439,7 @@ pub fn lesson(
     let (script, script_rules) = script_task(journey, None);
     let (game, game_rules) = game_task(journey);
     let (assessment, assessment_rules) = assessment_task(journey, index, None);
+    let (pictures, picture_rules) = pictures_task(journey, 2);
     let check = if material.is_some() {
         "\nBefore you reply, compare the notes with the material once more: nothing in it may be \
 missing, and nothing may be there that it does not say."
@@ -1309,7 +1448,7 @@ missing, and nothing may be there that it does not say."
     };
     request.parts.push(Part::Text(format!(
         "These notes are the field `notes` of your reply. The same reply also holds the rest of \
-the stage, in the fields `script`, `game` and `assessment`. Write the notes first; where the rules \
+the stage, in the fields `script`, `game`, `assessment` and `pictures`. Write the notes first; where the rules \
 below speak of the notes, they mean the ones you have just written.{check}
 
 # The field `script`
@@ -1319,7 +1458,10 @@ below speak of the notes, they mean the ones you have just written.{check}
 {game_rules}
 
 # The field `assessment`
-{assessment_rules}"
+{assessment_rules}
+
+# The field `pictures`
+{picture_rules}"
     )));
     request.name = "lesson";
     request.schema = object(&[
@@ -1327,6 +1469,7 @@ below speak of the notes, they mean the ones you have just written.{check}
         ("script", script),
         ("game", game),
         ("assessment", assessment),
+        ("pictures", pictures),
     ]);
     request
 }

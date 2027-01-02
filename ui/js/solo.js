@@ -3,7 +3,7 @@
 
 /** `part`: parçanın açıldığı ekran ve çizimi. `angle`: portalın çevresindeki yeri, derece. */
 export const KINDS = {
-  video: { icon: 'play', part: 'video', angle: 150, styles: ['lesson', 'story', 'questions'] },
+  video: { icon: 'film', part: 'video', angle: 150, styles: ['lesson', 'story', 'questions'] },
   game: { icon: 'game', part: 'game', angle: -90, styles: ['easy', 'medium', 'hard'] },
   pdf: { icon: 'file', part: 'notes', angle: 30, styles: ['notes', 'summary', 'worksheet'] },
 };

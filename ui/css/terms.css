@@ -1,0 +1,27 @@
+/* Terim listesi. Türlerin rengi simgelerinden gelir (dom.js). */
+.terms { display: grid; grid-template-rows: auto auto minmax(0, 1fr); }
+.terms .topbar { position: static; }
+.term-tools { display: flex; flex-wrap: wrap; align-items: center; gap: .7rem; width: min(84rem, 100%); margin-inline: auto; padding: .2rem 2rem .9rem; }
+.terms .term-search { width: min(17rem, 30vw); }
+.term-kinds .choice { display: flex; align-items: center; gap: .5rem; }
+.term-kinds small { color: var(--faint); }
+.term-scroll { overflow: auto; padding: .2rem 2rem 2.4rem; outline: none; }
+.term-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(20rem, 100%), 1fr)); gap: .85rem; width: min(80rem, 100%); margin-inline: auto; }
+.term-card { --tone: #6ea8ff; display: grid; grid-template-rows: auto 1fr auto; gap: .5rem; padding: .85rem 1rem .8rem; border-radius: 12px; border: 1px solid color-mix(in srgb, var(--tone) 30%, transparent); border-inline-start: 4px solid var(--tone); background: linear-gradient(165deg, color-mix(in srgb, var(--tone) 11%, rgb(18 31 49 / .95)), rgb(10 18 31 / .96)); }
+.term-card.kind-word { --tone: #5fd3a2; } .term-card.kind-formula { --tone: #ffb443; } .term-card.kind-name { --tone: #ff8fc7; }
+.term-card header { display: flex; align-items: start; gap: .6rem; }
+.term-card header .icon { margin-top: .12rem; }
+.term-card header b { flex: 1; min-width: 0; font: 600 1.12rem/1.3 var(--display); overflow-wrap: anywhere; }
+.term-meaning { color: var(--muted); line-height: 1.42; overflow-wrap: anywhere; transition: filter .2s, opacity .2s; }
+.term-stage { justify-self: start; padding: 0; color: var(--faint); font-size: .82rem; }
+.term-stage:hover { color: var(--text); text-decoration: underline; }
+.hiding .term-card { cursor: pointer; }
+.hiding .term-card:not(.shown) .term-meaning { filter: blur(7px); opacity: .6; }
+.term-level { display: flex; gap: .22rem; margin-top: .5rem; }
+.term-level i { width: .55rem; height: .55rem; border-radius: 50%; background: rgb(160 184 204 / .2); }
+.term-level .on { background: var(--ok); box-shadow: 0 0 7px rgb(61 214 140 / .6); }
+.term-more, .term-none { text-align: center; padding-top: 1.3rem; }
+.term-empty { grid-row: 2 / 4; display: grid; justify-items: center; align-content: center; gap: .9rem; padding: 2rem; text-align: center; }
+.term-empty p { max-width: 34rem; }
+.term-quiz { display: grid; gap: 1.1rem; }
+.term-quiz:not([open]) { display: none; }

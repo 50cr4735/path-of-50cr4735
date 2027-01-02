@@ -8,6 +8,7 @@ import { duck, sfx } from '../audio.js';
 import { burst } from '../fx.js';
 import { meter } from '../meter.js';
 import { PARTS } from '../parts.js';
+import { announceTerms } from '../terms.js';
 import { rewritable, rewrite } from '../remake.js';
 import { factory } from '../video/factory.js';
 import { timeline } from '../video/timeline.js';
@@ -196,6 +197,7 @@ export async function video({ id, stage }) {
     if (document.fullscreenElement) await document.exitFullscreen();
     let reward;
     try { reward = await earn('complete_part', { id, stage, part: 'video' }); } catch (error) { report(error); return; }
+    announceTerms(journey, stage, info);
     const after = reward.journey.stages[stage];
     const next = !journey.solo && PARTS.find(({ done }) => !after[done])?.id;
     const xp = h('b', null, '+0');

@@ -11,6 +11,7 @@ mod model;
 mod mp4;
 mod narration;
 mod pdf;
+mod pictures;
 mod plan;
 mod quiz;
 mod reading;
@@ -22,6 +23,7 @@ mod share;
 mod source;
 mod state;
 mod store;
+mod terms;
 #[cfg(test)]
 mod translations;
 mod tts;
@@ -104,6 +106,8 @@ pub fn run() {
             commands::complete_part,
             commands::quiz_start,
             commands::quiz_answer,
+            commands::journey_terms,
+            commands::terms_quiz,
             commands::submit_task,
             commands::finish_task,
             commands::video_begin,

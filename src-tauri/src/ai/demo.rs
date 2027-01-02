@@ -48,6 +48,38 @@ fn program(lang: Lang, stage: usize, name: &str) -> Result<Value> {
     Ok(json!({ "code": format!("const T = {};\n{PARTS}{}", texts[at][name], source[at]) }))
 }
 
+/// Örnek derslerin görselleri: çizimler ortaktır, yazılar her dil için yan yana durur.
+fn pictures(lang: Lang, stage: usize) -> Result<Value> {
+    let all: Value = serde_json::from_str(include_str!("../../demo/pictures.json"))?;
+    let mut made = said(&all[stage % 3], lang);
+    for visual in made["visuals"].as_array_mut().into_iter().flatten() {
+        let Some(Value::Object(words)) = visual.as_object_mut().and_then(|one| one.remove("words"))
+        else {
+            continue;
+        };
+        let svg = words.iter().fold(
+            visual["svg"].as_str().unwrap_or_default().to_string(),
+            |svg, (key, word)| {
+                svg.replace(&format!("{{{{{key}}}}}"), word.as_str().unwrap_or_default())
+            },
+        );
+        visual["svg"] = svg.into();
+    }
+    Ok(made)
+}
+
+/// Dilleri yan yana duran yazıların yerine istenen dildekini koyar.
+fn said(value: &Value, lang: Lang) -> Value {
+    match value {
+        Value::Object(map) => match map.get(lang.code()) {
+            Some(text) => text.clone(),
+            None => map.iter().map(|(key, one)| (key.clone(), said(one, lang))).collect(),
+        },
+        Value::Array(list) => list.iter().map(|one| said(one, lang)).collect(),
+        other => other.clone(),
+    }
+}
+
 pub async fn complete(request: &Request) -> Result<String> {
     // Yükleme ekranı gerçek kullanımdaki gibi görünsün diye kısa bir bekleme.
     tokio::time::sleep(std::time::Duration::from_millis(900)).await;
@@ -63,6 +95,7 @@ fn reply(request: &Request) -> Result<String> {
         "script" => stage["script"].clone(),
         "game" => stage["game"].clone(),
         "film" | "play" => program(request.lang, request.stage, request.name)?,
+        "pictures" => pictures(request.lang, request.stage)?,
         "assessment" => json!({"questions": stage["questions"], "task": stage["task"]}),
         "review" => review(&course["review"], &stage["task"]["criteria"], &request.parts),
         other => return Err(AppError::new(Code::Provider, other)),
@@ -104,7 +137,7 @@ mod tests {
         Assessment, Plan, SCENE_KINDS, check_assessment, check_notes, check_plan, check_script,
     };
     use crate::game;
-    use crate::model::{Game, Notes, Script, Verdict};
+    use crate::model::{Game, Notes, Pictures, Script, Verdict};
     use crate::quiz;
 
     const LANGS: [Lang; 5] = [Lang::En, Lang::Tr, Lang::De, Lang::Ru, Lang::Zh];
@@ -129,6 +162,14 @@ mod tests {
                 let mut notes: Notes = ask(lang, stage, "notes", vec![]);
                 check_notes(&mut notes).unwrap();
                 assert_eq!(notes.sections.len(), 3, "{place}");
+
+                let drawn: Pictures = ask(lang, stage, "pictures", vec![]);
+                assert!(crate::pictures::drawing(&drawn.cover, "#fff").is_ok(), "{place}: kapak");
+                for one in &drawn.visuals {
+                    assert_eq!(crate::pictures::flaw(one), None, "{place}: {}", one.kind);
+                    assert!(!one.caption.is_empty() && !one.svg.contains("{{"), "{place}");
+                }
+                assert!(drawn.visuals.len() >= 3, "{place}");
 
                 let mut script: Script = ask(lang, stage, "script", vec![]);
                 let before: Vec<_> = script.scenes.iter().map(|s| s.kind.clone()).collect();

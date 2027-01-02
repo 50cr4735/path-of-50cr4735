@@ -56,7 +56,7 @@ pub fn check(game: &mut Game, glossary: &[Term], least: usize) -> Result<(), Str
             .iter()
             .any(|p| norm(&p.term) == norm(&term) || norm(&p.meaning) == norm(&meaning));
         if pairs.len() < 6 && fits(&term, SHORT) && fits(&meaning, MEANING) && !clash {
-            pairs.push(Term { term, meaning });
+            pairs.push(Term { term, meaning, ..Default::default() });
         }
     }
     game.pairs = pairs;
@@ -104,7 +104,7 @@ mod tests {
     }
 
     fn term(term: &str, meaning: &str) -> Term {
-        Term { term: term.into(), meaning: meaning.into() }
+        Term { term: term.into(), meaning: meaning.into(), ..Default::default() }
     }
 
     fn word(word: &str, hint: &str) -> Word {

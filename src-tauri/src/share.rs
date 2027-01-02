@@ -2,7 +2,7 @@
 //!
 //! ```text
 //! course.json                    yolculuğun planı ve dosyadaki derslerin listesi
-//! <nn>/{notes,script,voice,game,quiz,task,chapters}.json  lesson.pdf  pages/<nn>.png
+//! <nn>/{notes,pictures,script,voice,game,quiz,task,chapters}.json  lesson.pdf  pages/<nn>.png
 //! <nn>/lesson.mp4                tam dosyada
 //! <nn>/voice/<nn>.wav            küçük dosyada: film alan cihazda yeniden çizilir
 //! ```
@@ -21,11 +21,13 @@ use zip::write::SimpleFileOptions;
 use zip::{CompressionMethod, ZipArchive, ZipWriter};
 
 use crate::error::{AppError, Code, Result};
-use crate::model::{Game, Journey, Make, Notes, Script, Solo, SourceMode, Task, Voice};
+use crate::model::{Game, Journey, Make, Notes, Pictures, Script, Solo, SourceMode, Task, Voice};
+use crate::pictures;
 use crate::plan;
 use crate::quiz::Question;
 use crate::state::Piece;
 use crate::store::{Store, read_json, write_file, write_json};
+use crate::terms;
 use crate::video::{self, Chapter};
 
 pub const EXTENSION: &str = "pos";
@@ -138,7 +140,9 @@ pub fn overview(store: &Store, id: &str, first_name: &str) -> Result<Overview> {
 
 /// Öğrencinin okuyup duyacağı metinlerin dosyaları.
 fn texts(dir: &Path) -> Vec<String> {
-    [Piece::Notes.file(), Piece::Script.file(), Piece::Game.file(), Piece::Quiz.file(), TASK]
+    let pieces = [Piece::Notes, Piece::Script, Piece::Game, Piece::Quiz].map(Piece::file);
+    [&pieces[..], &[TASK, pictures::FILE]]
+        .concat()
         .iter()
         .filter_map(|name| fs::read_to_string(dir.join(name)).ok())
         .collect()
@@ -225,6 +229,10 @@ fn write_lesson(zip: &mut Writer, dir: &Path, into: &str, light: bool) -> Result
         [Piece::Notes.file(), Piece::Script.file(), Piece::Game.file(), Piece::Quiz.file(), TASK]
     {
         zip.json(&name(file), &read_json::<Value>(&dir.join(file))?)?;
+    }
+    // Görselsiz dersler de paylaşılır.
+    if let Ok(pictures) = read_json::<Value>(&dir.join(pictures::FILE)) {
+        zip.json(&name(pictures::FILE), &pictures)?;
     }
     let mut voice: Voice = read_json(&dir.join(Piece::Voice.file()))?;
     voice.problem = None;
@@ -366,6 +374,11 @@ fn carry_over(store: &Store, old: &Journey, new: &mut Journey, lessons: &[usize]
             copy_dir(&from, &store.stage_dir(&new.id, index)?)?;
         }
     }
+    // Terimlerin ne kadar bilindiği de ilerlemedir.
+    let learned = store.journey_dir(&old.id)?.join(terms::FILE);
+    if learned.is_file() {
+        fs::copy(learned, store.journey_dir(&new.id)?.join(terms::FILE))?;
+    }
     new.xp = old.xp;
     new.created_at = old.created_at.clone();
     new.completed_at = old.completed_at.clone().filter(|_| new.done() == new.stages.len());
@@ -442,6 +455,9 @@ fn read_lesson(zip: &mut ZipArchive<impl Read + Seek>, from: &str, dir: &Path) -
     place::<Game>(zip, from, dir, Piece::Game.file())?;
     place::<Vec<Question>>(zip, from, dir, Piece::Quiz.file())?;
     place::<Task>(zip, from, dir, TASK)?;
+    if zip.index_for_name(&name(pictures::FILE)).is_some() {
+        place::<Pictures>(zip, from, dir, pictures::FILE)?;
+    }
 
     unpack(zip, &name(Piece::Pdf.file()), &dir.join(Piece::Pdf.file()), (0, b"%PDF"))?;
     for number in 1.. {

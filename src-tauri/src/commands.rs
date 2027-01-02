@@ -28,6 +28,7 @@ use crate::quiz::{AnswerResult, Question, QuizSession, QuizState};
 use crate::rehearsal::Trial;
 use crate::state::{self, Piece, State, Status, lock};
 use crate::store::read_json;
+use crate::terms::{self, Entry};
 use crate::tts::{self, SystemVoice};
 use crate::video::{self, Chapter, Format, Upload};
 use crate::{clipboard, jobs, plan, secrets, share, updater};
@@ -629,6 +630,56 @@ pub async fn quiz_start(state: Shared<'_>, id: String, stage: usize) -> Result<Q
 }
 
 #[derive(Serialize)]
+pub struct TermsView {
+    entries: Vec<Entry>,
+    /// Dersine daha başlanmamış basamak var mı? Terimleri sonra eklenir.
+    growing: bool,
+    /// Quiz için gereken en az terim ve öğrenilmiş sayılan düzey.
+    least: usize,
+    known: u8,
+}
+
+/// Yolculukta şimdiye kadar geçen terimler, yabancı sözler, formüller ve adlar.
+#[tauri::command]
+pub async fn journey_terms(state: Shared<'_>, id: String) -> Result<TermsView> {
+    let journey = state.store.journey(&id)?;
+    let entries = terms::list(&state.store, &journey)?;
+    let growing = !journey.open
+        && journey.stages.iter().any(|stage| {
+            !stage.progress.video_done
+                && !stage.progress.notes_done
+                && stage.progress.completed_at.is_none()
+        });
+    Ok(TermsView { entries, growing, least: terms::LEAST, known: terms::KNOWN })
+}
+
+/// Listeden quiz kurar. `kinds`: sorulacak türler, boşsa hepsi; `weak`: öğrenilmişler sorulmaz.
+#[tauri::command]
+pub async fn terms_quiz(
+    state: Shared<'_>,
+    id: String,
+    kinds: Vec<terms::Kind>,
+    weak: bool,
+    count: usize,
+) -> Result<QuizState> {
+    let journey = state.store.journey(&id)?;
+    let all = terms::list(&state.store, &journey)?;
+    let mut chosen = all.clone();
+    chosen.retain(|entry| {
+        (kinds.is_empty() || kinds.contains(&entry.kind)) && !(weak && entry.level >= terms::KNOWN)
+    });
+    let mut rng = rand::rngs::StdRng::from_os_rng();
+    let made = terms::quiz(&all, &chosen, count.clamp(1, 40), journey.language, &mut rng);
+    if made.is_empty() {
+        return Err(AppError::new(Code::NotFound, "yeterli terim yok"));
+    }
+    let session = QuizSession::terms(id, made, &mut rng);
+    let view = session.state();
+    *lock(&state.quiz) = Some(session);
+    Ok(view)
+}
+
+#[derive(Serialize)]
 pub struct QuizReply {
     result: AnswerResult,
     next: QuizState,
@@ -637,22 +688,29 @@ pub struct QuizReply {
 
 #[tauri::command]
 pub async fn quiz_answer(state: Shared<'_>, answers: Vec<String>) -> Result<QuizReply> {
-    let (result, next, ended) = {
+    let (result, next, ended, learned) = {
         let mut slot = lock(&state.quiz);
         let session = slot.as_mut().ok_or_else(|| AppError::invalid("quiz acik degil"))?;
         let result = session.answer(&answers).ok_or_else(|| AppError::invalid("quiz bitti"))?;
         let next = session.state();
         let ended = (result.finished || result.failed)
             .then(|| (session.journey.clone(), session.stage, session.xp()));
+        let learned = (session.journey.clone(), session.judged().to_vec());
         if ended.is_some() {
             *slot = None;
         }
-        (result, next, ended)
+        (result, next, ended, learned)
     };
+    terms::learn(&state.store, &learned.0, &learned.1)?;
     let Some((id, stage, xp)) = ended else {
         return Ok(QuizReply { result, next, reward: None });
     };
     let (journey, gained) = state.store.update_journey(&id, |journey| {
+        let Some(stage) = stage else {
+            let gained = if result.finished && !journey.open { PRACTICE_XP } else { 0 };
+            journey.xp += gained;
+            return Ok(gained);
+        };
         let progress = &mut journey.stages[stage].progress;
         progress.quiz_attempts += 1;
         progress.quiz_best = progress.quiz_best.max(result.score);

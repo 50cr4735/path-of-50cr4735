@@ -27,15 +27,15 @@
 
 .terminal-screen {
   position: relative; width: 100%; min-height: 0; height: 100%; overflow: hidden; border: 1px solid #2a405b; border-radius: var(--radius);
-  background: radial-gradient(circle at 50% 56%, rgb(0 190 206 / .34), rgb(5 20 34 / .92) 68%); transition: border-color .3s, box-shadow .3s, transform .3s var(--out);
+  background: radial-gradient(circle at 50% 56%, color-mix(in srgb, var(--tone) 26%, transparent), rgb(5 20 34 / .92) 68%); transition: border-color .3s, box-shadow .3s, transform .3s var(--out);
   display: grid; place-items: center;
 }
 .terminal-screen::after { content: ''; position: absolute; inset: 0; background: repeating-linear-gradient(rgb(0 240 255 / .05) 0 1px, transparent 1px 4px); pointer-events: none; }
-.terminal:hover .terminal-screen { transform: translateY(-5px); border-color: var(--soft); }
+.terminal:hover .terminal-screen { transform: translateY(-5px); border-color: var(--tone); }
 .terminal:active .terminal-screen { transform: translateY(0); }
-.hologram { width: min(66%, 9.5rem); max-height: 66%; overflow: visible; fill: none; stroke: var(--soft); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; filter: drop-shadow(0 0 8px rgb(0 240 255 / .55)); animation: hover 4s ease-in-out infinite; }
-.hologram .accent { stroke: var(--teal); stroke-width: 4.5; }
-.hologram .fill { fill: rgb(0 240 255 / .34); stroke-width: 2; }
+.hologram { width: min(66%, 9.5rem); max-height: 66%; overflow: visible; fill: none; stroke: var(--tone, var(--soft)); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; filter: drop-shadow(0 0 8px color-mix(in srgb, var(--tone, var(--cyan)) 50%, transparent)); animation: hover 4s ease-in-out infinite; }
+.hologram .accent { stroke: color-mix(in srgb, var(--tone, var(--teal)) 60%, white); stroke-width: 4.5; }
+.hologram .fill { fill: color-mix(in srgb, var(--tone, var(--cyan)) 36%, transparent); stroke-width: 2; }
 @keyframes hover { 50% { transform: translateY(-5px); } }
 .shutter { position: absolute; inset-block: 0; width: 50.4%; transition: transform 1s cubic-bezier(.6, 0, .2, 1);
   background: linear-gradient(90deg, #0e1a2a, #17273d 48%, #0f1c2e); }
@@ -46,8 +46,8 @@
 .working .shutter.left { transform: translateX(-34%); } .working .shutter.right { transform: translateX(34%); }
 .working .hologram { animation: flicker 1.7s ease-in-out infinite; }
 @keyframes flicker { 0%, 100% { opacity: .75; } 42% { opacity: .2; } 50% { opacity: .6; } 58% { opacity: .15; } }
-.ready .terminal-screen { border-color: rgb(0 240 255 / .62); box-shadow: 0 0 30px rgb(0 226 236 / .2), inset 0 0 34px rgb(0 240 255 / .12); }
-.ready:hover .terminal-screen { box-shadow: 0 0 46px rgb(0 226 236 / .42), inset 0 0 44px rgb(0 240 255 / .2); }
+.ready .terminal-screen { border-color: color-mix(in srgb, var(--tone) 65%, transparent); box-shadow: 0 0 30px color-mix(in srgb, var(--tone) 20%, transparent), inset 0 0 34px color-mix(in srgb, var(--tone) 12%, transparent); }
+.ready:hover .terminal-screen { box-shadow: 0 0 46px color-mix(in srgb, var(--tone) 42%, transparent), inset 0 0 44px color-mix(in srgb, var(--tone) 20%, transparent); }
 .done .hologram { opacity: .72; }
 .failed .terminal-screen { border-color: var(--danger); }
 .badge { position: absolute; z-index: 1; display: none; place-items: center; border-radius: 50%; }
@@ -97,7 +97,7 @@
 .page:nth-child(2) { animation-delay: .12s; }
 .desk-end { display: grid; justify-items: center; gap: 1rem; padding: 1rem 0 2rem; font: 600 1.25rem var(--display); }
 .glossary { position: absolute; right: 1.6rem; top: 5.2rem; width: 21rem; max-height: calc(100vh - 8rem); overflow: auto; padding: 1.1rem 1.3rem; z-index: 4; animation: arrive .4s var(--out); }
-.glossary dt { font: 600 1.05rem var(--display); color: var(--soft); margin-top: .8rem; }
+.glossary dt { display: flex; align-items: center; gap: .45rem; font: 600 1.05rem var(--display); color: var(--soft); margin-top: .8rem; }
 .glossary dd { margin: 0; color: var(--muted); }
 
 /* ---- Quiz ---- */
@@ -170,8 +170,8 @@ input.typed { font: 600 1.5rem var(--display) !important; padding: .9rem 1.1rem 
 .tallies > div { min-width: 9.5rem; padding: 1rem 1.2rem; background: linear-gradient(165deg, rgb(20 34 53 / .93), rgb(10 18 31 / .95)); border: 1px solid var(--line); border-bottom: 3px solid var(--faint); border-radius: var(--radius); display: grid; justify-items: center; gap: .2rem; }
 .tallies b { font: 700 2.2rem/1.1 var(--display); font-variant-numeric: tabular-nums; }
 .tallies small { color: var(--muted); }
-.tallies .gain { border-bottom-color: var(--cyan); } .tallies .gain b, .tallies .gain .icon { color: var(--soft); }
-.tallies .days { border-bottom-color: var(--amber); } .tallies .days .icon { color: var(--amber); }
+.tallies .gain { border-bottom-color: var(--cyan); } .tallies .gain b { color: var(--soft); }
+.tallies .days { border-bottom-color: var(--amber); }
 
 /* ---- Görev ---- */
 .task { display: grid; grid-template-rows: auto 1fr; }

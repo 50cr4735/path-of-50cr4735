@@ -38,10 +38,10 @@
 .platform .symbol path { stroke-width: 2.4; }
 .platform .halo { fill: none; stroke: none; }
 .locked .top { fill: #16243a; stroke: #2c425f; } .locked .side { fill: #0b1524; stroke: #223650; } .locked .rim { stroke: #24384f; } .locked .ports { stroke: #1d3049; } .locked .symbol { color: #5f7a98; }
-.open .top { fill: #12d9e0; stroke: #c8feff; } .open .side { fill: #067f90; stroke: #18c3d0; } .open .rim { stroke: rgb(2 60 72 / .55); } .open .ports { stroke: #b9fdff; } .open .symbol { color: var(--on); }
-.done .top { fill: #0c3d4c; stroke: var(--soft); } .done .side { fill: #072431; stroke: #1a8896; } .done .rim { stroke: rgb(0 240 255 / .5); } .done .ports { stroke: var(--teal); } .done .symbol { color: #c9feff; }
-.step.open .platform { filter: drop-shadow(0 0 13px rgb(0 240 255 / .55)); }
-.step.open .halo { stroke: var(--cyan); stroke-width: 2.5; animation: pulse 2.2s ease-out infinite; transform-origin: 0 8px; }
+.open .top { fill: #ffbf47; stroke: #ffeec2; } .open .side { fill: #a8620f; stroke: #ffbf47; } .open .rim { stroke: rgb(92 48 0 / .5); } .open .ports { stroke: #ffe2a1; } .open .symbol { color: #2b1600; }
+.done .top { fill: #0c3d4c; stroke: var(--soft); } .done .side { fill: #072431; stroke: #1a8896; } .done .rim { stroke: rgb(0 240 255 / .5); } .done .ports { stroke: var(--teal); } .done .symbol { color: var(--ok); }
+.step.open .platform { filter: drop-shadow(0 0 13px rgb(255 184 67 / .55)); }
+.step.open .halo { stroke: #ffc65c; stroke-width: 2.5; animation: pulse 2.2s ease-out infinite; transform-origin: 0 8px; }
 @keyframes pulse { from { transform: scale(.92); opacity: .9; } to { transform: scale(1.42); opacity: 0; } }
 .step-label { position: absolute; top: 34%; translate: 0 -50%; width: 13.5rem; display: grid; pointer-events: none; text-shadow: 0 0 9px var(--bg), 0 0 4px var(--bg), 0 0 2px var(--bg); }
 .label-right .step-label { left: 105%; text-align: left; }
@@ -68,7 +68,7 @@
 
 .summit { position: absolute; z-index: 1; left: 50%; translate: -50% -100%; width: min(21rem, 36vw); text-align: center; }
 .summit .laurel { width: 100%; }
-.summit b { position: absolute; inset: 0 0 auto; aspect-ratio: 1; display: grid; place-items: center; color: var(--tint); filter: drop-shadow(0 0 16px var(--cyan)); }
+.summit b { position: absolute; inset: 0 0 auto; aspect-ratio: 1; display: grid; place-items: center; color: #ffd24a; filter: drop-shadow(0 0 16px rgb(255 200 80 / .8)); }
 .summit b .icon { width: 30%; height: 30%; }
 .summit p { position: absolute; top: calc(100% - 1rem); left: 50%; translate: -50%; width: max-content; max-width: 84vw; padding: .35rem 1.2rem .45rem; font: 600 1.3rem/1.25 var(--display); background: linear-gradient(165deg, #12253a, #091423); border: 1px solid var(--line-2); border-radius: 12px; box-shadow: 0 0 26px rgb(0 210 222 / .22); }
 .laurel { display: block; overflow: visible; fill: none; stroke: var(--soft); stroke-linecap: round; stroke-linejoin: round; filter: drop-shadow(0 0 7px rgb(0 240 255 / .6)); }
@@ -96,11 +96,11 @@
 .parts { list-style: none; padding: .35rem 0 0; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); font-size: .88rem; line-height: 1.2; color: var(--muted); }
 .parts li { position: relative; display: grid; justify-items: center; align-content: start; gap: .35rem; text-align: center; overflow-wrap: anywhere; }
 .parts li + li::before { content: ''; position: absolute; top: 1rem; right: calc(50% + 1.25rem); width: calc(100% - 2.5rem); height: 2px; background: var(--line-2); }
-.parts .icon { box-sizing: border-box; width: 2rem; height: 2rem; padding: .4rem; border: 1px solid var(--line-2); border-radius: 50%; background: rgb(0 240 255 / .07); }
+.parts .icon { box-sizing: border-box; width: 2.2rem; height: 2.2rem; padding: .42rem; border: 1px solid color-mix(in srgb, currentColor 50%, transparent); border-radius: 50%; background: color-mix(in srgb, currentColor 10%, transparent); }
 .parts .on { color: var(--ok); }
 .parts .on .icon { border-color: currentcolor; }
 .parts .on + .on::before { background: var(--ok); }
 /* Öğretmenin yolculuğunda bütün basamaklar açıktır; yalnızca sıradaki titreşir. */
 .step.open.quiet .platform { filter: none; }
 .step.open.quiet .halo { animation: none; stroke: none; }
-.step.open.quiet .top { fill: #0f8f9c; stroke: #58dfe8; }
+.step.open.quiet .top { fill: #c98a2b; stroke: #ffd48a; }

@@ -1,5 +1,6 @@
 // Ders bölümlerinin hologram çizimleri.
-import { s } from './dom.js';
+import { s, tone } from './dom.js';
+import { PARTS } from './parts.js';
 
 // [çizgiler, vurgular, dolgular]
 const ART = {
@@ -9,5 +10,7 @@ const ART = {
   quiz: ['M60 16a44 44 0 100 88 44 44 0 000-88zM60 4v8M60 108v8M4 60h8M108 60h8', 'M46 49a14 14 0 1127 5c-2 7-13 8-13 17M60 83v1', ''],
   task: ['M60 14l40 23v46L60 106 20 83V37zM20 37l40 23 40-23M60 60v46', 'M40 25.5l40 23M30 54v14M40 60v14', 'M60 60l40-23v46L60 106z'],
 };
+/** Bölümün rengi, simgesiyle aynıdır. */
+export const partTone = (part) => tone(PARTS.find(({ id }) => id === part).icon);
 export const art = (part) => s('svg', { class: 'hologram', viewBox: '0 0 120 120', 'aria-hidden': 'true' },
   ['lines', 'accent', 'fill'].map((cls, i) => ART[part][i] && s('path', { class: cls, d: ART[part][i] })));

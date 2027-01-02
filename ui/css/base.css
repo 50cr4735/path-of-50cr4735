@@ -112,6 +112,10 @@ a { color: var(--soft); }
 .btn.primary.busy::after, .btn.good.busy::after { border-color: var(--on); border-right-color: transparent; }
 @keyframes turn { to { rotate: 1turn; } }
 .icon { flex: none; }
+/* Simgenin kendi rengi; yerinde başka renk isteyen kural bunu geçer. Dolu düğmelerde yazıyla aynıdır. */
+:where(.icon.tone) { color: var(--tone); }
+.icon.filled path { fill: color-mix(in srgb, currentColor 24%, transparent); }
+.btn.primary .icon, .btn.good .icon, .btn.danger .icon, .btn.busy .icon { color: inherit; }
 
 /* ---- Alanlar ---- */
 .field { display: grid; gap: .3rem; align-content: start; }
@@ -222,7 +226,8 @@ input[type=range] { width: 100%; accent-color: var(--teal); height: 1.6rem; }
 /* ---- Üst çubuk ---- */
 .topbar { position: absolute; inset: 0 0 auto; z-index: 5; display: flex; align-items: center; gap: .8rem; padding: 1.1rem 1.5rem; }
 .stat { display: inline-flex; align-items: center; gap: .42rem; padding: .28rem .8rem .28rem .6rem; border-radius: 2rem; background: rgb(10 20 34 / .72); border: 1px solid var(--line); font: 600 1.05rem var(--display); font-variant-numeric: tabular-nums; }
-.stat.xp { color: var(--soft); }
+.stat.xp { color: #ffdf94; }
+.stat.streak.out .icon { color: inherit; }
 .stat.streak { color: var(--amber); }
 .stat.streak.out { color: var(--faint); }
 .stat.bump { animation: bump .5s var(--spring); }

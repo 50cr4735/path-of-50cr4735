@@ -7,7 +7,7 @@ import { button, confirm, report, toast, trouble } from '../ui.js';
 import { call, on } from '../api.js';
 import { sfx } from '../audio.js';
 import { burst } from '../fx.js';
-import { art } from '../art.js';
+import { art, partTone } from '../art.js';
 import { asking, awaits, openChat } from '../chat.js';
 import { Companion } from '../companion.js';
 import { rewritable, rewrite } from '../remake.js';
@@ -41,7 +41,7 @@ export async function made(journey, opened) {
   const steps = h('ol', { class: 'made-steps' });
   const foot = h('div', { class: 'made-foot' });
   const state = h('span', { class: 'terminal-state' });
-  const screen = h('button', { type: 'button', data: { silent: '' }, onclick: () => enter() },
+  const screen = h('button', { type: 'button', data: { silent: '' }, style: { '--tone': partTone(part) }, onclick: () => enter() },
     h('span', { class: 'terminal-screen' }, art(part), h('i', { class: 'shutter left' }), h('i', { class: 'shutter right' })), state);
 
   /** Adımın durumu: ready, working, waiting, failed. */
@@ -93,7 +93,7 @@ export async function made(journey, opened) {
     return h('div', { class: 'row center' },
       button(t(OPEN[kind]), { kind: 'primary big', icon: kind === 'pdf' ? 'file' : 'play', silent: true, onclick: enter }),
       kind !== 'game' && button(t('common.save'), { icon: 'save', onclick: () => save('save') }),
-      ready && kind !== 'pdf' && rewritable() && button(t(`remake.${kind}`), { kind: 'ghost', icon: 'retry', onclick: () => rewrite(id, 0, kind) }));
+      ready && rewritable() && button(t(`remake.${kind}`), { kind: 'ghost', icon: kind === 'pdf' ? 'image' : 'retry', onclick: () => rewrite(id, 0, kind) }));
   }
 
   const mute = kind === 'video' ? voiceWarning(id, 0, journey.language, () => view) : null;

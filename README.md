@@ -12,7 +12,8 @@ söylersin. Seçtiğin yapay zeka modeli buna göre bir yol çizer. Yoldaki her 
 
 1. **Ders videosu**: yapay zeka dersin anlatımını ve canlandırmasını o konuya özel yazar; konunun
    kendisini, insanları ve geçtiği yeri çizer. Video bilgisayarında oluşturulur.
-2. **Ders notu**: aynı dersin PDF'si. Uygulamada okunur, dışarıda açılır ya da kaydedilir.
+2. **Ders notu**: aynı dersin görselli PDF'si: kapak çizimi, şemalar, grafikler, zaman çizgileri. Uygulamada okunur,
+   dışarıda açılır ya da kaydedilir. Görselleri beğenmezsen yeniden çizdirebilirsin.
 3. **Oyun**: o konuya özel yazılan, sahnedeki ayarlarla oynanan birkaç turluk bir oyun. Yazılamazsa üç hazır
    oyundan biri dersin bilgileriyle kurulur: Sinyal Avı, Bellek Matrisi ya da Şifre Çözücü.
 4. **Quiz**: yedi soru türü, enerji hakkı ve puan.
@@ -28,6 +29,13 @@ Arayüz ve dersler Türkçe, İngilizce, Almanca, Rusça ve Çince kullanılabil
 | ![Basamak ekranı](docs/basamak.jpg) | ![Ders videosu](docs/video.jpg) |
 | ![Derse özel oyun](docs/oyun.jpg) | ![Quiz](docs/quiz.jpg) |
 | ![Kaynak seçeneği](docs/kaynak.jpg) | ![Açılış ekranı](docs/acilis.jpg) |
+
+## Terim listesi
+
+Her basamakta geçen yeni terimler, yabancı sözler, formüller, adlar ve tarihler yolculuğun **Terimler** listesinde
+toplanır. Listede arama yapabilir, türe göre süzebilir ve kendini denemek için anlamları gizleyebilirsin. **Quiz oluştur**
+düğmesi listeden quiz kurar: neyin sorulacağını ve kaç terim olacağını sen seçersin, en az bildiklerin önce gelir. Üç kez
+doğru bilinen terim öğrenilmiş sayılır. Bu quiz yapay zeka kullanmaz.
 
 ## Tek bir konu için video, oyun ya da PDF
 
@@ -176,6 +184,8 @@ src-tauri/src/      çekirdek (Rust)
   tts.rs, narration.rs, video.rs, mp4.rs  seslendirme ve video dosyası
   turkish.rs, reading.rs  uygulamayla gelen Türkçe sesler ve metnin okunuşu
   quiz.rs           soruların denetimi ve puanlama
+  terms.rs          terim listesi ve listeden quiz
+  pictures.rs       PDF görsellerinin denetimi ve çizime hazırlanması
   game.rs           oyun içeriğinin denetimi
   source.rs         kaynağa bağlı kalma: belgeyi bölme ve notu denetleme
 src-tauri/demo/     demo derslerinin metinleri, filmleri ve oyunları
@@ -236,6 +246,9 @@ programs made for that lesson; your computer tries them in a sandbox without acc
 draws the video itself. If a program cannot be repaired, built-in scenes and games take its place. Add your own documents and choose whether the
 lessons teach only what is in them, and all of it, or use them as a reference and add related knowledge. The interface
 and the lessons are available in English, Turkish, German, Russian and Chinese.
+
+The PDF has drawings, diagrams and charts. New terms, foreign words, formulas and names of every step are collected in a
+list, and you can make a quiz from that list without using the AI.
 
 You can also ask for a single **video**, **game** or **PDF** about one topic without starting a path. The small buttons
 around the main one let you choose its length, its level of detail and a style: lesson, story or questions for a video,
