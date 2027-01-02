@@ -5,6 +5,8 @@
 
 use serde::{Deserialize, Serialize};
 
+use crate::state::Piece;
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum Lang {
@@ -293,6 +295,83 @@ pub struct Attachment {
     pub pages: u32,
 }
 
+/// Yolculuk olmadan, tek bir konu hakkında yapılan parça.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Make {
+    Video,
+    Game,
+    Pdf,
+}
+
+/// Uzunluk ve ayrıntı için üç kademe.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Amount {
+    Low,
+    #[default]
+    Medium,
+    High,
+}
+
+/// Parçanın türüne özel seçim: videoda anlatım, oyunda zorluk, PDF'te belgenin türü.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Style {
+    Lesson,
+    Story,
+    Questions,
+    Easy,
+    Medium,
+    Hard,
+    Notes,
+    Summary,
+    Worksheet,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Solo {
+    pub kind: Make,
+    pub size: Amount,
+    pub detail: Amount,
+    pub style: Style,
+}
+
+impl Solo {
+    /// Seçim bu tür için mi?
+    pub fn fits(&self) -> bool {
+        use Style::*;
+        match self.kind {
+            Make::Video => matches!(self.style, Lesson | Story | Questions),
+            Make::Game => matches!(self.style, Easy | Medium | Hard),
+            Make::Pdf => matches!(self.style, Notes | Summary | Worksheet),
+        }
+    }
+
+    /// Yapılması gereken parçalar. Not her şeyin dayanağıdır.
+    pub fn pieces(&self) -> &'static [Piece] {
+        match self.kind {
+            Make::Video => &[Piece::Notes, Piece::Script, Piece::Voice],
+            Make::Game => &[Piece::Notes, Piece::Game],
+            Make::Pdf => &[Piece::Notes, Piece::Pdf],
+        }
+    }
+}
+
+#[derive(Debug, Clone, Deserialize)]
+pub struct SoloRequest {
+    pub topic: String,
+    #[serde(default)]
+    pub goal: String,
+    #[serde(default)]
+    pub files: Vec<std::path::PathBuf>,
+    #[serde(default)]
+    pub source_mode: SourceMode,
+    /// Konunun şimdiden ne kadar bilindiği.
+    pub level: u8,
+    pub solo: Solo,
+}
+
 /// Ders videosu ile ders notunun şu anki görünümü. Çizimler değişince bir artırılır.
 pub const LOOK: u32 = 3;
 
@@ -334,9 +413,17 @@ pub struct Journey {
     /// Dosyadan alındıysa yolculuğun ilk hazırlandığı cihazdaki kimliği.
     #[serde(default)]
     pub origin: Option<String>,
+    /// Yolculuk değil, tek basamaklı bir kayıt: bir konu hakkında yalnızca bu parça.
+    #[serde(default)]
+    pub solo: Option<Solo>,
 }
 
 impl Journey {
+    /// Her basamakta hazırlanan parçalar.
+    pub fn pieces(&self) -> &'static [Piece] {
+        self.solo.as_ref().map_or(&Piece::ALL, Solo::pieces)
+    }
+
     /// İlk basamak hep açıktır; sonrakiler bir önceki tamamlanınca açılır.
     pub fn unlocked(&self, stage: usize) -> bool {
         self.open
@@ -471,6 +558,9 @@ pub struct Notes {
     pub glossary: Vec<Term>,
     pub recap: Vec<String>,
     pub practice: Vec<String>,
+    /// Alıştırmaların cevapları; yalnızca çalışma kâğıdında.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub answers: Vec<String>,
 }
 
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]

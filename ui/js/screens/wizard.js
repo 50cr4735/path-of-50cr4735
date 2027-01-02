@@ -1,12 +1,13 @@
 // Yeni yolculuk: konu → belgeler → düzey → süre → özet. Soruları 50cr4735 sorar.
-import { h, s, icon, clamp } from '../dom.js';
-import { t as _t, explain, fileSize, has } from '../i18n.js';
+import { h, s, clamp } from '../dom.js';
+import { t as _t, has } from '../i18n.js';
 import { isTeacher } from '../roles.js';
 import { app, calm, go } from '../app.js';
-import { button, busy, choices, field, report, toast, trouble } from '../ui.js';
-import { call, on, onDrop } from '../api.js';
+import { button, busy, choices, field, trouble } from '../ui.js';
+import { call, on } from '../api.js';
 import { sfx } from '../audio.js';
 import { burst } from '../fx.js';
+import { fileList } from '../files.js';
 import { Companion } from '../companion.js';
 import { meter } from '../meter.js';
 import { modelName } from '../picker.js';
@@ -16,14 +17,11 @@ const t = (key, values) => (isTeacher() && has(`class.${key}`) ? _t(`class.${key
 
 const DAYS = [3, 7, 14, 30, 90, 180, 365];
 const MINUTES = [15, 30, 45, 60, 90, 120];
-const MAX_FILES = 10;
 const MAX_DAYS = 730;
 const STEPS = ['topic', 'files', 'level', 'time', 'summary'];
 const TIPS = 5;
 
 const daysText = (days) => (DAYS.includes(days) && days >= 7 ? t(`span.${days}`) : t('stat.days', { n: days }));
-
-const SOURCES = [['reference', 'globe'], ['strict', 'shield']];
 
 /** Belgelerin bırakıldığı veri yuvası: bacakları ve taranan çekirdeğiyle bir çip. */
 function slot() {
@@ -76,57 +74,29 @@ export function wizard({ draft, step = 0 } = {}) {
   }
 
   // ---- 2. Belgeler ----
-  function files() {
-    const list = h('ul', { class: 'file-list' });
-    // Yüklenen belgelere ne kadar bağlı kalınacağı yalnızca belge varken sorulur.
-    const mode = h('div', { class: 'source-mode' },
-      h('h3', null, t('source.title')),
-      choices(SOURCES.map(([id, name]) => [id, icon(name, 26), h('b', null, t(`source.${id}`)), h('small', null, t(`source.${id}.about`))]),
-        request.source_mode, (id) => { request.source_mode = id; }, { cls: 'sources', label: t('source.title') }));
+  function documents() {
     const why = h('p', { class: 'muted' }, t('wizard.files.why'));
     const chip = slot();
-    const zone = h('button', {
-      type: 'button', class: 'drop', onclick: async () => {
-        try { add(await call('pick_files')); } catch (error) { report(error); }
+    const files = fileList(request, {
+      title: t('source.title'),
+      about: (id) => t(`source.${id}.about`),
+      changed: (added) => {
+        const filled = request.files.length > 0;
+        zone.classList.toggle('filled', filled);
+        why.hidden = filled;
+        next.lastChild.textContent = filled ? t('common.next') : t('wizard.files.skip');
+        if (!added) return;
+        chip.classList.remove('reading');
+        void chip.getBoundingClientRect();
+        chip.classList.add('reading');
+        burst(chip, 'bit', 22, 260);
+        sfx('step');
       },
-    }, chip, h('b', null, t('wizard.files.drop')), h('small', null, t('wizard.files.kinds', { n: MAX_FILES })));
-
-    function add(checked) {
-      const fresh = checked.filter((file) => !request.files.some((old) => old.path === file.path));
-      for (const file of fresh.filter((f) => f.problem)) toast(`${file.name}: ${explain({ code: file.problem })}`, 'bad');
-      const good = fresh.filter((file) => !file.problem);
-      if (request.files.length + good.length > MAX_FILES) toast(t('wizard.files.limit', { n: MAX_FILES }), 'bad');
-      const room = good.slice(0, MAX_FILES - request.files.length);
-      if (!room.length) return;
-      request.files.push(...room);
-      chip.classList.remove('reading');
-      void chip.getBoundingClientRect();
-      chip.classList.add('reading');
-      burst(chip, 'bit', 22, 260);
-      sfx('step');
-      draw();
-    }
-
-    function draw() {
-      const filled = request.files.length > 0;
-      zone.classList.toggle('filled', filled);
-      mode.hidden = !filled;
-      why.hidden = filled;
-      list.replaceChildren(...request.files.map((file) => h('li', null,
-        icon(file.kind === 'image' ? 'image' : 'file'),
-        h('span', { class: 'grow name' }, file.name),
-        h('span', { class: 'small muted' }, fileSize(file.bytes)),
-        button('', { kind: 'ghost', icon: 'close', title: t('common.remove'), onclick: () => { request.files.splice(request.files.indexOf(file), 1); draw(); } }))));
-      next.lastChild.textContent = filled ? t('common.next') : t('wizard.files.skip');
-    }
-
-    onDrop(async (event) => {
-      zone.classList.toggle('over', event.type === 'enter' || event.type === 'over');
-      if (event.type !== 'drop') return;
-      try { add(await call('inspect_files', { paths: event.paths })); } catch (error) { report(error); }
-    }).then((stop) => { if (STEPS[at] === 'files' && zone.isConnected) stopDrop = stop; else stop(); });
-    draw();
-    return h('div', { class: 'files-step' }, zone, h('div', { class: 'files-side' }, why, list, mode));
+    });
+    const zone = h('button', { type: 'button', class: 'drop', onclick: files.pick }, chip, h('b', null, t('wizard.files.drop')), h('small', null, files.kinds()));
+    stopDrop = files.listen(zone);
+    files.draw();
+    return h('div', { class: 'files-step' }, zone, h('div', { class: 'files-side' }, why, files.list, files.mode));
   }
 
   // ---- 3. Düzey: üzerine tıklanan bir merdiven ----
@@ -228,7 +198,7 @@ export function wizard({ draft, step = 0 } = {}) {
     ];
   }
 
-  const PAGES = [topic, files, level, time, summary];
+  const PAGES = [topic, documents, level, time, summary];
   const problem = () => (at === 0 && !request.topic.trim() ? t('wizard.topic.empty') : '');
   const check = () => next.classList.toggle('waiting', Boolean(problem()));
 

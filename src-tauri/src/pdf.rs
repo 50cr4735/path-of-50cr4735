@@ -14,7 +14,7 @@ use typst::{Library, LibraryExt, World};
 use typst_layout::PagedDocument;
 
 use crate::error::{AppError, Code, Result};
-use crate::model::{Journey, Lang, Notes};
+use crate::model::{Journey, Lang, Notes, Style};
 
 pub struct Lesson {
     /// Yazdırılabilir, açık zeminli belge.
@@ -53,7 +53,7 @@ pub fn lesson(journey: &Journey, index: usize, notes: &Notes) -> Result<Lesson> 
 }
 
 fn labels(lang: Lang) -> Value {
-    let [stage, objectives, example, tip, recap, glossary, practice] = match lang {
+    let [stage, objectives, example, tip, recap, glossary, practice, answers] = match lang {
         Lang::En => [
             "Stage",
             "You will be able to",
@@ -62,20 +62,60 @@ fn labels(lang: Lang) -> Value {
             "Keep in mind",
             "Glossary",
             "Try it yourself",
+            "Answers",
         ],
-        Lang::Tr => {
-            ["Basamak", "Bu derste", "Örnek", "İpucu", "Aklında kalsın", "Sözlük", "Kendin dene"]
-        }
-        Lang::De => ["Stufe", "Lernziele", "Beispiel", "Tipp", "Zum Merken", "Glossar", "Zum Üben"],
-        Lang::Ru => {
-            ["Ступень", "Цели урока", "Пример", "Совет", "Запомни", "Словарь", "Упражнения"]
-        }
-        Lang::Zh => ["台阶", "学习目标", "示例", "提示", "记住这些", "词汇表", "动手练习"],
+        Lang::Tr => [
+            "Basamak",
+            "Bu derste",
+            "Örnek",
+            "İpucu",
+            "Aklında kalsın",
+            "Sözlük",
+            "Kendin dene",
+            "Cevaplar",
+        ],
+        Lang::De => [
+            "Stufe",
+            "Lernziele",
+            "Beispiel",
+            "Tipp",
+            "Zum Merken",
+            "Glossar",
+            "Zum Üben",
+            "Lösungen",
+        ],
+        Lang::Ru => [
+            "Ступень",
+            "Цели урока",
+            "Пример",
+            "Совет",
+            "Запомни",
+            "Словарь",
+            "Упражнения",
+            "Ответы",
+        ],
+        Lang::Zh => ["台阶", "学习目标", "示例", "提示", "记住这些", "词汇表", "动手练习", "答案"],
     };
     json!({
         "stage": stage, "objectives": objectives, "example": example, "tip": tip,
-        "recap": recap, "glossary": glossary, "practice": practice,
+        "recap": recap, "glossary": glossary, "practice": practice, "answers": answers,
     })
+}
+
+/// Tek başına yapılan belgenin kapağında basamak yerine yazan tür.
+fn kind_name(style: Style, lang: Lang) -> &'static str {
+    let [notes, summary, worksheet] = match lang {
+        Lang::En => ["Notes", "Summary", "Worksheet"],
+        Lang::Tr => ["Konu anlatımı", "Özet", "Çalışma kâğıdı"],
+        Lang::De => ["Skript", "Zusammenfassung", "Arbeitsblatt"],
+        Lang::Ru => ["Конспект", "Краткий обзор", "Рабочий лист"],
+        Lang::Zh => ["讲义", "摘要", "练习卷"],
+    };
+    match style {
+        Style::Summary => summary,
+        Style::Worksheet => worksheet,
+        _ => notes,
+    }
 }
 
 fn document_data(journey: &Journey, index: usize, notes: &Notes) -> Value {
@@ -87,18 +127,22 @@ fn document_data(journey: &Journey, index: usize, notes: &Notes) -> Value {
         .find(|u| (u.first_stage..u.first_stage + u.stage_count).contains(&index))
         .map(|u| u.title.as_str())
         .unwrap_or_default();
+    let title = if notes.title.trim().is_empty() { &stage.title } else { &notes.title };
     let inline = |text: &str| inline(&quotes(text, journey.language));
     let blocks = |text: &str| blocks(&quotes(text, journey.language));
     let lines = |items: &[String]| items.iter().map(|item| inline(item)).collect::<Vec<_>>();
     json!({
         "lang": journey.language.code(),
-        "title": if notes.title.trim().is_empty() { &stage.title } else { &notes.title },
-        "course": journey.title,
+        "title": title,
+        "course": if journey.solo.is_some() { title } else { &journey.title },
         "unit": unit,
-        "stage": format!(
-            "{} {} / {}",
-            labels["stage"].as_str().unwrap_or_default(), index + 1, journey.stages.len()
-        ),
+        "stage": match journey.solo {
+            Some(solo) => kind_name(solo.style, journey.language).to_string(),
+            None => format!(
+                "{} {} / {}",
+                labels["stage"].as_str().unwrap_or_default(), index + 1, journey.stages.len()
+            ),
+        },
         "labels": labels,
         "lead": inline(&notes.lead),
         "objectives": stage.objectives,
@@ -110,6 +154,7 @@ fn document_data(journey: &Journey, index: usize, notes: &Notes) -> Value {
         })).collect::<Vec<_>>(),
         "recap": lines(&notes.recap),
         "practice": lines(&notes.practice),
+        "answers": lines(&notes.answers),
         "glossary": notes.glossary.iter()
             .map(|g| json!({"term": g.term, "meaning": inline(&g.meaning)}))
             .collect::<Vec<_>>(),
@@ -491,6 +536,7 @@ mod tests {
             audience: None,
             open: false,
             origin: None,
+            solo: None,
         };
         let section = Section {
             heading: title.into(),
@@ -505,6 +551,7 @@ mod tests {
             glossary: vec![Term { term: title.into(), meaning: body.into() }],
             recap: vec![body.into()],
             practice: vec![body.into()],
+            ..Default::default()
         };
         (journey, notes)
     }
@@ -531,6 +578,21 @@ mod tests {
             assert!(text.contains(title), "{lang:?}: {text}");
         }
     }
+
+    #[test]
+    fn a_worksheet_names_itself_and_ends_with_its_answers() {
+        use crate::model::{Amount, Make, Solo};
+        let (mut journey, mut notes) = sample(Lang::Tr, "Kesirler", "Bir bütünün parçaları.");
+        let size = Amount::Medium;
+        journey.solo = Some(Solo { kind: Make::Pdf, size, detail: size, style: Style::Worksheet });
+        notes.answers = vec!["Yanıt üç bölü dört.".into()];
+        let made = lesson(&journey, 0, &notes).unwrap();
+        let sheets = pdf_extract::extract_text_from_mem_by_pages(&made.pdf).unwrap();
+        assert!(sheets[0].contains("Çalışma kâğıdı") && !sheets[0].contains("Basamak"));
+        assert!(sheets.last().unwrap().contains("Yanıt üç bölü dört."));
+        assert!(!sheets[sheets.len() - 2].contains("Yanıt üç"), "cevaplar ayri sayfada olmali");
+    }
+
     /// Şablonu gözle denetlemek için: `POS_SAMPLES=<klasör> cargo test samples -- --ignored`
     /// Klasörde `notes.json` varsa Türkçe örnek ondan dizilir.
     #[test]

@@ -7,6 +7,7 @@ import { mode } from './screens/mode.js';
 import { gate } from './screens/gate.js';
 import { home } from './screens/home.js';
 import { wizard } from './screens/wizard.js';
+import { make } from './screens/make.js';
 import { path } from './screens/path.js';
 import { stage } from './screens/stage.js';
 import { video } from './screens/video.js';
@@ -21,7 +22,7 @@ import { startChat } from './chat.js';
 import { startCourses } from './course.js';
 import { startMaker } from './share.js';
 
-for (const [name, make] of Object.entries({ mode, gate, home, wizard, path, stage, video, notes, game, quiz, task })) register(name, make);
+for (const [name, maker] of Object.entries({ mode, gate, home, wizard, make, path, stage, video, notes, game, quiz, task })) register(name, maker);
 
 // Tarayıcı motoru sese ancak ilk dokunuştan sonra izin verir.
 addEventListener('pointerdown', unlock);

@@ -217,7 +217,7 @@ input[type=range] { width: 100%; accent-color: var(--teal); height: 1.6rem; }
 .chat-body.over { outline: 2px dashed var(--cyan); outline-offset: .8rem; border-radius: 8px; }
 .chat-dock { position: fixed; inset: auto 1.5rem 1.4rem auto; z-index: 5; animation: arrive .4s var(--out); }
 .chat-dock.top { inset: 1.2rem 1.5rem auto auto; }
-.chat-dock.mid { inset: 1.2rem 0 auto; width: max-content; margin-inline: auto; }
+.chat-dock.mid { inset: 68vh 0 auto; width: max-content; margin-inline: auto; }
 
 /* ---- Üst çubuk ---- */
 .topbar { position: absolute; inset: 0 0 auto; z-index: 5; display: flex; align-items: center; gap: .8rem; padding: 1.1rem 1.5rem; }

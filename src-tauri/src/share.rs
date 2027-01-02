@@ -21,7 +21,7 @@ use zip::write::SimpleFileOptions;
 use zip::{CompressionMethod, ZipArchive, ZipWriter};
 
 use crate::error::{AppError, Code, Result};
-use crate::model::{Game, Journey, Notes, Script, SourceMode, Task, Voice};
+use crate::model::{Game, Journey, Make, Notes, Script, Solo, SourceMode, Task, Voice};
 use crate::plan;
 use crate::quiz::Question;
 use crate::state::Piece;
@@ -56,6 +56,14 @@ struct Course {
 pub fn is_ready(store: &Store, id: &str, stage: usize) -> bool {
     store.stage_dir(id, stage).is_ok_and(|dir| {
         Piece::ALL.iter().all(|piece| dir.join(piece.file()).is_file()) && dir.join(TASK).is_file()
+    })
+}
+
+/// Tek başına yapılan parça açılabilir mi? Videonun filmi de çizilmiş olmalıdır.
+pub fn is_made(store: &Store, id: &str, solo: &Solo) -> bool {
+    store.stage_dir(id, 0).is_ok_and(|dir| {
+        solo.pieces().iter().all(|piece| dir.join(piece.file()).is_file())
+            && (solo.kind != Make::Video || dir.join(video::FILE).is_file())
     })
 }
 
@@ -479,6 +487,7 @@ impl Journey {
         self.goal.clear();
         self.attachments.clear();
         self.audience = None;
+        self.solo = None;
         self.origin = None;
         self.open = false;
         self.xp = 0;

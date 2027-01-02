@@ -38,7 +38,7 @@ export async function video({ id, stage }) {
 
   // ---- Video henüz yokken ----
 
-  const skip = button(t('terminal.skip.video'), {
+  const skip = !journey.solo && button(t('terminal.skip.video'), {
     kind: 'ghost',
     onclick: async () => { try { await earn('complete_part', { id, stage, part: 'video' }); go('stage', { id, stage }); } catch (error) { report(error); } },
   });
@@ -47,7 +47,7 @@ export async function video({ id, stage }) {
     const canvas = h('canvas', { class: 'preview', width: 960, height: 540, 'aria-hidden': 'true' });
     const progress = meter(30, t('theater.drawing'));
     const percent = h('b');
-    const caption = h('div', { class: 'workshop' }, h('h2', null, t('theater.drawing'), ' ', percent), progress, h('p', { class: 'muted' }, t('theater.drawing.text')));
+    const caption = h('div', { class: 'workshop' }, h('h2', null, t(journey.solo ? 'made.working.video' : 'theater.drawing'), ' ', percent), progress, h('p', { class: 'muted' }, t(journey.solo ? 'made.leave' : 'theater.drawing.text')));
     frame.replaceChildren(canvas);
     player.append(caption);
     const update = async ({ detail } = {}) => {
@@ -197,11 +197,11 @@ export async function video({ id, stage }) {
     let reward;
     try { reward = await earn('complete_part', { id, stage, part: 'video' }); } catch (error) { report(error); return; }
     const after = reward.journey.stages[stage];
-    const next = PARTS.find(({ done }) => !after[done])?.id;
+    const next = !journey.solo && PARTS.find(({ done }) => !after[done])?.id;
     const xp = h('b', null, '+0');
     const prize = reward.gained > 0 && h('div', { class: 'prize' }, icon('core', 40), xp);
     curtain.replaceChildren(...[
-      h('h2', null, t('theater.end')), prize,
+      h('h2', null, t(journey.solo ? 'made.end' : 'theater.end')), prize,
       h('div', { class: 'row center' },
         button(t('theater.again'), { icon: 'retry', onclick: () => { film.currentTime = 0; play(true); } }),
         next ? button(t(`theater.next.${next}`), { kind: 'primary big', icon: 'next', onclick: () => go(next, { id, stage }) })

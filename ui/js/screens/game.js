@@ -166,7 +166,7 @@ export async function game({ id, stage }) {
     info.game_done = true;
     tries = 0;
     const gained = h('b', null, '+0'), flawless = tally.wrong === 0;
-    const next = PARTS.find(({ id: part, done }) => part !== 'game' && !reward.journey.stages[stage][done])?.id;
+    const next = !journey.solo && PARTS.find(({ id: part, done }) => part !== 'game' && !reward.journey.stages[stage][done])?.id;
     combo.hidden = true;
     const extra = kind === 'memory' ? [tally.moves, t('game.moves')] : [tally.best, t('quiz.best')];
     arena.replaceChildren(h('section', { class: 'game-end' },

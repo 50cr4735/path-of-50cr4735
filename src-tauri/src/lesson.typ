@@ -230,3 +230,15 @@
     })
   }))
 }
+
+// Cevaplar ayrı sayfadadır: önce bakmadan çözülebilsin.
+#if d.answers.len() > 0 {
+  pagebreak()
+  row(tag(l.answers, faint), for (i, a) in d.answers.enumerate() {
+    block(breakable: false, below: 4.5mm, grid(
+      columns: (1.9em, 1fr),
+      text(font: mono, size: 0.92em, fill: accent, weight: "bold")[#(i + 1).],
+      inline(a),
+    ))
+  })
+}

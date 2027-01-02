@@ -23,6 +23,11 @@ export const chatting = () => app.settings.provider === 'chat';
 /** Basamağın cevap bekleyen istekleri. */
 export const asking = (journey, stage) => asks.filter(({ place }) => place?.journey === journey && place.stage === stage);
 
+/** Parça kullanıcının sohbetinden cevap mı bekliyor? `step`: parçanın o anki adımı. */
+export const awaits = (journey, stage, piece, step) => asking(journey, stage).some(({ name }) => (name === 'repair'
+  ? step === 'polishing'
+  : ({ lesson: 'notes', solo: 'notes', film: 'script', play: 'game', assessment: 'quiz' }[name] ?? name) === piece));
+
 /** Açık ekranın beklediği istekler; yeni yolculuk ile görevin basamağı yazmaz. */
 function wanted() {
   const { name, params } = screen();
@@ -90,7 +95,7 @@ function content(ask, rest, close) {
     ask.place && h('p', { class: 'chat-place' }, ask.place.title),
     ask.fault
       ? h('p', { class: 'trouble', role: 'alert' }, t(`chat.fault.${ask.fault}`))
-      : ask.programs ? h('p', { class: 'muted' }, t('chat.about.whole')) : has(`chat.about.${ask.name}`) && h('p', { class: 'muted' }, t(`chat.about.${ask.name}`)),
+      : ask.programs && ask.name === 'lesson' ? h('p', { class: 'muted' }, t('chat.about.whole')) : has(`chat.about.${ask.name}`) && h('p', { class: 'muted' }, t(`chat.about.${ask.name}`)),
     h('ol', { class: 'chat-steps' }, steps),
     h('div', { class: 'chat-else' }, h('p', { class: 'small muted' }, t('chat.else')), paste, pick),
     rest > 0 && h('p', { class: 'small muted' }, t('chat.more', { n: rest })),
@@ -163,7 +168,7 @@ function remind() {
   const { name } = screen();
   const busyCorner = ['wizard', 'task'].includes(name);
   dock.classList.toggle('top', busyCorner);
-  // Ana ekranda altta yolculuk kartları var.
+  // Ana ekranda altta kartlar, üstte portalın çevresindeki düğmeler var; aralarında durur.
   dock.classList.toggle('mid', name === 'home');
   dock.hidden = Boolean(redraw) || !(busyCorner ? wanted() : asks).length || !(busyCorner || ['home', 'path', 'stage'].includes(name));
 }

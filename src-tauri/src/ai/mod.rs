@@ -40,9 +40,9 @@ pub struct Request {
     pub shared: usize,
     /// Baştan kaç parçanın aynı konuşmada zaten söylendiği; yalnızca sohbet modu kullanır.
     pub said: usize,
-    /// Cevapta JSON'un yanında dersin filmi ile oyunu da istenir; yalnızca sohbet modu kullanır.
-    pub programs: bool,
-    /// İşin adı: lesson, plan, transcript, notes, audit, script, film, play, repair, game, assessment,
+    /// Cevapta JSON'un yanında istenen programlar; yalnızca sohbet modu kullanır.
+    pub programs: &'static [studio::Kind],
+    /// İşin adı: lesson, solo, plan, transcript, notes, audit, script, film, play, repair, game, assessment,
     /// review.
     pub name: &'static str,
     pub schema: Value,

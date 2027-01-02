@@ -18,7 +18,7 @@ const MAX_BYTES: u64 = 32 * 1024 * 1024;
 /// Bir belgeden saklanan en fazla metin.
 const MAX_CHARS: usize = 2_000_000;
 /// Yol planlanırken modele gönderilen toplam belge metni.
-const PLAN_CHARS: usize = 120_000;
+pub const PLAN_CHARS: usize = 120_000;
 /// Bu sayıya kadar olan PDF'ler çizimleriyle birlikte, dosya olarak gönderilir.
 const NATIVE_PDF_PAGES: u32 = 20;
 const NATIVE_PDF_BYTES: u64 = 20 * 1024 * 1024;

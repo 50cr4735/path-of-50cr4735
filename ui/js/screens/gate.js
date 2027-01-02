@@ -152,7 +152,7 @@ export function gate({ edit = false, draft, role } = {}) {
 
   /** Geri dönen kullanıcıya formu yeniden doldurtmadan devam ettirir. */
   function welcome() {
-    const open = app.journeys.find((j) => !j.open && j.done < j.stages);
+    const open = app.journeys.find((j) => !j.open && !j.solo && j.done < j.stages);
     const resume = button(open ? t('gate.resume') : t('gate.enter'), {
       kind: 'primary big', icon: 'next',
       onclick: () => { sfx('journey'); return open ? go('path', { id: open.id }) : go('home'); },

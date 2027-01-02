@@ -64,6 +64,30 @@
 .stage-side { padding: 0 1.8rem; height: min(15.5rem, 27.5vh); pointer-events: none; }
 .stage-side .bubble { bottom: 44%; max-width: min(40rem, 58vw); font-size: 1.14rem; }
 
+/* ---- Tek parçanın ekranı ---- */
+/* 50cr4735 burada köşede durur, ortadaki parçanın yerini daraltmaz. */
+.made .stage-side { position: absolute; inset: auto 0 0; }
+.made .stage-side .bubble { bottom: 100%; max-width: min(17rem, 24vw); font-size: 1.05rem; }
+.made-main { display: grid; grid-auto-rows: max-content; justify-items: center; align-content: safe center; gap: 1.1rem; padding: 1rem 2rem 0; min-height: 0; overflow: auto; }
+.made-screen { grid-template-rows: auto auto; width: min(27rem, 50vh, 86vw); }
+.made-screen.failed { width: min(20rem, 32vh, 86vw); }
+.made-screen .terminal-screen { height: auto; aspect-ratio: 16 / 10; }
+.made-screen .terminal-state { margin-top: .7rem; font-size: 1.08rem; min-height: 0; }
+.made-screen .hologram { width: 42%; }
+.made-steps { list-style: none; padding: 0; display: flex; flex-wrap: wrap; justify-content: center; gap: .5rem 1.7rem; }
+.made-steps[hidden] { display: none; }
+.made-steps li { display: grid; grid-template-columns: auto auto; column-gap: .5rem; align-items: center; color: var(--faint); }
+.made-steps i { width: 1.35rem; height: 1.35rem; display: grid; place-items: center; border-radius: 50%; border: 2px solid currentColor; }
+.made-steps b { font-weight: 600; }
+.made-steps small { grid-column: 2; min-height: 1.5em; color: var(--muted); }
+.made-steps .ready { color: var(--ok); } .made-steps .failed { color: var(--danger); }
+.made-steps .working { color: var(--tint); }
+.made-steps .working i { border-color: var(--cyan); border-right-color: transparent; animation: made-turn 1s linear infinite; }
+.made-steps .link { padding: 0; color: var(--cyan); text-decoration: underline; }
+.made-foot { display: grid; justify-items: center; gap: .7rem; }
+.made-foot .row { flex-wrap: wrap; }
+@keyframes made-turn { to { rotate: 1turn; } }
+
 /* ---- Ders notu ---- */
 .reader, .theater { display: grid; grid-template-rows: auto 1fr; }
 .reader .topbar, .theater .topbar { position: static; padding-block: .7rem; }

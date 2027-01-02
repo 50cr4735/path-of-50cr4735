@@ -10,10 +10,10 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
 use super::prompts::{
-    Course, Material, list, notes_text, object, stage_context, stage_request, text,
+    self, Course, Material, list, notes_text, object, stage_context, stage_request, text,
 };
 use super::{Part, Request};
-use crate::model::{Foreign, Journey, Notes, Profile};
+use crate::model::{Amount, Foreign, Journey, Make, Notes, Profile, Solo, Style};
 
 const KIT: &str = include_str!("studio/kit.md");
 
@@ -74,6 +74,9 @@ pub struct Line {
 /// Filmin istenen süresi, saniye. Yalnızca kaynağa bağlı derste not uzadıkça film de uzar,
 /// çünkü belgede yazan hiçbir şey atlanmaz.
 pub fn length(journey: &Journey, notes: &Notes) -> (u32, u32) {
+    if let Some(solo) = journey.solo {
+        return solo_length(solo.size);
+    }
     if Course::from(journey).material != Material::Strict {
         return (80, 130);
     }
@@ -81,8 +84,93 @@ pub fn length(journey: &Journey, notes: &Notes) -> (u32, u32) {
     ((sections * 18).clamp(80, 200), (sections * 30).clamp(130, 320))
 }
 
+/// Tek başına istenen videonun süresi: yaklaşık bir, iki ya da dört dakika.
+fn solo_length(size: Amount) -> (u32, u32) {
+    match size {
+        Amount::Low => (45, 75),
+        Amount::Medium => (100, 150),
+        Amount::High => (200, 290),
+    }
+}
+
+/// Yolculuk olmadan istenen film ya da oyun. Öğrencinin elinde başka bir şey yoktur.
+fn solo_task(solo: &Solo, journey: &Journey) -> String {
+    let language = journey.language.prompt_name();
+    let bound = if Course::from(journey).material.is_bound() {
+        "
+- Everything shown, said or asked comes from the notes: no other facts, figures, examples or \
+comparisons."
+    } else {
+        ""
+    };
+    if solo.kind == Make::Game {
+        let (rounds, kinds) = match solo.size {
+            Amount::Low => ("3 or 4", "two"),
+            Amount::Medium => ("5 or 6", "three"),
+            Amount::High => ("7 or 8", "three"),
+        };
+        let level = match solo.style {
+            Style::Easy => {
+                "easy: one idea at a time, few choices, generous tolerances, and hints that show \
+the way"
+            }
+            Style::Hard => {
+                "hard: after a short warm-up the rounds combine several ideas, the choices are \
+close to each other, tolerances are tight, and hints only point in the right direction"
+            }
+            _ => "medium: it starts easy and ends with a round that takes some thought",
+        };
+        return format!(
+            "Write a game about the subject that stands on its own: {rounds} rounds (this number \
+replaces the one given with the rules of the kit) with at least {kinds} different kinds of controls.
+
+- The player has seen no lesson and no notes. What a round needs is in the intro, in its goal or \
+in the picture, and can be found out by trying; the explanation after it makes the idea clear.
+- Difficulty: {level}.
+- Together the rounds cover the main ideas of the notes.{bound}
+- Everything the player reads is in {language}: title, intro, goals, labels, options, hints, \
+explanations, units.
+- intro: one or two sentences on what the scene is and what to do with it.
+
+Decide first which rule or ability the player should get a feeling for, and which scene lets them \
+try it out. Then plan the rounds and check the answer of each one."
+        );
+    }
+    let (from, to) = solo_length(solo.size);
+    let chapters = match solo.size {
+        Amount::Low => "4 or 5",
+        Amount::Medium => "6 to 8",
+        Amount::High => "9 to 12",
+    };
+    let telling = prompts::telling(journey).map(|how| format!("\n- {how}")).unwrap_or_default();
+    format!(
+        "Write a film about the subject that stands on its own: {from} to {to} seconds, told in \
+{least} to {most} calls of stage.say and in {chapters} chapters.
+
+- The film is all the learner gets; they never see the notes. It has to be understood without \
+them, and it ends with the one thing worth remembering.
+- It is as detailed as the learner asked for and as long as stated here. Leave out what does not \
+fit instead of rushing.{telling}{bound}
+- Everything the learner hears or sees is in {language}: narration, labels, the title, chapter \
+names, units.
+- Numbers, names and dates agree with the notes. A figure that only illustrates something is \
+called an example.
+- The narration speaks to the learner directly. It uses their first name at most once and never \
+says your own name.
+
+Decide four things before you write: the question that leads the film, the place where it \
+happens, the one model or scene that carries the film, and what moves during each sentence. Then \
+work out the positions.",
+        least = from / 7,
+        most = to / 7,
+    )
+}
+
 /// Programdan ne beklendiği. `notes`: aynı cevapta yazılacaksa henüz yoktur.
 fn task(kind: Kind, journey: &Journey, notes: Option<&Notes>) -> String {
+    if let Some(solo) = &journey.solo {
+        return solo_task(solo, journey);
+    }
     let strict = Course::from(journey).material == Material::Strict;
     let language = journey.language.prompt_name();
     match kind {
@@ -203,7 +291,25 @@ care as if each of them were the only thing asked for.
         film = task(Kind::Film, journey, None),
         game = task(Kind::Game, journey, None),
     )));
-    request.programs = true;
+    request.programs = &[Kind::Film, Kind::Game];
+    request
+}
+
+/// Tek parçanın sohbetteki isteği: notu ve (isteniyorsa) programı aynı cevapta gelir.
+pub fn solo(profile: &Profile, journey: &Journey, material: Vec<Part>, animated: bool) -> Request {
+    let mut request = prompts::solo(profile, journey, material, animated);
+    let (kind, programs): (_, &'static [Kind]) = match journey.solo.map(|solo| solo.kind) {
+        Some(Make::Video) if animated => (Kind::Film, &[Kind::Film]),
+        Some(Make::Game) if animated => (Kind::Game, &[Kind::Game]),
+        _ => return request,
+    };
+    request.parts.insert(0, Part::Text(kind.guide()));
+    request.parts.push(Part::Text(format!(
+        "The same reply also holds a program, written with the kit described at the beginning. It \
+is made from the notes you have just written.\n\n{}",
+        task(kind, journey, None)
+    )));
+    request.programs = programs;
     request
 }
 
@@ -368,7 +474,7 @@ passage that occurs exactly once: {find:?}",
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::ai::prompts::tests::{journey, walk, with_material};
+    use crate::ai::prompts::tests::{alone, journey, walk, with_material};
     use crate::model::{Section, SourceMode};
 
     fn joined(request: &Request) -> String {
@@ -406,7 +512,7 @@ mod tests {
             let lesson = crate::ai::prompts::lesson(&Profile::default(), &journey, 1, "", None);
             let request = with_lesson(lesson, &journey);
             let text = joined(&request);
-            assert!(request.programs && text.starts_with(KIT));
+            assert!(request.programs.len() == 2 && text.starts_with(KIT));
             for part in
                 ["function* film(stage)", "function game(stage)", "# The program of the game"]
             {
@@ -422,6 +528,31 @@ mod tests {
         let parts = first.parts.len();
         let missing = still_missing(Kind::Game, first);
         assert_eq!((missing.said, missing.parts.len()), (parts, parts + 1));
+    }
+
+    #[test]
+    fn a_single_piece_follows_the_chosen_size_and_style() {
+        let profile = Profile::default();
+        let video = alone(Make::Video, Amount::High, Style::Story);
+        assert_eq!(length(&video, &notes(3)), (200, 290));
+        let text = joined(&write(Kind::Film, &profile, &video, 0, &notes(3)));
+        assert!(text.contains("200 to 290 seconds") && text.contains("as one story"));
+        assert!(!text.contains("reads the notes after the film"));
+        let game = alone(Make::Game, Amount::Low, Style::Hard);
+        let text = joined(&write(Kind::Game, &profile, &game, 0, &notes(3)));
+        assert!(text.contains("3 or 4 rounds") && text.contains("Difficulty: hard"));
+        assert!(!text.contains("its quiz"));
+
+        // Sohbette not ile program tek cevapta gelir; PDF için program yoktur.
+        let request = solo(&profile, &video, vec![], true);
+        assert_eq!((request.name, request.programs), ("solo", &[Kind::Film][..]));
+        walk(&request.schema, 1);
+        assert!(joined(&request).contains("function* film(stage)"));
+        assert!(!joined(&request).contains("function game(stage)"));
+        let plain = solo(&profile, &game, vec![], false);
+        assert!(plain.programs.is_empty() && plain.schema["properties"]["game"].is_object());
+        let paper = solo(&profile, &alone(Make::Pdf, Amount::Low, Style::Notes), vec![], true);
+        assert_eq!(paper.schema["properties"].as_object().unwrap().len(), 1);
     }
 
     #[test]

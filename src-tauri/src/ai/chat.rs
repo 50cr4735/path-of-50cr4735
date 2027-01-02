@@ -221,7 +221,7 @@ impl Desk {
                 tries: 0,
                 long: whole.chars().count() > LONG,
                 follows,
-                programs: request.programs,
+                programs: !request.programs.is_empty(),
             },
             text: if follows { written(request, request.said) } else { whole.clone() },
             whole,
@@ -357,24 +357,29 @@ fn how(request: &Request) -> String {
 in that block and nothing else. {IN_CHAT}"
         );
     }
-    if request.programs {
+    if !request.programs.is_empty() {
+        let programs: String = request
+            .programs
+            .iter()
+            .map(|kind| match kind {
+                studio::Kind::Film => format!("{FILM}\n(the whole program of the film)\n"),
+                studio::Kind::Game => format!("{GAME}\n(the whole program of the game)\n"),
+            })
+            .collect();
+        let both = if request.programs.len() > 1 { "both programs" } else { "the program" };
         return format!(
             "How to reply: with one single ```text code block and nothing else. In it stand the \
-lesson and both programs, one after the other, below four marker lines that you copy exactly:
+JSON object and {both}, one after the other, below marker lines that you copy exactly:
 
 ```text
 {LESSON}
 (one complete JSON object)
-{FILM}
-(the whole program of the film)
-{GAME}
-(the whole program of the game)
-{END}
+{programs}{END}
 ```
 
 {IN_REPLY} Write all of it out; never shorten a part or point to something above. The JSON object \
-fits the schema below. Inside its strings write a line break as \\n and a double quote as \\\". The \
-programs are plain JavaScript, not JSON.\n{}",
+fits the schema below. Inside its strings write a line break as \\n and a double quote as \\\". What \
+stands below the other markers is plain JavaScript, not JSON.\n{}",
             request.schema
         );
     }
@@ -440,15 +445,13 @@ ask for the rest. {IN_CHAT}",
         Err((fault, reason)) => return Err((fault, again(&reason))),
     };
     for (name, field) in value {
-        if fields.contains(&&name) || request.programs && matches!(&*name, "film" | "play") {
+        if fields.contains(&&name) || programs(request).any(|program| program == name) {
             known.insert(name, field);
         }
     }
-    if request.programs {
-        // Eksik program dersi bekletmez, sonra ayrıca istenir.
-        for name in ["film", "play"] {
-            known.entry(name).or_insert_with(|| "".into());
-        }
+    // Eksik program dersi bekletmez, sonra ayrıca istenir.
+    for name in programs(request) {
+        known.entry(name).or_insert_with(|| "".into());
     }
     let reason = match serde_json::from_value::<T>(Value::Object(known.clone())) {
         Ok(mut value) => match check(&mut value) {
@@ -476,6 +479,14 @@ fn list(names: &[&String]) -> String {
     names.iter().map(|name| format!("`{name}`")).collect::<Vec<_>>().join(", ")
 }
 
+/// Cevapta istenen programların alanları.
+fn programs(request: &Request) -> impl Iterator<Item = &'static str> {
+    request.programs.iter().map(|kind| match kind {
+        studio::Kind::Film => "film",
+        studio::Kind::Game => "play",
+    })
+}
+
 fn fields(request: &Request) -> Vec<&String> {
     request.schema["properties"].as_object().into_iter().flat_map(Map::keys).collect()
 }
@@ -496,7 +507,7 @@ fn object(
     }
     let mut found = Map::new();
     let mut body = text.to_string();
-    if let Some(sections) = request.programs.then(|| Sections::find(text)).flatten() {
+    if let Some(sections) = (!request.programs.is_empty()).then(|| Sections::find(text)).flatten() {
         for (name, code) in [("film", sections.film), ("play", sections.play)] {
             if let Some(code) = code {
                 found.insert(name.into(), code.into());
@@ -740,7 +751,10 @@ mod tests {
 
     /// Dersi, filmi ve oyunu tek cevapta isteyen istek.
     fn together() -> Request {
-        Request { programs: true, ..request("lesson", &["a", "b"]) }
+        Request {
+            programs: &[studio::Kind::Film, studio::Kind::Game],
+            ..request("lesson", &["a", "b"])
+        }
     }
 
     fn code(name: &str) -> String {

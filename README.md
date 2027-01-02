@@ -29,6 +29,21 @@ Arayüz ve dersler Türkçe, İngilizce, Almanca, Rusça ve Çince kullanılabil
 | ![Derse özel oyun](docs/oyun.jpg) | ![Quiz](docs/quiz.jpg) |
 | ![Kaynak seçeneği](docs/kaynak.jpg) | ![Açılış ekranı](docs/acilis.jpg) |
 
+## Tek bir konu için video, oyun ya da PDF
+
+Yolculuk başlatmadan da bir konu hakkında tek bir parça yaptırabilirsin. Ana ekrandaki büyük düğmenin çevresinde
+bunun için üç küçük düğme vardır. Konuyu, özel isteklerini, konuyu ne kadar bildiğini ve istersen belgelerini verirsin;
+ayrıntıyı (sade, dengeli, derin) ve uzunluğu (kısa, orta, uzun) sen seçersin:
+
+| | Uzunluk | Türe özel seçim |
+|---|---|---|
+| **Video** | yaklaşık 1, 2 ya da 4 dakika | ders gibi, hikâye gibi ya da soru cevapla anlatım |
+| **Oyun** | 3-4, 5-6 ya da 7-8 tur | kolay, dengeli ya da zor |
+| **PDF** | 2-3, 4-5 ya da 7-9 bölüm | konu anlatımı, özet ya da cevapları son sayfada olan çalışma kâğıdı |
+
+Bunlar ana ekranda **Oluşturdukların** listesinde durur. Puan kazandırmaz, ders dosyasıyla paylaşılmaz; videoyu ve PDF'i
+bilgisayarına kaydedebilirsin.
+
 ## Derse özel canlandırma ve oyun
 
 Yapay zeka, videonun canlandırmasını ve oyunu küçük birer program olarak yazar. Çizim takımı uygulamayla birlikte
@@ -221,6 +236,10 @@ programs made for that lesson; your computer tries them in a sandbox without acc
 draws the video itself. If a program cannot be repaired, built-in scenes and games take its place. Add your own documents and choose whether the
 lessons teach only what is in them, and all of it, or use them as a reference and add related knowledge. The interface
 and the lessons are available in English, Turkish, German, Russian and Chinese.
+
+You can also ask for a single **video**, **game** or **PDF** about one topic without starting a path. The small buttons
+around the main one let you choose its length, its level of detail and a style: lesson, story or questions for a video,
+the difficulty of a game, and notes, a summary or a worksheet with answers for a PDF.
 
 On first launch you choose how to use the app. **Student** asks only for a name and opens lesson files from a teacher,
 without any AI account. **Teacher** asks about the class (level, ages, interests), writes the lessons for it and shares them.

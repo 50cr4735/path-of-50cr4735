@@ -110,7 +110,7 @@ class Factory extends EventTarget {
     }));
     const { script, voice } = view, buffers = clips.filter(Boolean).map((clip) => clip.buffer);
     const words = await loadWords(info.language ?? language());
-    const labels = { step: words['path.step'].replace('{n}', stage + 1), example: words['video.example'] };
+    const labels = { step: info.solo ? words['make.kind.video'] : words['path.step'].replace('{n}', stage + 1), example: words['video.example'] };
     // Ekran kartı yeni sıfırlandıysa portre filmde donuk kalmasın.
     await (await loadPortrait()).revive();
     const upload = await call('video_begin', { id: journey, stage });

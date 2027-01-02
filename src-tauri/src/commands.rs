@@ -21,7 +21,8 @@ use crate::attach::{self, FileCheck};
 use crate::error::{AppError, Code, Result};
 use crate::model::{
     Audience, CriterionResult, Game, Journey, JourneyRequest, Lang, Notes, Profile, ProviderId,
-    Role, Script, Settings, SourceMode, StageProgress, Task, TaskAttempt, Unit, Verdict, Voice,
+    Role, Script, Settings, Solo, SoloRequest, SourceMode, StageProgress, Task, TaskAttempt, Unit,
+    Verdict, Voice,
 };
 use crate::quiz::{AnswerResult, Question, QuizSession, QuizState};
 use crate::rehearsal::Trial;
@@ -67,6 +68,9 @@ pub struct JourneyCard {
     open: bool,
     imported: bool,
     next: String,
+    /// Yolculuk değil, tek başına yapılmış video, oyun ya da PDF.
+    solo: Option<Solo>,
+    preparing: bool,
 }
 
 #[derive(Serialize)]
@@ -105,6 +109,8 @@ fn cards(state: &State) -> Vec<JourneyCard> {
             ready: ready(state, &journey).into_iter().filter(|&ready| ready).count(),
             open: journey.open,
             imported: journey.origin.is_some(),
+            solo: journey.solo,
+            preparing: state.is_preparing(&journey.id),
             stages: journey.stages.len(),
             id: journey.id,
             title: journey.title,
@@ -118,6 +124,9 @@ fn cards(state: &State) -> Vec<JourneyCard> {
 
 /// Basamakların hangilerinin dersi hazır?
 fn ready(state: &State, journey: &Journey) -> Vec<bool> {
+    if let Some(solo) = &journey.solo {
+        return vec![share::is_made(&state.store, &journey.id, solo)];
+    }
     // Öğretmenin kendi yolunda "hazır", paylaşılabilir demektir; alınan dosyada film sonradan çizilir.
     let ready = if journey.open && journey.origin.is_none() {
         share::is_shareable
@@ -301,6 +310,7 @@ pub struct JourneyView {
     completed: bool,
     open: bool,
     imported: bool,
+    solo: Option<Solo>,
 }
 
 impl JourneyView {
@@ -362,6 +372,7 @@ impl JourneyView {
             completed: journey.completed_at.is_some(),
             open: journey.open,
             imported: journey.origin.is_some(),
+            solo: journey.solo,
         }
     }
 }
@@ -419,6 +430,14 @@ pub async fn create_journey(app: AppHandle, request: JourneyRequest) -> Result<J
     // Kullanıcı yola bakarken ilk ders hazırlanmaya başlar.
     jobs::prepare(&app, &journey.id, 0);
     Ok(JourneyView::new(&app.state::<State>(), journey))
+}
+
+/// Yolculuk olmadan, tek bir konu hakkında video, oyun ya da PDF yaptırır.
+#[tauri::command]
+pub async fn create_solo(app: AppHandle, request: SoloRequest) -> Result<String> {
+    let journey = jobs::create_solo(&app, request).await?;
+    jobs::prepare(&app, &journey.id, 0);
+    Ok(journey.id)
 }
 
 #[tauri::command]
@@ -573,7 +592,7 @@ pub async fn complete_part(
     open_place(&state, &id, stage)?;
     let folder = state.store.stage_dir(&id, stage)?;
     let (journey, gained) = state.store.update_journey(&id, |journey| {
-        let open = journey.open;
+        let (open, solo) = (journey.open, journey.solo.is_some());
         let progress = &mut journey.stages[stage].progress;
         if part == "game" && !open && !(progress.video_done && progress.notes_done) {
             return Err(AppError::new(Code::Locked, "once video ve notlar"));
@@ -584,8 +603,8 @@ pub async fn complete_part(
             "game" => (&mut progress.game_done, GAME_XP, folder.join(Piece::Game.file())),
             other => return Err(AppError::invalid(other)),
         };
-        // Üretilemeyen bölüm geçilebilir ama puan kazandırmaz.
-        let gained = if !*done && made.is_file() { xp } else { 0 };
+        // Üretilemeyen bölüm geçilebilir ama puan kazandırmaz. Puan yolculukta ilerlemenindir.
+        let gained = if !solo && !*done && made.is_file() { xp } else { 0 };
         *done = true;
         journey.xp += gained;
         Ok(gained)
@@ -1049,7 +1068,10 @@ pub async fn lesson_action(
     }
     let journey = state.store.journey(&id)?;
     let extension = path.extension().and_then(|e| e.to_str()).unwrap_or_default().to_string();
-    let title = format!("{:02} {}", stage + 1, journey.stages[stage].title);
+    let title = match journey.solo {
+        Some(_) => journey.title,
+        None => format!("{:02} {}", stage + 1, journey.stages[stage].title),
+    };
     let name = format!("{}.{extension}", file_name(&title));
     let target = spawn_blocking(move || {
         let target = file_dialog(&app)?

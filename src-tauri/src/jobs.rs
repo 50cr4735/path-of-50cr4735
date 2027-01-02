@@ -25,8 +25,9 @@ use crate::ai::{Client, Part};
 use crate::attach::ReadsPdf;
 use crate::error::{AppError, Code, Result};
 use crate::model::{
-    Attachment, Clip, Foreign, Game, Journey, JourneyRequest, LOOK, Lab, Lang, MAX_LEVEL, Notes,
-    Profile, ProviderId, Role, Script, SourceMode, Stage, Unit, Voice, VoiceEngine,
+    Attachment, Audience, Clip, Foreign, Game, Journey, JourneyRequest, LOOK, Lab, Lang, MAX_LEVEL,
+    Notes, Profile, ProviderId, Role, Script, SoloRequest, SourceMode, Stage, Unit, Voice,
+    VoiceEngine,
 };
 use crate::rehearsal;
 use crate::source::{self, Passage};
@@ -69,6 +70,84 @@ fn validate(request: &JourneyRequest) -> Result<()> {
         return Err(AppError::invalid("cok fazla dosya"));
     }
     Ok(())
+}
+
+/// Tek bir konu hakkında video, oyun ya da PDF için kaydı açar. Plan gerekmez, parçaları
+/// `prepare` hazırlar.
+pub async fn create_solo(app: &AppHandle, request: SoloRequest) -> Result<Journey> {
+    let state = app.state::<State>();
+    let topic = request.topic.trim();
+    if topic.is_empty() || request.level > MAX_LEVEL || !request.solo.fits() {
+        return Err(AppError::invalid("istek eksik ya da gecersiz"));
+    }
+    if request.files.len() > attach::MAX_FILES {
+        return Err(AppError::invalid("cok fazla dosya"));
+    }
+    // Anahtarı eksik olan bunu hemen öğrensin.
+    state.client()?;
+
+    let id = uuid::Uuid::new_v4().to_string();
+    let dir = state.store.journey_dir(&id)?;
+    let (paths, into) = (request.files.clone(), dir.join("files"));
+    let imported = spawn_blocking(move || {
+        paths.iter().map(|path| attach::import(path, &into)).collect::<Result<Vec<_>>>()
+    })
+    .await?;
+    let profile = state.store.profile().unwrap_or_default();
+    let made = imported.and_then(|attachments| {
+        let lang = state.settings().language;
+        let audience = (profile.role == Role::Teacher).then_some(profile.audience);
+        let journey = solo_journey(&id, &request, lang, attachments, audience);
+        state.store.save_journey(&journey)?;
+        Ok(journey)
+    });
+    if made.is_err() {
+        let _ = std::fs::remove_dir_all(dir);
+    }
+    made
+}
+
+fn solo_journey(
+    id: &str,
+    request: &SoloRequest,
+    lang: Lang,
+    attachments: Vec<Attachment>,
+    audience: Option<Audience>,
+) -> Journey {
+    let topic = request.topic.trim();
+    // Notun başlığı gelene kadar görünen ad.
+    let mut title: String = topic.lines().next().unwrap_or_default().chars().take(70).collect();
+    if title.len() < topic.len() {
+        title = format!("{}…", title.trim_end());
+    }
+    Journey {
+        id: id.into(),
+        title: title.clone(),
+        tagline: String::new(),
+        topic: topic.into(),
+        goal: request.goal.trim().into(),
+        language: lang,
+        from_level: request.level,
+        to_level: request.level,
+        days: 1,
+        minutes_per_day: 0,
+        created_at: chrono::Utc::now().to_rfc3339(),
+        source_mode: if attachments.is_empty() {
+            SourceMode::Reference
+        } else {
+            request.source_mode
+        },
+        attachments,
+        units: vec![Unit { stage_count: 1, ..Default::default() }],
+        stages: vec![Stage { title, day_start: 1, day_end: 1, ..Default::default() }],
+        xp: 0,
+        completed_at: None,
+        look: LOOK,
+        audience,
+        open: true,
+        origin: None,
+        solo: Some(request.solo),
+    }
 }
 
 pub async fn create_journey(app: &AppHandle, request: JourneyRequest) -> Result<Journey> {
@@ -268,6 +347,7 @@ fn assemble(
         open: request.audience.is_some(),
         audience: request.audience,
         origin: None,
+        solo: None,
     }
 }
 
@@ -276,8 +356,9 @@ fn assemble(
 /// Hazır olmayan parçaları arka planda üretmeye başlar.
 pub fn prepare(app: &AppHandle, id: &str, index: usize) {
     let state = app.state::<State>();
+    let pieces = state.store.journey(id).map_or(&Piece::ALL[..], |journey| journey.pieces());
     let complete =
-        Piece::ALL.iter().all(|piece| matches!(state.status(id, index, *piece), Status::Ready));
+        pieces.iter().all(|piece| matches!(state.status(id, index, *piece), Status::Ready));
     if !complete {
         begin(app, id, index, None);
     }
@@ -377,14 +458,14 @@ async fn run(app: &AppHandle, id: &str, index: usize, again: Option<Piece>) -> R
         return Ok(());
     };
     tokio::join!(
-        job.piece(Piece::Pdf, job.pdf(&notes)),
+        job.wanted(Piece::Pdf, job.pdf(&notes)),
         async {
-            if let Some(script) = job.piece(Piece::Script, job.script(&notes)).await {
+            if let Some(script) = job.wanted(Piece::Script, job.script(&notes)).await {
                 job.piece(Piece::Voice, job.voice(&script)).await;
             }
         },
-        job.piece(Piece::Game, job.game(&notes)),
-        job.piece(Piece::Quiz, job.quiz(&notes)),
+        job.wanted(Piece::Game, job.game(&notes)),
+        job.wanted(Piece::Quiz, job.quiz(&notes)),
     );
     Ok(())
 }
@@ -398,6 +479,11 @@ impl Job<'_> {
     /// Uzun süren parçanın o anki adımını bildirir.
     fn step(&self, piece: Piece, step: Step) {
         announce(self.app, &self.journey.id, self.index, piece, Status::Working { step });
+    }
+
+    /// Tek parçalık kayıtta istenmeyen parçalar hiç yapılmaz.
+    async fn wanted<T>(&self, piece: Piece, make: impl Future<Output = Result<T>>) -> Option<T> {
+        if self.journey.pieces().contains(&piece) { self.piece(piece, make).await } else { None }
     }
 
     /// Parçayı üretir ve arayüze durumunu bildirir. Hazırsa üretici yalnızca diskten okur.
@@ -433,6 +519,11 @@ impl Job<'_> {
         let client = self.client()?;
         let stage = &self.journey.stages[self.index];
         let folder = self.state.store.journey_dir(&self.journey.id)?;
+        if self.journey.solo.is_some() {
+            let notes = self.solo_notes(client, &folder).await?;
+            write_json(&path, &notes)?;
+            return Ok(notes);
+        }
         let strict = self.journey.source_mode == SourceMode::Strict;
         let notes = if strict && client.provider != ProviderId::Demo {
             let passages: Vec<Passage> = read_json(&folder.join(source::FILE))?;
@@ -457,6 +548,53 @@ impl Job<'_> {
             }
         };
         write_json(&path, &notes)?;
+        Ok(notes)
+    }
+
+    /// Tek parçanın dayandığı not. Plan yapılmadığı için belgeler doğrudan bu istekte gider.
+    async fn solo_notes(&self, client: &Client, folder: &Path) -> Result<Notes> {
+        let journey = &self.journey;
+        let demo = client.provider == ProviderId::Demo;
+        let mut material = Vec::new();
+        if !demo && !journey.attachments.is_empty() {
+            let (files, attachments) = (folder.join("files"), journey.attachments.clone());
+            let (query, reads_pdf) =
+                (format!("{} {}", journey.topic, journey.goal), client.reads_pdf());
+            material = spawn_blocking(move || -> Result<Vec<Part>> {
+                let mut parts = attach::parts(&files, &attachments, reads_pdf)?;
+                // Uzun belgenin yalnızca kesitleri gider: konuyla ilgili yerleri de eklenir.
+                if attachments.iter().map(|one| one.chars).sum::<usize>() > attach::PLAN_CHARS {
+                    let found = attach::passages(&files, &attachments, &query, PASSAGE_CHARS);
+                    parts.push(prompts::excerpts(&found));
+                }
+                Ok(parts)
+            })
+            .await??;
+        }
+        // Örnek ders hazırdır, seçilen belge türüne uymaz.
+        let usable = |notes: &mut Notes| {
+            if demo { Ok(()) } else { prompts::check_solo_notes(notes, journey) }
+        };
+        let notes = if client.provider == ProviderId::Chat {
+            // Kullanıcı bir kez kopyalasın: not ile parça aynı cevapta istenir.
+            let animated = self.state.settings().animates();
+            let request = studio::solo(&self.profile, journey, material, animated);
+            let check = |lesson: &mut Lesson| prompts::check_solo(lesson, journey, animated);
+            let lesson: Lesson = client.generate(request, check).await?;
+            write_json(&self.dir.join(DRAFT), &lesson)?;
+            lesson.notes
+        } else {
+            let request = prompts::solo_notes(&self.profile, journey, material);
+            client.generate(request, usable).await?
+        };
+        let title = notes.title.trim().to_string();
+        if !title.is_empty() {
+            self.state.store.update_journey(&journey.id, |journey| {
+                journey.stages[0].title = title.clone();
+                journey.title = title;
+                Ok(())
+            })?;
+        }
         Ok(notes)
     }
 
@@ -569,8 +707,8 @@ impl Job<'_> {
             None => {
                 self.step(Piece::Script, Step::Making);
                 let script = match self.draft(Piece::Script) {
-                    Some(lesson) => lesson.script,
-                    None => {
+                    Some(lesson) if !lesson.script.scenes.is_empty() => lesson.script,
+                    _ => {
                         let request =
                             prompts::script(&self.profile, &self.journey, self.index, notes);
                         self.client()?.generate(request, prompts::check_script).await?
@@ -619,6 +757,20 @@ impl Job<'_> {
         let request = prompts::game(&self.profile, &self.journey, self.index, notes);
         let usable = |game: &mut Game| prompts::check_game(game, &self.journey, notes);
         let (client, animated) = (self.client()?, self.state.settings().animates());
+        // Tek başına istenen oyun konuya özel olandır; hazır oyunlar ancak o çıkmazsa yazdırılır.
+        if animated && self.journey.solo.is_some() {
+            if let Some((code, Report { title, intro, .. })) =
+                self.program(Kind::Game, notes).await?
+            {
+                let lab = Some(Lab { title, intro, code });
+                return write_json(&path, &Game { lab, ..Default::default() });
+            }
+            if self.again == Some(Piece::Game) {
+                return Err(AppError::new(Code::BadOutput, "calisan bir oyun cikmadi"));
+            }
+            self.step(Piece::Game, Step::Making);
+            return write_json(&path, &client.generate(request, usable).await?);
+        }
         let classic = async {
             match self.draft(Piece::Game) {
                 Some(lesson) => Ok(lesson.game),
@@ -913,6 +1065,29 @@ mod tests {
             change(&mut request);
             assert!(validate(&request).is_err(), "{number}");
         }
+    }
+
+    #[test]
+    fn a_single_piece_prepares_only_what_it_needs() {
+        let solo = |kind, style| -> SoloRequest {
+            serde_json::from_value(serde_json::json!({
+                "topic": format!(" Fotosentez {}", "uzun ".repeat(20)), "level": 2,
+                "source_mode": "strict",
+                "solo": {"kind": kind, "size": "low", "detail": "high", "style": style},
+            }))
+            .unwrap()
+        };
+        let video = solo("video", "story");
+        let made = solo_journey("x", &video, Lang::Tr, vec![], None);
+        assert!(video.solo.fits() && made.open && made.unlocked(0));
+        assert_eq!(made.pieces(), [Piece::Notes, Piece::Script, Piece::Voice]);
+        assert!(made.title.starts_with("Fotosentez") && made.title.ends_with('…'));
+        assert_eq!(made.source_mode, SourceMode::Reference, "belge yoksa kaynak da yok");
+        assert!(!solo("game", "story").solo.fits());
+        let paper = solo_journey("x", &solo("pdf", "summary"), Lang::Tr, vec![], None);
+        assert_eq!(paper.pieces(), [Piece::Notes, Piece::Pdf]);
+        let plan = assemble("x", request(), Lang::Tr, Plan::default(), vec![]);
+        assert_eq!(plan.pieces(), Piece::ALL);
     }
 
     #[test]

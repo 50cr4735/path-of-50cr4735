@@ -231,6 +231,7 @@ mod tests {
             audience: None,
             open: false,
             origin: None,
+            solo: None,
         }
     }
 

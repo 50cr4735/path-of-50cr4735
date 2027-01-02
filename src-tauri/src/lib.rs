@@ -90,6 +90,7 @@ pub fn run() {
             commands::inspect_files,
             commands::plan_size,
             commands::create_journey,
+            commands::create_solo,
             commands::cancel_creating,
             commands::get_journey,
             commands::delete_journey,
