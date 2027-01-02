@@ -1,6 +1,7 @@
 // Temel parçalar: yazı, simge, küre, kutu, ok, yol, akış, tanecik, dalga ve gösterge.
 import { randomFrom } from '../random.js';
 import { C, W, ease, lerp, unit } from '../video/look.js';
+import { coat } from './brush.js';
 import { curves, tween } from './flow.js';
 import { amount, blend, emblem, fade, glow, lay, panel, rich, sphere, tagged, tone, type, upper, word } from './draw.js';
 import { mood } from './mood.js';
@@ -391,7 +392,10 @@ export class Path extends Node {
     if (this.fill) {
       // Görünümünü seçen filmde adı verilen renk boyadır: arkası görünmez.
       g.globalAlpha = own * (mood.chosen && this.fill !== true ? 1 : 0.28 + 0.3 * lit) * ease((this.shown - 0.4) / 0.6);
-      g.fillStyle = tone(this.fill === true ? tint : this.fill);
+      if (mood.chosen && this.fill !== true) {
+        const { middle: { x, y }, width: w, height: h } = this;
+        g.fillStyle = coat(g, this.fill, [x - w / 2, y - h / 2, x + w / 2, y + h / 2]);
+      } else g.fillStyle = tone(this.fill === true ? tint : this.fill);
       g.fill(line);
     }
     g.lineCap = g.lineJoin = 'round';

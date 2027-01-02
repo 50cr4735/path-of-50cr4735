@@ -198,7 +198,8 @@ fn movie(
     let audio_ms = audio.map_or(0, |a| scaled(total(&a.samples), a.sample_rate));
 
     let mut header = words(&[0, 0, MOVIE_TIMESCALE, video_ms.max(audio_ms), 0x0001_0000]);
-    header.extend([1, 0, 0, 0, 0, 0, 0, 0, 0, 0]);
+    // Ses düzeyi (1.0) ve 10 ayrılmış bayt
+    header.extend([1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]);
     header.extend(words(&MATRIX));
     header.extend([0; 24]);
     header.extend(words(&[if audio.is_some() { 3 } else { 2 }]));
@@ -487,6 +488,8 @@ mod tests {
         assert_eq!(&file[4..8], b"ftyp");
         let movie = find(&file, &[b"moov", b"mvhd"]).unwrap();
         assert_eq!(u32s(movie)[4], 2005, "94 AAC paketi 2005 ms surer");
+        assert_eq!(movie.len(), 100);
+        assert_eq!(u32s(movie)[9..18], MATRIX, "matris dogru yerde durmali");
         let sync = find(&file, &[b"moov", b"trak", b"mdia", b"minf", b"stbl", b"stss"]).unwrap();
         assert_eq!(u32s(sync), [0, 2, 1, 11]);
         let durations =

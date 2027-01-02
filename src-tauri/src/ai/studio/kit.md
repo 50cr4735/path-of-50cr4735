@@ -38,6 +38,7 @@ A piece cannot be seen before its `show()`. These are flows:
 show(seconds)   hide(seconds)   to({ x, y, scale, angle, alpha, ... }, seconds, curve)
 pulse()   lights up for a moment         shake()   for something wrong
 ```
+Two more options for all of them: `on: piece` lets it ride on another piece, x and y are then measured from that one and start at 0 (a label on a car, a crate on a ship; its own z still counts), and `sway: 5` lets it rock gently for ever (on water, in the wind, in the air).
 These are plain: `piece.x = 300`, `piece.tint = 'rose'`, `piece.spot(dx, dy)` -> { x, y } of its centre or of a point inside it, `piece.width`, `piece.height` (a Box, Label or Steps finds its height from its text).
 
 `**word**` inside a text is written in the tint. Texts shrink when they do not fit, so keep them short.
@@ -49,7 +50,7 @@ Label(text, { size 34, width 0, align 'center' | 'left', color 'white' })
     width makes it wrap; with align 'left' x is its left edge. Flow: write(newText), also for a Box and a Bubble
 Title(text, { over })                 the big title with a line of light, centred at (640, 540); over is a small line above it
 Counter({ value, unit, digits 0, size 60, label })                 a number; tween its value
-Icon('🌍', { size 100, label, natural false })                     an emoji; in a game it is a hologram in the tint, and natural: true keeps its own colours
+Icon('🌍', { size 100, label, natural false })                     an emoji, for small signs; in a game it is a hologram in the tint, and natural: true keeps its own colours
 Ball(text, { r 40, sign, label })                                   a lit sphere: atom, planet, particle, node. sign is '+' or '−'
 Box(text, { width 280, height, icon, note, size 28 })              a plate: an emoji at the left, a text, a smaller note below it
 Bubble(text, { width 340, side 'left' | 'right' | 'bottom', who }) speech; side is where its tail points
@@ -58,7 +59,7 @@ Arrow(from, to, { thick 4, bend 0, label, dashed, both, gap 12, tip true })
     Flow: send(count, seconds, tint) lets pulses of light travel along it. tween(arrow, { stream: 1 }) keeps light flowing.
 Path([[x, y], ...], { thick 4, smooth, closed, fill, dashed, tip })
     a line or shape that draws itself. Without x and y its points are places in the picture; with x and y they are measured from there.
-    fill: true is a see-through film of the tint; a colour (in a film) covers like paint. Flows: morph(newPoints, seconds), ride(piece, seconds, { from 0, to 1, turn }) moves a piece along it. at(0..1) -> { x, y }
+    fill: true is a see-through film of the tint; a colour or a material (in a film) covers like paint. Flows: morph(newPoints, seconds), ride(piece, seconds, { from 0, to 1, turn }) moves a piece along it. at(0..1) -> { x, y }
 Stream(path | arrow | points, { count 12, speed 120, r 7, sign, natural: '🚗' })     particles that flow along it: current, blood, traffic, data
 Particles({ width 320, height 220, count 30, speed 90, spread 1, r 8, wall, sign, other: 'rose', share 0..1 })
     particles in a space: gas, crowd, solution. wall draws the vessel; share is the part that has the tint `other`.
@@ -105,9 +106,54 @@ row(pieces, { x, y, gap 28 })   column(pieces, { x, y, gap 20 })   grid(pieces, 
     put the pieces in place and return them: stagger(0.15, ...row([a, b, c]).map((piece) => piece.show()))
 ```
 
+## Figures: things you draw from shapes
+
+The ship, the heart, the machine, the leaf, the castle of a lesson is a `Figure`: a list of shapes from back to front, measured from its x and y. Light, shade and edges come by themselves.
+```
+const car = new Figure([
+  { d: 'M-110 20V-8Q-106 -22 -84 -24L-52 -28L-22 -60H40L72 -26Q108 -22 112 0V20Z', fill: '#c9473f' },
+  { d: 'M-40 -28L-16 -52H8V-28Z', fill: 'glass' }, { d: 'M16 -52H36L58 -28H16Z', fill: 'glass' },
+  { circle: [106, 0, 6], fill: '#ffe2a6', glow: 0.8 },
+  { name: 'back', x: -62, y: 22, parts: [{ circle: [0, 0, 22], fill: '#1c242d' }, { circle: [0, 0, 11], fill: 'steel' }, { d: 'M0 -10V10M-10 0H10', line: '#4a5661', thick: 3 }] },
+], { x: 300, y: 430, label: 'car' })
+yield* all(car.to({ x: 900 }, 2), tween(car.part.back, { angle: 780 }, 2))
+```
+A shape is one of `d` (an SVG path), `points: [[x, y], ...]` (open: true for a line), `circle: [x, y, r]`, `oval: [x, y, rx, ry]`, `box: [left, top, width, height, corner]`, `text` with size and color, or `parts` (shapes that belong together). Its options:
+- fill: a tint or CSS colour (shaded by itself), a material: 'steel' 'iron' 'gold' 'copper' 'wood' 'stone' 'earth' 'leaf' 'paper' 'glass' 'water', or several colours from top to bottom ['#f4f8fb', '#b7c6d2']. '#rrggbbaa' stays flat and see-through. round: true shades it like a ball.
+- line, thick, dashed: an outline; without them a thin light edge is drawn, clean: true leaves it out. glow: 0..1 makes it shine (lamp, fire, screen).
+- x, y, angle (around its own x, y), scale, alpha; times: [count, dx, dy] repeats it (windows, teeth, wagons).
+- name: 'wheel' makes it movable: tween(car.part.wheel, { angle: 360 }, 1).
+The flow figure.morph('name', newPath, seconds) bends a shape with `d` into another whose path has the same letters in the same order; morph('name', { d, fill: 'orange' }, seconds) changes its colour too. shape(g, { d, fill, ... }) draws one shape inside a Drawing.
+
+```
+Person({ tall 330, skin, hair, style 'short' | 'long' | 'bun' | 'curly' | 'scarf' | 'bald', top, legs, beard, glasses, pose 'stand', mood 'calm', label })
+    a human being; skin, hair, top, legs are colours. Its middle is at x, y, its feet tall / 2 below.
+    Flows: pose('stand' | 'think' | 'point' | 'wave' | 'explain' | 'hold' | 'happy' | 'sad' | 'sit'), walk(x, seconds), speak(seconds). person.mood = 'calm' | 'happy' | 'sad' | 'surprised' | 'angry'.
+    person.hand('left' | 'right') -> { x, y }: where the hand is. angle, scale and alpha work as usual.
+Force(piece | { x, y }, { way 'up' | 'down' | 'left' | 'right' | degrees, value 100, length 1, unit, digits 0, label, side 1 })
+    a thick arrow from the middle of a piece, which it follows. It is value × length long and, with a unit, shows its value: tween(force, { value: 300 }, 2). side: -1 puts the text on the other side.
+Water({ y 335, tint })          see-through water in front of what is in it, over the whole width; its z is 2, so a ship has z 1, and what must stay dry z 3. With { x, y, width, depth } it fills a vessel. y is always its surface: tween it to fill or empty the vessel.
+stage.burst('splash' | 'dust' | 'bubbles' | 'sparks' | 'smoke' | 'leaves', piece | { x, y }, { size 1, tint })       not a flow: what happens at the moment something falls in, lands, hits, burns. It brings its own sound.
+```
+
+## Scenery
+
+`stage.backdrop((g, stage) => { ... }, seconds)` is a flow that paints the place behind all pieces; the next one replaces it, null removes it; in a game start it with stage.run(...). Lay two to five of these over each other, from far to near. They are as calm and dark as the place is at night, and the navy background is the sky or the wall behind them.
+```
+scenery.sky(g, stage, { stars 70, moon: [x, y], clouds 0, glow: '#c8703c', horizon 420 })       glow is the light of dusk above the horizon
+scenery.hills(g, { y 430, high 90, color, seed 1, sharp: true, snow: true })                   y is always where a thing stands; sharp makes mountains
+scenery.town(g, { y 480, high 220, kind 'city' | 'old', color, lights 0.35, from, to, seed })   scenery.trees(g, { y 480, count 9, high 130, kind 'round' | 'fir', from, to, seed })
+scenery.ground(g, { y 480, kind 'grass' | 'sand' | 'snow' | 'earth' | 'road' | 'stone', color })
+scenery.sea(g, stage, { y 335, floor 592, color, rays true })       y is the surface, for the same y as a Water; floor is the sea bed, 0 for none
+scenery.layers(g, { y 300, colors: [...] })                         under the ground
+scenery.room(g, { floor 510, wall, boards, window: [left, top, width, height], lamp: [x, y], shelf: [left, y, width] })       scenery.table(g, { y 500, from, to, color })
+scenery.tissue(g, stage, { color '#6b2740', count 26 })             inside a living body
+```
+Any other place is painted with `g`, a CanvasRenderingContext2D in the units of the picture, and with shape(g, ...): broad, quiet shapes in dark, muted colours, from x -300 to 1580 and down to y 800, because the camera may move.
+
 ## Your own drawings
 
-`Drawing` is for everything the pieces cannot show: a heart, a lever, a map, a cell, an orbit, the sea. It is often the best piece of a lesson.
+`Drawing` is for what follows a rule in every frame: a pendulum, a field, rays of light, a wave that bends, a map that fills.
 ```
 const pendulum = new Drawing((g, me, stage) => { ... }, { x: 820, y: 120, width: 300, height: 320, swing: 0.5 })
 ```

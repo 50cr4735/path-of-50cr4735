@@ -198,6 +198,15 @@ class Eye {
       const { x, y } = body.spot(), r = body.width * 0.35, box = { x1: x - r, x2: x + r, y1: y - r, y2: y + r };
       if (meet(box, { x1: 0, x2: W, y1: 0, y2: STRIP }) < area(box) * 0.85) this.fault(`d${id(body)}`, `${named(body)} is cut off by the edge of the picture (its centre is at x ${Math.round(x)}, y ${Math.round(y)}): move it, or let space.view go further away`);
     }
+    // Büyük emoji filmi ucuz gösterir: cismin kendisi çizilebilir.
+    if (!stage.bare) for (const node of shown) if (node.constructor.name === 'Icon') {
+      const high = Math.round(node.size * node.grown * (node.hud ? 1 : camera.zoom));
+      if (high >= 150) this.fault(`e${id(node)}`, `${named(node)} is an emoji ${high} high. Something this big and important is drawn: make it a Figure (or a Person), and keep emoji for small signs`);
+    }
+    for (const title of shown) if (title.constructor.name === 'Title') for (const node of shown) {
+      if (node.constructor.name !== 'Person' && node.constructor.name !== 'Figure') continue;
+      if (words.some((word) => word.owner === title && meet(word, this.box(node)) > area(word) * 0.25)) this.fault(`q${id(title)}/${id(node)}`, `the Title lies on ${named(node)}: give it a free place, or bring the camera home and move the piece first`);
+    }
     const bodies = shown.filter((node) => node.width > 0 && node.height > 0 && (SOLID.has(node.constructor.name) || PICTURE.has(node.constructor.name))).map((node) => ({ node, box: this.box(node) }));
     for (let i = 0; i < bodies.length; i++) for (let j = i + 1; j < bodies.length; j++) {
       const a = bodies[i], b = bodies[j];

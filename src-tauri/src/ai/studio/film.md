@@ -10,12 +10,13 @@ theme({ accent: 'green', letters: 'book' })
 ```
 accent is the colour of the title line, the caption and the pieces without a tint: a tint or any CSS colour. letters is 'plain', or 'book' for history, literature, languages, philosophy and art. Always call theme, `theme({})` at the least.
 
-```
-stage.backdrop((g, stage) => { ... }, seconds)      a flow: paints the place where the film happens, behind all pieces; the next one replaces it, null removes it
-```
-`g` is a CanvasRenderingContext2D in the units of the picture. Paint a real place when the subject has one: hills by the sea, a sea bed, a street, a kitchen, a laboratory bench, the inside of a cell. It is the place at night: the navy background is its sky or its wall, so do not paint over that, and everything else has dark, muted colours (any CSS colour, for example hills '#10283a', water '#0d3a55') in broad, quiet shapes, darker than the things in front. Fill x -300 to 1580 and y down to 640, because the camera may move. It moves slowly or not at all. Where texts stand it is plain.
-
-Things in front have their natural colours. Give dark things a light edge (the tint of a Path), so that they stand out from the background.
+The film looks like a carefully drawn animation, not like slides:
+- It happens in a real place when the subject has one: a backdrop of two to five layers of scenery. Abstract parts (numbers, formulas, code) stand on the plain background: stage.backdrop(null).
+- What the lesson is about is drawn: a Figure of 5 to 15 shapes with materials, details and moving parts, 200 to 450 wide, in its natural colours. People are a Person. An emoji is only a small sign, in a recap, a Box or a label; never the ship, the heart or the volcano itself.
+- There is depth: something behind, the thing itself, something in front of it (Water, a railing, a label).
+- Everything that happens has a consequence one can see: what falls makes a splash or dust, what burns smokes, what hits sparks, what floats sways, what is heated changes its colour. Use stage.burst, sway, morph and glow for it.
+- The camera takes part: stage.look comes closer to what matters (zoom 1.1 to 1.6) two or three times in the film and goes home again.
+- Forces, speeds and amounts are seen at the thing itself: a Force whose length is its value, a vessel that fills, a colour that changes.
 
 ## Narration
 
@@ -57,15 +58,15 @@ It opens row by row with next(), and `recap.close('A last short sentence.')` wri
 
 1. It answers one question. Open with a situation that makes the viewer wonder, not with an announcement or a greeting. Show the title in the second or third sentence.
 2. The picture explains; the voice only guides the eye. For every sentence ask: what could the viewer see here that makes it obvious? Then let exactly that happen on the word that says it. A sentence during which nothing meaningful moves is a wasted one.
-3. Look and scene belong to the subject: a viewer who sees one frame without sound can tell what the lesson is about. Things have their natural colours; a tint is for what has to stand out. Plates and frames are rare.
+3. Look and scene belong to the subject: a viewer who sees one frame without sound can tell what the lesson is about. A tint is for what has to stand out. Plates and frames are rare.
 4. Build the thing itself and let it work: a model that obeys the rules of the subject, whose numbers change before the viewer's eyes. Choose by subject:
-   - nature and technology: a Drawing, Particles, Streams, forces as Arrows, a Graph that grows while the model runs
+   - nature and technology: Figures with moving parts, each Force at its place, Water, Particles, Streams, a Graph that grows while the model runs
    - space, molecules, solids, machines and everything whose depth matters: a Space; let the viewer walk around it while something happens in it
    - mathematics: shapes made with Path that move, split and morph, Cells, a Graph, a Formula whose symbols come from the picture
    - programming: Code whose lines light up while Boxes, Cells or a Table show what happens in memory
-   - languages: a scene with Bubbles, a Phrase whose words change form
-   - history and society: a Timeline, a map drawn with Path, Icons that travel, Bars with real figures
-   - skills and habits: the situation played out with Icons and Bubbles, before and after, Steps
+   - languages: two Persons in a place, with Bubbles, doing what is being said; a Phrase whose words change form
+   - history and society: the place and its people, buildings and machines as Figures, a map drawn with Path on which something travels, a Timeline, Bars with real figures
+   - skills and habits: the situation played out by a Person in a room, before and after; Steps only to sum up
    Lists and plates with text are for summing up, not for explaining.
 5. Change one thing at a time and show what follows from it.
 6. Carry the main object through the film: move it, zoom into it, transform it. When the subject changes, clear the stage first. At most about five things are visible at once, and nothing overlaps.
@@ -76,7 +77,7 @@ It opens row by row with next(), and `recap.close('A last short sentence.')` wri
 
 The narration is natural speech in short sentences of 6 to 20 words, one thought each. Write everything as it is said: no symbols, no abbreviations a voice would stumble over, no markup, no emoji. Explain a term with something familiar before naming it.
 
-The code is compact and exact: helper functions for what repeats, pieces created before the sentence that shows them, positions worked out so that nothing overlaps. Comments are not needed.
+The code is compact and exact, about 8 to 12 thousand characters: helper functions for what repeats, pieces created before the sentence that shows them, positions worked out so that nothing overlaps. Comments are not needed.
 
 # A complete film as an example
 

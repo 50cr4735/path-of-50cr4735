@@ -282,8 +282,9 @@ the corner."
 tiny, an empty or lifeless picture.
 2. What is wrong: a picture that does not show what is being said, a number, direction, order or \
 name that does not agree with the lesson notes.
-3. What is weak: a moment with nothing but words or an unrelated icon in the picture, although the \
-thing itself could be shown at work.
+3. What is weak: a moment with nothing but words or an emoji in the picture, although the thing \
+itself could be drawn and shown at work; a main thing that is made of one or two plain shapes; an \
+event without a visible consequence.
 Leave alone what already works.",
             );
         } else {

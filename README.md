@@ -10,8 +10,8 @@
 Ne öğrenmek istediğini, hangi düzeyden hangi düzeye çıkmak istediğini ve ne kadar zamanın olduğunu
 söylersin. Seçtiğin yapay zeka modeli buna göre bir yol çizer. Yoldaki her basamakta sırasıyla:
 
-1. **Ders videosu**: yapay zeka dersin anlatımını ve canlandırmasını o konuya özel yazar, gerekirse
-   arkaya konunun geçtiği yeri de çizer. Video bilgisayarında çizilir.
+1. **Ders videosu**: yapay zeka dersin anlatımını ve canlandırmasını o konuya özel yazar; konunun
+   kendisini, insanları ve geçtiği yeri çizer. Video bilgisayarında oluşturulur.
 2. **Ders notu**: aynı dersin PDF'si. Uygulamada okunur, dışarıda açılır ya da kaydedilir.
 3. **Oyun**: o konuya özel yazılan, sahnedeki ayarlarla oynanan birkaç turluk bir oyun. Yazılamazsa üç hazır
    oyundan biri dersin bilgileriyle kurulur: Sinyal Avı, Bellek Matrisi ya da Şifre Çözücü.

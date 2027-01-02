@@ -24,12 +24,48 @@ export function checked(name, more) {
   return out;
 }
 
+/** Parçanın üstünde durduğu parça. Dersin kendi alanlarından biri de `on` adını taşıyabilir. */
+const ridden = (node) => (node.on instanceof Node ? node.on : null);
+
+/** Yerini kendi bulan parçaların (üç boyutlu cisim, grafik noktası) yalnız ortası bilinir; dönüşleri ve ölçekleri taşınmaz. */
+const simple = (node) => node.spot === Node.prototype.spot;
+
+const STILL = { y: 0, turn: 0 };
+const phases = new WeakMap();
+/** Salınmanın o andaki yeri ve eğimi; herkes kendi zamanında salınır. Dersin kendi çiziminde `sway` adlı alan dersindir. */
+function rocking(node) {
+  const { sway } = node;
+  if (!(sway > 0) || node instanceof Drawing) return STILL;
+  if (!phases.has(node)) phases.set(node, (node.x * 0.7 + node.y * 0.3) % 6);
+  const t = (now.stage?.time ?? 0) + phases.get(node);
+  return { y: Math.sin(t * 1.5) * sway, turn: Math.sin(t * 1.1 + 1) * Math.min(4, sway * 0.22) };
+}
+
+/** Çizim alanını parçanın yerine taşır. */
+function seat(g, node) {
+  const { y, turn } = rocking(node), angle = node.angle + turn;
+  const under = node.parent ? null : ridden(node);
+  if (under && simple(under)) seat(g, under);
+  else if (under) {
+    const at = under.spot();
+    g.translate(at.x, at.y);
+  }
+  g.translate(node.x, node.y + y);
+  if (angle) g.rotate((angle * Math.PI) / 180);
+  if (node.scale !== 1) g.scale(node.scale, node.scale);
+}
+
 export class Node {
   #tint = C.accent;
 
-  /** (x, y) parçanın ortasıdır. `hud`: kameradan etkilenmez. `z`: büyük olan üstte çizilir. */
+  /**
+   * (x, y) parçanın ortasıdır. `hud`: kameradan etkilenmez. `z`: büyük olan üstte çizilir.
+   * `on`: üstünde durduğu parça; yeri ondan ölçülür, onunla birlikte gider, sırası (`z`) kendinindir.
+   * `sway`: suda ya da havada duran parçanın kendi kendine salınması.
+   */
   constructor(more = {}) {
-    Object.assign(this, { x: middle(), y: 320, scale: 1, angle: 0, alpha: 1, shown: 0, lit: 0, z: 0, hud: false, width: 0, height: 0, round: false, stage: null, parent: null });
+    const rides = more?.on instanceof Node;
+    Object.assign(this, { x: rides ? 0 : middle(), y: rides ? 0 : 320, scale: 1, angle: 0, alpha: 1, shown: 0, lit: 0, z: 0, hud: false, width: 0, height: 0, round: false, stage: null, parent: null });
     Object.assign(this, checked(this.constructor.name, more));
     now.made?.(this);
   }
@@ -40,13 +76,13 @@ export class Node {
 
   /** Parçanın içindeki (dx, dy) noktasının dünyadaki yeri. */
   spot(dx = 0, dy = 0) {
-    const turn = (this.angle * Math.PI) / 180, c = Math.cos(turn) * this.scale, s = Math.sin(turn) * this.scale;
-    const x = this.x + dx * c - dy * s, y = this.y + dx * s + dy * c;
-    return this.parent ? this.parent.spot(x, y) : { x, y };
+    const rock = rocking(this), turn = ((this.angle + rock.turn) * Math.PI) / 180, c = Math.cos(turn) * this.scale, s = Math.sin(turn) * this.scale;
+    const x = this.x + dx * c - dy * s, y = this.y + rock.y + dx * s + dy * c, under = ridden(this);
+    return this.parent ? this.parent.spot(x, y) : !under ? { x, y } : simple(under) ? under.spot(x, y) : { x: under.spot().x + x, y: under.spot().y + y };
   }
 
   /** İçinde bulunduğu gruplarla birlikte ölçeği. */
-  get grown() { return this.scale * (this.parent?.grown ?? 1); }
+  get grown() { return this.scale * ((this.parent ?? (ridden(this) && simple(this.on) ? this.on : null))?.grown ?? 1); }
 
   /** Kenarının `goal` noktasına bakan yeri; oklar buradan başlar. */
   edge(goal, gap = 12) {
@@ -123,9 +159,7 @@ export class Node {
     now.brush = this;
     g.save();
     g.globalAlpha *= unit(this.alpha);
-    g.translate(this.x, this.y);
-    if (this.angle) g.rotate((this.angle * Math.PI) / 180);
-    if (this.scale !== 1) g.scale(this.scale, this.scale);
+    seat(g, this);
     if (this.shown < 1) this.arrive(g, this.shown);
     this.shine(g);
     this.draw(g, stage);

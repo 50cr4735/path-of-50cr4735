@@ -5,6 +5,7 @@ import { C, H, STRIP, W, ease, lerp, unit } from '../video/look.js';
 import { Type, plain } from '../video/type.js';
 import { FPS, after, all, curves, start, tween, wait } from './flow.js';
 import { glow, tone, type, word } from './draw.js';
+import { Burst, tuneOf } from './effects.js';
 import { Host } from './host.js';
 import { mood } from './mood.js';
 import { Node, now } from './node.js';
@@ -141,6 +142,14 @@ export class Stage {
     if (!SOUNDS[name]) return this.note(`stage.sound: there is no sound "${name}"; use one of ${Object.keys(SOUNDS).join(', ')}`);
     if (this.sounds.some((sound) => sound.name === name && this.time - sound.at < 0.09)) return undefined;
     return void this.sounds.push({ name, at: this.time, power: unit(power), ...more });
+  }
+
+  /** Bir anlık etki: burst('splash', gemi) ya da burst('dust', { x, y }, { size, tint }). */
+  burst(kind, at, more = {}) {
+    const place = typeof at?.spot === 'function' ? at.spot() : at;
+    if (!Number.isFinite(place?.x) || !Number.isFinite(place?.y)) throw new Error("stage.burst(kind, at, { size }): at must be a piece or { x, y }");
+    this.add(new Burst(kind, place, more));
+    if (tuneOf(kind)) this.sound(tuneOf(kind), Math.min(1, 0.55 * (more.size ?? 1)));
   }
 
   chapter(name) { this.chapters.push({ name: plain(name), at: this.time }); }
@@ -305,6 +314,8 @@ export class Stage {
       ctx.globalAlpha = 1;
     }
 
+    this.shelter(ctx);
+
     pen.setTransform(1, 0, 0, 1, 0, 0);
     pen.clearRect(0, 0, this.glass.width, this.glass.height);
     const order = this.nodes.some((node) => node.z) ? this.nodes.toSorted((a, b) => a.z - b.z) : this.nodes;
@@ -317,7 +328,9 @@ export class Stage {
 
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.drawImage(this.glass, 0, 0);
-    if (mood.bloom > 0) this.bloom.draw(ctx, this.glass, mood.bloom);
+    // Bir yer çizilmişse parçalar kendi renklerinde görünür; güçlü ışık onları beyazlatırdı.
+    const halo = mood.bloom * (1 - 0.8 * unit(this.views.at(-1)?.shown ?? 0) * Number(mood.neon));
+    if (halo > 0) this.bloom.draw(ctx, this.glass, halo);
     ctx.setTransform(d, 0, 0, d, 0, 0);
     if (light.flash > 0) glow(ctx, light.at.x, light.at.y, 1100, light.tint, light.flash * 0.6);
     this.host.draw(ctx, this);
@@ -351,6 +364,22 @@ export class Stage {
       pen.globalAlpha = globalAlpha;
     }
     now.brush = null;
+  }
+
+  /** Kavram kartının yazısı manzaranın üstünde de okunsun diye arkasını yumuşakça karartır. */
+  shelter(ctx) {
+    const p = unit(this.card.shown) * unit(this.views.at(-1)?.shown ?? 0);
+    if (!p || mood.neon) return;
+    const shade = ctx.createRadialGradient(0, 0, 0, 0, 0, 1);
+    shade.addColorStop(0, `rgba(5, 13, 24, ${0.9 * p})`);
+    shade.addColorStop(0.62, `rgba(5, 13, 24, ${0.8 * p})`);
+    shade.addColorStop(1, 'rgba(5, 13, 24, 0)');
+    ctx.save();
+    ctx.translate(190, 150);
+    ctx.scale(400, 250);
+    ctx.fillStyle = shade;
+    ctx.fillRect(-1, -1, 2, 2);
+    ctx.restore();
   }
 
   heading(pen) {
