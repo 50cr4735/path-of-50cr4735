@@ -22,6 +22,7 @@ import { startFactory } from './video/factory.js';
 import { startChat } from './chat.js';
 import { startCourses } from './course.js';
 import { startMaker } from './share.js';
+import { watchUpdates } from './update.js';
 
 for (const [name, maker] of Object.entries({ mode, gate, home, wizard, make, path, stage, video, notes, game, quiz, task, terms })) register(name, maker);
 
@@ -63,6 +64,7 @@ try {
   await startChat();
   await startCourses();
   await go(app.profile ? 'gate' : 'mode');
+  watchUpdates();
 } catch (error) {
   report(error);
 }

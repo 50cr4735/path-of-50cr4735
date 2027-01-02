@@ -4,7 +4,7 @@
 ; değişse de kısayol eski logoyu gösterir, yenileme bildirimlerinin hiçbiri bunu değiştirmez.
 ; Kısayollar bu yüzden simgeyi ayrı bir dosyadan alır. Logo değişirse bu dosyanın adı da
 ; değişmeli ki Gezgin yenisini okusun.
-!define LOGOFILE "logo-2.ico"
+!define LOGOFILE "logo-3.ico"
 
 ; Kısayol bu kurulumun programını gösteriyorsa simgesini LOGOFILE yapar.
 !macro LogoShortcut shortcut
@@ -30,6 +30,8 @@
 
 !macro NSIS_HOOK_POSTINSTALL
   File "/oname=$INSTDIR\${LOGOFILE}" "${INSTALLERICON}"
+  ; Önceki logonun dosyası.
+  Delete "$INSTDIR\logo-2.ico"
   !insertmacro LogoShortcut "$SMPROGRAMS\${PRODUCTNAME}.lnk"
   !insertmacro LogoShortcut "$DESKTOP\${PRODUCTNAME}.lnk"
   !insertmacro LogoShortcut "$APPDATA\Microsoft\Internet Explorer\Quick Launch\User Pinned\TaskBar\${PRODUCTNAME}.lnk"
