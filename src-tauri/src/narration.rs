@@ -1,6 +1,8 @@
 //! Seslendirme kayıtları: birkaç cümlenin tek kaydı sessizliklerden cümlelere ayrılır,
 //! sözcüklerin zamanı kayıttaki duraklamalara oturtulur.
 
+use std::f64::consts::PI;
+
 use crate::model::WordCue;
 use crate::tts::{self, Word};
 
@@ -14,10 +16,15 @@ const STOP: f64 = 0.15;
 const LEAD: f64 = 0.05;
 const TAIL: f64 = 0.15;
 
+/// Konuşmanın ortak gücü: bir derste birden çok ses varsa hepsi buna getirilir (en yükseği 1).
+pub const LOUD: f32 = 0.125;
+/// Farklı seslerin okuduğu parçaların birleştirildiği hız.
+const RATE: u32 = 24_000;
+
 /// 16 bit, tek kanal kayıt.
-struct Sound {
-    rate: u32,
-    samples: Vec<i16>,
+pub struct Sound {
+    pub rate: u32,
+    pub samples: Vec<i16>,
 }
 
 struct Pause {
@@ -81,31 +88,64 @@ impl Sound {
         self.samples.len() as f64 / f64::from(self.rate)
     }
 
-    /// Verilen aralığın WAV dosyası. Uçları tık sesi çıkarmasın diye yumuşatılır.
+    /// Verilen aralığın WAV dosyası.
     fn cut(&self, from: f64, to: f64) -> Vec<u8> {
+        wav(self.rate, &self.part(from, to))
+    }
+
+    /// Verilen aralık. Uçları tık sesi çıkarmasın diye yumuşatılır.
+    fn part(&self, from: f64, to: f64) -> Vec<i16> {
         let place = |t: f64| ((t * f64::from(self.rate)) as usize).min(self.samples.len());
         let part = &self.samples[place(from)..place(to).max(place(from))];
         let soft = self.rate as usize / 250;
         let edge = |i: usize| (i + 1).min(part.len() - i).min(soft) as i32;
-        let part: Vec<i16> = part
-            .iter()
+        part.iter()
             .enumerate()
             .map(|(i, &sample)| (i32::from(sample) * edge(i) / soft as i32) as i16)
-            .collect();
-        wav(self.rate, &part)
+            .collect()
     }
 
-    /// Konuşmanın nerede sustuğunu bulur. Kayıt baştan sona sessizse None.
-    fn shape(&self) -> Option<Shape> {
+    /// Kaydı başka bir hıza çevirir; taşınamayacak tizler süzülür.
+    fn at_rate(self, rate: u32) -> Self {
+        if rate == self.rate {
+            return self;
+        }
+        const REACH: f64 = 16.0;
+        let step = f64::from(self.rate) / f64::from(rate);
+        let wide = step.max(1.0);
+        let count = (self.samples.len() as f64 / step) as usize;
+        let samples = (0..count).map(|i| {
+            let at = i as f64 * step;
+            let near = (at - REACH * wide).ceil().max(0.0) as usize
+                ..((at + REACH * wide) as usize + 1).min(self.samples.len());
+            let sum: f64 = near
+                .map(|k| {
+                    let x = (k as f64 - at) / wide;
+                    let wave = if x == 0.0 { 1.0 } else { (PI * x).sin() / (PI * x) };
+                    let window = 0.5 + 0.5 * (PI * x / REACH).cos();
+                    f64::from(self.samples[k]) * wave * window / wide
+                })
+                .sum();
+            sum.clamp(-32768.0, 32767.0) as i16
+        });
+        Self { rate, samples: samples.collect() }
+    }
+
+    /// Kaydın her on milisaniyesinin gücü.
+    fn levels(&self) -> Vec<f64> {
         let size = (f64::from(self.rate) * STEP) as usize;
-        let levels: Vec<f64> = self
-            .samples
-            .chunks(size)
+        let parts = self.samples.chunks(size);
+        parts
             .map(|part| {
                 let sum: f64 = part.iter().map(|&s| f64::from(s) * f64::from(s)).sum();
                 (sum / part.len() as f64).sqrt()
             })
-            .collect();
+            .collect()
+    }
+
+    /// Konuşmanın nerede sustuğunu bulur. Kayıt baştan sona sessizse None.
+    fn shape(&self) -> Option<Shape> {
+        let levels = self.levels();
         let mut sorted = levels.clone();
         sorted.sort_by(f64::total_cmp);
         let rank = |part: f64| sorted.get((sorted.len() as f64 * part) as usize).copied();
@@ -262,38 +302,69 @@ pub fn split(wav: &[u8], texts: &[&str]) -> Option<Vec<Vec<u8>>> {
 /// sözcükler harf sayısına göre dağıtılır.
 pub fn time(wav: &[u8], text: &str) -> Option<(f64, Vec<WordCue>)> {
     let sound = Sound::read(wav)?;
-    let (seconds, words) = (sound.seconds(), tts::weigh(text));
-    let Some(shape) = sound.shape() else {
-        return Some((seconds, tts::estimate(text, seconds)));
-    };
-    let mut parts = vec![0.0];
-    for (i, word) in words.iter().enumerate() {
-        *parts.last_mut()? += word.letters;
-        if word.pause > 0.0 && i + 1 < words.len() {
-            parts.push(0.0);
-        }
+    Some((sound.seconds(), sound.time(text)))
+}
+
+impl Sound {
+    pub fn time(&self, text: &str) -> Vec<WordCue> {
+        self.fitted(text).unwrap_or_else(|| tts::estimate(text, self.seconds()))
     }
-    // Eşleşen her durakta (harf, konuşulan süre) ikilisi bellidir.
-    let (mut known, mut letters) = (vec![(0.0, 0.0)], 0.0);
-    for (part, found) in parts.iter().zip(shape.fit(&parts, false)?) {
-        letters += part;
-        if let Some(p) = found {
-            known.push((letters, shape.pauses[p].spoken));
+
+    /// Kayıt baştan sona sessizse None.
+    fn fitted(&self, text: &str) -> Option<Vec<WordCue>> {
+        let words = tts::weigh(text);
+        let shape = self.shape()?;
+        let mut parts = vec![0.0];
+        for (i, word) in words.iter().enumerate() {
+            *parts.last_mut()? += word.letters;
+            if word.pause > 0.0 && i + 1 < words.len() {
+                parts.push(0.0);
+            }
         }
+        // Eşleşen her durakta (harf, konuşulan süre) ikilisi bellidir.
+        let (mut known, mut letters) = (vec![(0.0, 0.0)], 0.0);
+        for (part, found) in parts.iter().zip(shape.fit(&parts, false)?) {
+            letters += part;
+            if let Some(p) = found {
+                known.push((letters, shape.pauses[p].spoken));
+            }
+        }
+        known.push((parts.iter().sum(), shape.spoken));
+        let mut letters = 0.0;
+        let cues = words
+            .into_iter()
+            .map(|Word { from, to, letters: own, .. }| {
+                let next = known.iter().skip(1).position(|k| letters < k.0 - 1e-9).unwrap_or(0) + 1;
+                let ((a, start), (b, end)) = (known[next - 1], known[next]);
+                let start = shape.time(start + (letters - a) / (b - a).max(1e-9) * (end - start));
+                letters += own;
+                WordCue { start, from, to }
+            })
+            .collect();
+        Some(cues)
     }
-    known.push((parts.iter().sum(), shape.spoken));
-    let mut letters = 0.0;
-    let cues = words
-        .into_iter()
-        .map(|Word { from, to, letters: own, .. }| {
-            let next = known.iter().skip(1).position(|k| letters < k.0 - 1e-9).unwrap_or(0) + 1;
-            let ((a, start), (b, end)) = (known[next - 1], known[next]);
-            let start = shape.time(start + (letters - a) / (b - a).max(1e-9) * (end - start));
-            letters += own;
-            WordCue { start, from, to }
-        })
-        .collect();
-    Some((seconds, cues))
+}
+
+/// Farklı seslerin okuduğu parçaları tek kayıtta birleştirir: uçlarındaki sessizlikler kırpılır,
+/// yükseklikleri eşitlenir, aralarına verilen süre kadar susulur. Döner: kayıt ve her parçanın
+/// zamanlarına eklenecek fark.
+pub fn join(parts: &[(Vec<u8>, f64)]) -> Option<(Vec<u8>, Vec<f64>)> {
+    let (mut samples, mut shifts) = (Vec::new(), Vec::new());
+    for (wav, rest) in parts {
+        let sound = Sound::read(wav)?.at_rate(RATE);
+        let shape = sound.shape()?;
+        let (from, to) = ((shape.from - LEAD).max(0.0), (shape.to + LEAD).min(sound.seconds()));
+        let mut levels = sound.levels();
+        levels.retain(|level| *level > 40.0);
+        levels.sort_by(f64::total_cmp);
+        let gain = f64::from(LOUD) * 32767.0 / levels.get(levels.len() * 4 / 5)?;
+        shifts.push(samples.len() as f64 / f64::from(RATE) - from);
+        let part = sound.part(from, to).into_iter();
+        samples
+            .extend(part.map(|s| (f64::from(s) * gain.min(6.0)).clamp(-32768.0, 32767.0) as i16));
+        samples.resize(samples.len() + (rest * f64::from(RATE)) as usize, 0);
+    }
+    Some((wav(RATE, &samples), shifts))
 }
 
 #[cfg(test)]
@@ -400,6 +471,36 @@ pub mod tests {
         assert!((words[0].start - 0.24).abs() < 0.03, "{}", words[0].start);
         assert!((words[4].start - second).abs() < 0.05, "{} yerine {second}", words[4].start);
         assert!(words.windows(2).all(|pair| pair[0].start < pair[1].start));
+    }
+
+    #[test]
+    fn parts_in_different_voices_become_one_recording() {
+        let (first, second) = (speech(&["Bunu şöyle söyleriz."], 3).0, speech(&["Evet."], 4).0);
+        let long = |wav: &[u8]| {
+            let shape = Sound::read(wav).unwrap().shape().unwrap();
+            (shape.from, shape.to - shape.from)
+        };
+        let (wav, shifts) = join(&[(first.clone(), 0.2), (second.clone(), 0.0)]).unwrap();
+        let ((from, one), (start, two)) = (long(&first), long(&second));
+        let whole = one + two + 0.2 + 4.0 * LEAD;
+        assert!((seconds(&wav).unwrap() - whole).abs() < 0.03, "{whole}");
+        assert!((shifts[0] + from - LEAD).abs() < 0.02);
+        assert!((shifts[1] + start - (one + 0.2 + 3.0 * LEAD)).abs() < 0.03, "{shifts:?}");
+        assert!(join(&[(b"ID3".to_vec(), 0.0)]).is_none());
+    }
+
+    #[test]
+    fn another_rate_keeps_the_wave() {
+        let wave = |rate: u32| {
+            let at = move |i: u32| f64::from(i) / f64::from(rate) * 440.0 * std::f64::consts::TAU;
+            Sound { rate, samples: (0..rate).map(|i| (at(i).sin() * 9000.0) as i16).collect() }
+        };
+        for rate in [24_000, 8_000] {
+            let (made, wanted) = (wave(16_000).at_rate(rate), wave(rate));
+            let pairs = made.samples.iter().zip(&wanted.samples).skip(50).take(7000);
+            let off = pairs.map(|(a, b)| (i32::from(*a) - i32::from(*b)).abs()).max().unwrap();
+            assert!(off < 200, "{rate}: {off}");
+        }
     }
 
     #[test]

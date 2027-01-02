@@ -530,8 +530,22 @@ pub struct Script {
     pub program: String,
     /// Programın sırayla anlattığı cümleler.
     pub lines: Vec<String>,
+    /// Anlatımın başka dilde söylenen sözleri.
+    pub foreign: Vec<Foreign>,
     /// Canlandırma istendi ama çalışan bir program çıkmadı.
     pub fell_back: bool,
+}
+
+/// Anlatımda başka dilde söylenen söz; o dilin sesiyle okunur.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Foreign {
+    /// Kaçıncı metinde (sıfırdan) ve o metnin neresinde (UTF-16).
+    pub line: usize,
+    pub from: u32,
+    pub to: u32,
+    /// BCP 47 etiketi, ör. `en` ya da `en-GB`.
+    pub lang: String,
 }
 
 impl Script {
@@ -542,6 +556,15 @@ impl Script {
         } else {
             self.lines.iter().map(String::as_str).collect()
         }
+    }
+
+    /// Dersin dili dışında geçen dillerin etiketleri, her biri bir kez.
+    pub fn guests(&self, own: Lang) -> Vec<&str> {
+        let mut tags: Vec<&str> = self.foreign.iter().map(|one| one.lang.as_str()).collect();
+        tags.retain(|tag| !crate::tts::same_language(tag, own.code()));
+        tags.sort_unstable();
+        tags.dedup();
+        tags
     }
 }
 
@@ -583,6 +606,8 @@ pub struct Voice {
     pub engine: String,
     pub voice: String,
     pub clips: Vec<Clip>,
+    /// Derste geçen ama bilgisayarda sesi olmayan, kurulabilecek diller.
+    pub missing: Vec<String>,
     /// Seslendirme denenip başarılamadıysa nedeni.
     pub problem: Option<crate::error::AppError>,
 }

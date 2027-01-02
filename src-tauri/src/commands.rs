@@ -877,11 +877,19 @@ pub async fn voices() -> Result<Vec<SystemVoice>> {
     Ok(spawn_blocking(tts::voices).await?)
 }
 
+/// Sesin nasıl olduğunu duyurmak için kısa bir metni okur; WAV döner.
+#[tauri::command]
+pub async fn hear_voice(voice: String, text: String) -> Result<tauri::ipc::Response> {
+    let text: String = text.chars().take(200).collect();
+    let speech = spawn_blocking(move || tts::open(&voice)?(&text)).await??;
+    Ok(tauri::ipc::Response::new(speech.wav))
+}
+
 /// Windows'un konuşma paketini kurar ve güncel ses listesini döner.
 #[tauri::command]
-pub async fn install_voice(lang: Lang) -> Result<Vec<SystemVoice>> {
+pub async fn install_voice(lang: String) -> Result<Vec<SystemVoice>> {
     spawn_blocking(move || {
-        tts::install_voice(lang)?;
+        tts::install_voice(&lang)?;
         Ok(tts::voices())
     })
     .await?

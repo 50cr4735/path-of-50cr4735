@@ -10,7 +10,6 @@ mod jobs;
 mod model;
 mod mp4;
 mod narration;
-mod okur;
 mod pdf;
 mod plan;
 mod quiz;
@@ -26,6 +25,7 @@ mod store;
 #[cfg(test)]
 mod translations;
 mod tts;
+mod turkish;
 mod updater;
 mod video;
 
@@ -109,6 +109,7 @@ pub fn run() {
             commands::video_samples,
             commands::video_finish,
             commands::voices,
+            commands::hear_voice,
             commands::install_voice,
             commands::remake,
             commands::rehearsed,

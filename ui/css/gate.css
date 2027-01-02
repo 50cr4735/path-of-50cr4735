@@ -228,6 +228,8 @@
 .mode-foot { padding: 0 2.2rem 1.05rem; }
 .role-line { display: flex; align-items: center; gap: .7rem; width: 100%; padding: .25rem .3rem .25rem .9rem; background: rgb(5 11 21 / .6); border: 1px solid var(--line); border-radius: 11px; }
 .role-line .icon { color: var(--cyan); }
+.voice-line { align-items: flex-end; width: 100%; }
+.voice-line .field { flex: 1; }
 .gate-form .wide { grid-column: 1 / -1; }
 .gate-form .choices { gap: .45rem; }
 .field.invalid .choice { border-color: var(--danger); }

@@ -345,6 +345,7 @@ export async function checkFilm(make, { portrait, first, count, beat, length: [l
   for (const [from, to] of spells(moves, ({ moved, full }) => full >= 0.004 && moved < 0.35, 8)) tell(from, `nothing changes on the screen until ${seconds(to)}: add motion that shows what is being said`);
   for (const { text, start } of lines) {
     if (/[*_`#$\\<>]|\p{Extended_Pictographic}/u.test(text)) tell(start, `the narration is read aloud, write plain words without markup or emoji: "${text.slice(0, 50)}"`);
+    if (/\[[a-z]{2,3}(-\w+)*:/.test(text)) tell(start, `a [code: words] mark is not closed or stands inside another one: "${text.slice(0, 50)}"`);
     if (text.length > 260) tell(start, `this narration line is too long (${text.length} characters), split it into two stage.say calls: "${text.slice(0, 40)}…"`);
   }
   if (lines.length < least / 14) tell(null, `there are only ${lines.length} narration lines; the lesson needs ${Math.round(least / 7)} to ${Math.round(most / 7)}`);
@@ -353,7 +354,7 @@ export async function checkFilm(make, { portrait, first, count, beat, length: [l
   if (chapters.length < 3) tell(null, 'call stage.chapter(name) at the start of each part, at least 4 times');
   problems.sort((a, b) => (a.at ?? -1) - (b.at ?? -1));
   return {
-    ok: true, seconds: long, lines: lines.map(({ text, start, end }) => ({ text, start, end })), chapters,
+    ok: true, seconds: long, lines: lines.map(({ text, foreign, start, end }) => ({ text, foreign, start, end })), chapters,
     problems: problems.slice(0, 30).map(({ text }) => text), sheets: await Promise.all(sheets.map((sheet) => sheet.save())),
   };
 }

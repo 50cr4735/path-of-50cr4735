@@ -25,6 +25,8 @@ stage.say('The pump {pushes}, and the blood {flows}.', flow1, flow2, { gap: 0.35
 ```
 A flow: the voice reads the sentence and the app shows it as a caption. Every `{marked}` word starts the next flow at the moment it is spoken, so give exactly one flow for each mark, in the same order. It ends when the voice and all its flows are done; gap is the silence after it. A flow without a mark may be given when the sentence has no marks: it starts with the sentence. Movement that should outlast the sentence goes into `stage.run(...)`.
 
+Words that have to be said in another language than the lesson's, as in a language lesson, are written `[code: words]` with the two-letter code of their language: `stage.say('She has waited for an hour, so she says: [en: I {have been waiting}.]', flow)`. Another voice, one that speaks that language, reads them; the caption shows the words without the brackets. Mark whole phrases or sentences and put them where a speaker pauses: after a colon or at the end of a sentence. Never join a suffix or an apostrophe to them. Everyday loanwords and names are not marked. When the viewer should repeat something, leave a gap of about 2 seconds after it.
+
 ```
 stage.chapter('Pressure')                    the start of a part; the viewer can jump to it
 stage.term('Pressure', 'Force on each unit of area.', { symbol: 'p', unit: 'pascal (Pa)', tint: 'amber' })

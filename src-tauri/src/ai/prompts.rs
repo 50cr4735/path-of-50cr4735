@@ -16,6 +16,7 @@ use crate::model::{
 };
 use crate::quiz::{self, RawQuestion};
 use crate::source::{self, Passage, Span};
+use crate::tts;
 
 // ---- Şema yardımcıları ------------------------------------------------------
 // Bütün sağlayıcıların kabul ettiği ortak küme: her alan zorunlu, ek alan yok.
@@ -781,6 +782,7 @@ narration
 - Explain what is on screen; do not just read it out.
 - Write it the way it is said: no marks, no code, no symbols (\"x squared\", not \"x²\"), numbers \
 and abbreviations in the form a voice reads correctly.
+- {FOREIGN}
 - Address the learner directly. Use their first name at most once, in the first scene, and never \
 say your own name.
 
@@ -808,6 +810,13 @@ does not use are \"\" or [].",
     (schema, rules)
 }
 
+/// Başka dildeki sözlerin işaretlenmesi; film için olanı `studio/film.md` içindedir.
+const FOREIGN: &str = "Words the voice has to say in another language than the lesson's, as in a \
+language lesson, are written [code: words], with the two-letter code of their language: \
+\"She says [en: I have been waiting].\" Another voice reads them. Mark whole phrases or \
+sentences, put them where a speaker pauses (after a colon, at the end of a sentence), and never \
+join a suffix or an apostrophe to them. Everyday loanwords and names are not marked.";
+
 pub fn check_script(script: &mut Script) -> Result<(), String> {
     for scene in &mut script.scenes {
         scene.items.retain(|item| !item.trim().is_empty());
@@ -834,6 +843,16 @@ pub fn check_script(script: &mut Script) -> Result<(), String> {
     script.scenes.retain(|s| !s.narration.trim().is_empty() && !s.heading.trim().is_empty());
     if script.scenes.len() < 3 {
         return Err(format!("the script has {} usable scenes", script.scenes.len()));
+    }
+    let mut foreign = Vec::new();
+    for (line, scene) in script.scenes.iter_mut().enumerate() {
+        let (text, found) = tts::unmark(&scene.narration, line);
+        scene.narration = text;
+        foreign.extend(found);
+    }
+    // Denetlenmiş metin yeniden denetlenirse işaretleri çoktan ayrılmıştır.
+    if !foreign.is_empty() {
+        script.foreign = foreign;
     }
     Ok(())
 }

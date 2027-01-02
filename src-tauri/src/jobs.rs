@@ -25,8 +25,8 @@ use crate::ai::{Client, Part};
 use crate::attach::ReadsPdf;
 use crate::error::{AppError, Code, Result};
 use crate::model::{
-    Attachment, Clip, Game, Journey, JourneyRequest, LOOK, Lab, Lang, MAX_LEVEL, Notes, Profile,
-    ProviderId, Role, Script, SourceMode, Stage, Unit, Voice, VoiceEngine,
+    Attachment, Clip, Foreign, Game, Journey, JourneyRequest, LOOK, Lab, Lang, MAX_LEVEL, Notes,
+    Profile, ProviderId, Role, Script, SourceMode, Stage, Unit, Voice, VoiceEngine,
 };
 use crate::rehearsal;
 use crate::source::{self, Passage};
@@ -554,8 +554,13 @@ impl Job<'_> {
         let film = if animated { self.program(Kind::Film, notes).await? } else { None };
         let script = match film {
             Some((program, report)) => {
-                let lines = report.lines.into_iter().map(|line| line.text).collect();
-                Script { program, lines, ..Default::default() }
+                let mut script = Script { program, ..Default::default() };
+                for (index, line) in report.lines.into_iter().enumerate() {
+                    script.lines.push(line.text);
+                    let own = line.foreign.into_iter();
+                    script.foreign.extend(own.map(|one| Foreign { line: index, ..one }));
+                }
+                script
             }
             // Yenisi çıkmadıysa eldeki film daha iyidir.
             None if animated && self.again == Some(Piece::Script) => {
@@ -677,8 +682,28 @@ impl Job<'_> {
         };
         let engine = tts::choose(&settings, lang, &voices, gemini.is_some());
 
+        // Derste geçen öbür dillerin sesleri ve sesi olmayan diller.
+        let (mut guests, mut missing) = (Vec::new(), Vec::new());
+        for tag in script.guests(lang) {
+            match tts::speaker(&voices, tag, &settings.system_voice) {
+                Some(voice) => guests.push((tag.to_string(), voice.clone())),
+                None => missing.push(tag),
+            }
+        }
+        // Gemini her dili konuşur: seçim ona bırakıldıysa sesi olmayan dil için dersi o okur.
+        let both = match (&engine, &gemini, settings.voice_engine) {
+            (tts::Engine::System(_), Some(client), VoiceEngine::Auto) if !missing.is_empty() => {
+                self.gemini_voice(client, &settings.gemini_voice, script).await.ok()
+            }
+            _ => None,
+        };
         let spoken = match (&engine, gemini) {
-            (tts::Engine::System(voice), _) => self.system_voice(voice, script).await,
+            _ if let Some(voice) = both => Ok(voice),
+            (tts::Engine::System(voice), _) => {
+                let missing = missing.into_iter().filter_map(tts::package).map(String::from);
+                let made = self.system_voice(voice, guests, script).await;
+                made.map(|made| Voice { missing: missing.collect(), ..made })
+            }
             (tts::Engine::Gemini, Some(client)) => {
                 self.gemini_voice(&client, &settings.gemini_voice, script).await
             }
@@ -711,16 +736,22 @@ impl Job<'_> {
         format!("voice/{:02}.wav", index + 1)
     }
 
-    async fn system_voice(&self, voice: &tts::SystemVoice, script: &Script) -> Result<Voice> {
-        let texts: Vec<String> = script.spoken().into_iter().map(String::from).collect();
-        let (dir, id) = (self.dir.clone(), voice.id.clone());
+    async fn system_voice(
+        &self,
+        voice: &tts::SystemVoice,
+        guests: Vec<(String, tts::SystemVoice)>,
+        script: &Script,
+    ) -> Result<Voice> {
+        let (dir, own, script) = (self.dir.clone(), voice.clone(), script.clone());
         let clips = spawn_blocking(move || {
-            let speak = tts::open(&id)?;
-            texts
-                .iter()
+            let reader = tts::Reader::open(&own, &guests)?;
+            script
+                .spoken()
+                .into_iter()
                 .enumerate()
                 .map(|(index, text)| {
-                    let speech = speak(text)?;
+                    let foreign = script.foreign.iter().filter(|one| one.line == index);
+                    let speech = reader.speak(text, &foreign.collect::<Vec<_>>())?;
                     let file = Self::clip_name(index);
                     write_file(&dir.join(&file), &speech.wav)?;
                     Ok(Clip { file, seconds: speech.seconds, words: speech.words })
@@ -728,7 +759,12 @@ impl Job<'_> {
                 .collect::<Result<Vec<_>>>()
         })
         .await??;
-        Ok(Voice { engine: "system".into(), voice: voice.name.clone(), clips, problem: None })
+        Ok(Voice {
+            engine: "system".into(),
+            voice: voice.name.clone(),
+            clips,
+            ..Default::default()
+        })
     }
 
     async fn gemini_voice(&self, client: &Client, name: &str, script: &Script) -> Result<Voice> {
@@ -736,7 +772,7 @@ impl Job<'_> {
         let clips =
             speak_all(client, &script.spoken(), name, self.journey.language, &self.dir, wait)
                 .await?;
-        Ok(Voice { engine: "gemini".into(), voice: name.into(), clips, problem: None })
+        Ok(Voice { engine: "gemini".into(), voice: name.into(), clips, ..Default::default() })
     }
 }
 

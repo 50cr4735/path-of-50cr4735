@@ -116,9 +116,14 @@ uygulama dokunmaz.
 - Sadece kaynağa bağlı kalınan derslerde notu kaynakla ayrıca karşılaştıran ikinci denetim bu modda yapılmaz;
   sohbetten cevabı vermeden önce kendisinin karşılaştırması istenir.
 
-Türkçe dersleri uygulamayla gelen Okur sesi okur; internet ve anahtar istemez. Öbür diller Windows'ta kurulu
-seslerle ya da Gemini anahtarın varsa Gemini sesiyle seslendirilir. İkisi de yoksa video altyazılı ve müzikli
-hazırlanır; eksik Windows sesi ayarlardan kurulabilir.
+Türkçe dersleri uygulamayla gelen Yazgı sesleri okur; internet ve anahtar istemez. Dördü erkek, dördü kadın sekiz
+ses vardır, ayarlardan dinleyip seçebilirsin. Öbür diller Windows'ta kurulu seslerle ya da Gemini anahtarın varsa
+Gemini sesiyle seslendirilir. İkisi de yoksa video altyazılı ve müzikli hazırlanır; eksik Windows sesi ayarlardan
+kurulabilir.
+
+Dil derslerinde anlatım dersin diliyle, öğretilen dilin sözleri o dilin kendi sesiyle okunur: Türkçe anlatılan bir
+İngilizce dersinde İngilizce cümleleri Windows'un İngilizce sesi söyler. O dilin sesi yoksa ses **Otomatik** seçiliyken
+ve Gemini anahtarın varsa dersi baştan sona Gemini okur; değilse basamak ekranı eksik sesi kurmayı önerir.
 
 ## Verilerin
 
@@ -154,12 +159,13 @@ src-tauri/src/      çekirdek (Rust)
   rehearsal.rs      yazılan programın denenmesi
   pdf.rs, lesson.typ  ders notunun dizgisi (Typst)
   tts.rs, narration.rs, video.rs, mp4.rs  seslendirme ve video dosyası
-  okur.rs, reading.rs  uygulamayla gelen Türkçe ses ve metnin okunuşu
+  turkish.rs, reading.rs  uygulamayla gelen Türkçe sesler ve metnin okunuşu
   quiz.rs           soruların denetimi ve puanlama
   game.rs           oyun içeriğinin denetimi
   source.rs         kaynağa bağlı kalma: belgeyi bölme ve notu denetleme
 src-tauri/demo/     demo derslerinin metinleri, filmleri ve oyunları
-src-tauri/okur/     Okur'un metin bölümü ve ses dosyaları
+src-tauri/yazgi/    Yazgı seslerinin hesabı ve ses dosyaları
+src-tauri/okur/     Okur'un metin bölümü: sayı, tarih ve kısaltmaların okunuşu
 ui/js/screens/      ekranlar
 ui/js/lab/          yapay zekanın yazdığı programları kilitli alanda çalıştıran çizim takımı
 ui/js/vendor/       üç boyutlu sahneleri çizen Three.js; yalnızca onu kullanan programlara yüklenir
@@ -194,10 +200,14 @@ kuruludur; [Libertinus](https://github.com/alerque/libertinus) yazı tipi kendi 
 ([SIL Open Font License](ui/assets/fonts/LICENSE-Libertinus.txt)) dağıtılır. Üç boyutlu sahneleri
 [Three.js](https://threejs.org) 0.188.0 çizer ([MIT](ui/js/vendor/three/LICENSE)); dosyaları değiştirilmeden durur.
 
-Türkçe ses [Okur](https://huggingface.co/ahakan/okur-tts) v1.0'dır, © 2026 Ahmet Hakan Beşel. Yapay bir sestir; ses
-dosyaları [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/deed.tr), metin bölümü
-[Apache 2.0](src-tauri/okur/LICENSE) ile dağıtılır. Eğitildiği kayıtlar (Mozilla Common Voice, ISSAI Turkish Speech
-Corpus, MediaSpeech, Google FLEURS) [NOTICE](src-tauri/okur/NOTICE) dosyasındadır.
+Türkçe sesler [Yazgı-TTS-1](https://huggingface.co/erkamk/yazgi-tts-1)'dir, © 2026 Erkam Kavak,
+[Apache 2.0](src-tauri/yazgi/LICENSE). Yapay seslerdir. Model PyTorch'tan Rust'a uyarlandı, ağırlıkları 8 bite
+indirildi. Eğitildiği kayıtlar (Alania, YODAS2, Common Voice, MediaSpeech, FLEURS) ve lisansları
+[NOTICE](src-tauri/yazgi/NOTICE) dosyasındadır; YODAS2 videolarının sahipleri modelin
+[ATTRIBUTION.md](https://huggingface.co/erkamk/yazgi-tts-1/blob/main/ATTRIBUTION.md) listesindedir.
+
+Sayıların ve tarihlerin okunuşu [Okur](https://huggingface.co/ahakan/okur-tts)'un metin bölümüyle bulunur, © 2026 Ahmet
+Hakan Beşel, [Apache 2.0](src-tauri/okur/LICENSE). Okur'un sesi artık kullanılmaz.
 
 ---
 

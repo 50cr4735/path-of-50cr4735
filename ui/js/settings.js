@@ -4,17 +4,31 @@ import { t, language } from './i18n.js';
 import { app, go, saveSettings } from './app.js';
 import { button, busy, choices, dialog, field, report, select, toast } from './ui.js';
 import { call } from './api.js';
-import { setVolumes, sfx } from './audio.js';
+import { duck, setVolumes, sfx } from './audio.js';
 import { languagePicker, sourceBar } from './screens/gate.js';
 import { modelPicker } from './picker.js';
 import { ROLE_ICONS, isStudent } from './roles.js';
 
 const GEMINI_VOICES = ['Charon', 'Kore', 'Puck', 'Aoede', 'Fenrir', 'Leda', 'Orus', 'Zephyr'];
-export const speaks = (voice, lang) => voice.lang.toLowerCase().startsWith(lang);
+export const speaks = (voice, lang) => voice.lang.split('-')[0].toLowerCase() === lang.split('-')[0];
+
+/** Herhangi bir dilin adı, arayüzün dilinde. */
+export const languageName = (lang) => new Intl.DisplayNames([language()], { type: 'language' }).of(lang.split('-')[0]);
+
+let heard = null;
+/** Seçilen sesi kısa bir cümleyle duyurur; yeniden çağrılınca öncekini susturur. */
+async function hear(voice) {
+  const wav = await call('hear_voice', { voice, text: t('voice.sample') });
+  heard?.pause();
+  const url = URL.createObjectURL(new Blob([wav], { type: 'audio/wav' }));
+  heard = Object.assign(new Audio(url), { onended: () => duck(false), onpause: () => { duck(false); URL.revokeObjectURL(url); } });
+  duck(true);
+  await heard.play();
+}
 
 /** Windows'ta bu dilin sesi yoksa kurmayı önerir. `done` kurulumdan sonra çağrılır. */
 export function installVoice(lang, done) {
-  const node = button(t('voice.install', { language: t(`language.${lang}`) }), {
+  const node = button(t('voice.install', { language: languageName(lang) }), {
     icon: 'sound',
     onclick: () => busy(node, async () => {
       toast(t('voice.installing'));
@@ -39,16 +53,18 @@ function voiceSection() {
     const mine = voices.filter((voice) => speaks(voice, lang));
     const gemini = app.providers.find((p) => p.id === 'gemini').has_key;
     const save = (changes) => saveSettings(changes).then(draw).catch(report);
+    const chosen = mine.find((voice) => voice.id === settings.system_voice) ?? mine[0];
+    const listen = button(t('voice.hear'), { icon: 'sound', kind: 'ghost', silent: true, onclick: () => busy(listen, () => hear(chosen.id).catch(report)) });
     const engines = ['auto', 'system', 'gemini', 'off'];
     node.replaceChildren(...[
       choices(engines.map((id) => [id, t(`voice.${id}`)]), settings.voice_engine, (id) => save({ voice_engine: id }), { label: t('settings.voice') }),
       ['auto', 'system'].includes(settings.voice_engine) && mine.length > 0
-        && field(t('voice.which'), select([['', t('voice.first')], ...mine.map((v) => [v.id, v.name])], settings.system_voice, (id) => save({ system_voice: id }))),
+        && h('div', { class: 'row voice-line' }, field(t('voice.which'), select(mine.map((v) => [v.id, v.name]), chosen.id, (id) => save({ system_voice: id }))), listen),
       ['auto', 'system'].includes(settings.voice_engine) && !mine.length
         && h('div', { class: 'stack' }, h('p', { class: 'small muted' }, t(gemini && settings.voice_engine === 'auto' && settings.provider !== 'chat' ? 'voice.none.gemini' : 'voice.none', { language: t(`language.${lang}`) })), installVoice(lang, draw)),
       settings.voice_engine === 'gemini' && field(t('voice.which'), select(GEMINI_VOICES.map((v) => [v, v]), settings.gemini_voice, (id) => save({ gemini_voice: id }))),
       ['auto', 'gemini'].includes(settings.voice_engine) && !gemini && h('p', { class: 'small muted' }, t('voice.gemini.key')),
-      ['auto', 'system'].includes(settings.voice_engine) && h('p', { class: 'small muted' }, t('voice.okur')),
+      ['auto', 'system'].includes(settings.voice_engine) && h('p', { class: 'small muted' }, t('voice.yazgi')),
       h('p', { class: 'small muted' }, t('voice.note')),
     ].filter(Boolean));
   }

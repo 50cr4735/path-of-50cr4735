@@ -10,7 +10,7 @@ import { burst, cores } from '../fx.js';
 import { Companion } from '../companion.js';
 import { PARTS } from '../parts.js';
 import { factory } from '../video/factory.js';
-import { installVoice, speaks } from '../settings.js';
+import { installVoice, languageName, speaks } from '../settings.js';
 import { isStudent } from '../roles.js';
 import { remake, rewritable, rewrite } from '../remake.js';
 import { asking, openChat } from '../chat.js';
@@ -123,13 +123,15 @@ export async function stage({ id, stage: index, gained = 0 }) {
     return go(part, { id, stage: index });
   }
 
-  // Ders seslendirilemediyse nedeni ve çözümü üst çubuktaki düğmededir.
-  const silent = !isStudent() && view.voice?.engine === 'off' && app.settings.voice_engine !== 'off';
+  // Ders seslendirilemediyse ya da içindeki yabancı sözlerin dilini konuşan bir ses yoksa çözümü üst çubuktaki düğmededir.
+  const silent = () => view.voice?.engine === 'off' && app.settings.voice_engine !== 'off';
+  const guest = () => view.voice?.missing?.[0];
   const revoice = () => remake(id, index, 'voice');
-  const mute = silent && button(t('stage.silent'), {
+  const muteText = () => (silent() ? t('stage.silent') : t('stage.guest', { language: languageName(guest()) }));
+  const mute = !isStudent() && button(t('stage.silent'), {
     icon: 'sound', kind: 'ghost',
     onclick: () => busy(mute, async () => {
-      const { problem } = view.voice, lang = journey.language;
+      const { problem } = view.voice, lang = silent() ? journey.language : guest();
       // Ders hazırlanırken olmayan ses sonradan gelmiş olabilir.
       const found = !problem && app.settings.voice_engine !== 'gemini' && (await call('voices').catch(() => [])).some((voice) => speaks(voice, lang));
       await dialog((close) => silence(close, problem, found, lang));
@@ -137,7 +139,10 @@ export async function stage({ id, stage: index, gained = 0 }) {
   });
 
   function draw() {
-    if (mute) mute.hidden = view.voice?.engine !== 'off' || view.pieces.voice.state === 'working';
+    if (mute) {
+      mute.hidden = !(silent() || guest()) || view.pieces.voice.state === 'working';
+      if (!mute.hidden) mute.querySelector('span').textContent = muteText();
+    }
     let reached = true;
     for (const { id: part, done } of PARTS) {
       const { state, text } = status(part);
@@ -200,9 +205,11 @@ export async function stage({ id, stage: index, gained = 0 }) {
 
   function silence(close, problem, found, lang) {
     const again = button(t(found ? 'stage.voice.make' : 'stage.voice.again'), { kind: 'primary', icon: found ? 'sound' : 'retry', onclick: () => busy(again, async () => { await revoice(); close(); }) });
+    const names = { language: languageName(lang) };
+    const text = silent() ? t(found ? 'stage.silent.now' : 'stage.silent.text', names) : t(found ? 'stage.guest.now' : 'stage.guest.text', names);
     return [
-      h('h2', null, t('stage.silent')),
-      h('p', null, problem ? explain(problem) : t(found ? 'stage.silent.now' : 'stage.silent.text', { language: t(`language.${lang}`) })),
+      h('h2', null, muteText()),
+      h('p', null, problem ? explain(problem) : text),
       h('div', { class: 'row end' }, button(t('common.close'), { kind: 'ghost', onclick: () => close() }),
         problem || found ? again : installVoice(lang, async () => { close(); await revoice(); })),
     ];

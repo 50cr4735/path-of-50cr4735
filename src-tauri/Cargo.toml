@@ -1,6 +1,6 @@
 [package]
 name = "pos"
-version = "1.5.0"
+version = "1.6.0"
 description = "Path of 50cr4735 - kisiye ozel yapay zeka destekli ogrenme yolculugu"
 authors = ["50cr4735"]
 repository = "https://github.com/50cr4735/path-of-50cr4735"
@@ -48,8 +48,7 @@ zip = { version = "9.10.1", default-features = false, features = ["deflate"] }
 quick-xml = "0.43"
 okur-frontend = { path = "okur" }
 regex = "1"
-rten = { version = "0.28", default-features = false, features = ["onnx_format"] }
-rten-tensor = "0.28"
+yazgi = { path = "yazgi" }
 
 [target.'cfg(any(windows, target_os = "linux", target_os = "macos"))'.dependencies]
 tauri-plugin-updater = "2.14.1"
@@ -80,15 +79,7 @@ opt-level = 1
 debug = false
 
 # Türkçe sesin hesabı eniyilenmeden dakikalar sürer.
-[profile.dev.package.rten]
-opt-level = 3
-[profile.dev.package.rten-gemm]
-opt-level = 3
-[profile.dev.package.rten-simd]
-opt-level = 3
-[profile.dev.package.rten-vecmath]
-opt-level = 3
-[profile.dev.package.rten-tensor]
+[profile.dev.package.yazgi]
 opt-level = 3
 
 [profile.release]

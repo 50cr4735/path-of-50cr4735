@@ -1,0 +1,13 @@
+# Yazgı'nın hesabı: https://huggingface.co/erkamk/yazgi-tts-1 (Apache-2.0). Yazarın PyTorch kodundan Rust'a
+# uyarlandı. `voice/` ağırlıkların convert.py ile 8 bite indirilmiş halidir.
+[package]
+name = "yazgi"
+version = "1.0.0"
+edition = "2024"
+rust-version = "1.94"
+license = "Apache-2.0"
+description = "yazgi-tts-1 for the CPU: spoken Turkish text in, 24 kHz audio out."
+publish = false
+
+[dependencies]
+rayon = "1"

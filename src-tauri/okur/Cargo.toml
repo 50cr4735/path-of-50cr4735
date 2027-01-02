@@ -1,5 +1,5 @@
 # Okur'un metin bölümü: https://github.com/ahmethakanbesel/okur-tts (frontend-rs, Apache-2.0).
-# Tarayıcı için olan bölüm çıkarıldı, gerisi olduğu gibidir. `voice/` Okur v1.0'ın ses dosyalarıdır (CC BY 4.0).
+# Tarayıcı için olan bölüm çıkarıldı, gerisi olduğu gibidir. Okur'un sesi kullanılmaz.
 [package]
 name = "okur-frontend"
 version = "1.0.0"

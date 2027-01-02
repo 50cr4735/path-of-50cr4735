@@ -27,15 +27,22 @@ export function silent(text) {
   return { seconds: Math.max(0.6, at - 0.3), words };
 }
 
-/** Anlatımdaki {işaretleri} ayırır: { spoken, marks }; `marks` sözcüklerin temiz metindeki yerleridir. */
+/**
+ * Anlatımdaki {işaretleri} ve [en: başka dildeki sözleri] ayırır: { spoken, marks, foreign }. `marks` sözcüklerin temiz
+ * metindeki yerleri, `foreign` o metinde başka dilde söylenenlerdir: { from, to, lang }.
+ */
 export function unmark(text) {
-  const marks = [];
-  let spoken = '';
-  for (const piece of String(text).split(/([{}])/)) {
+  const marks = [], foreign = [];
+  let spoken = '', open = null;
+  for (const piece of String(text).split(/([{}\]]|\[[a-z]{2,3}(?:-[A-Za-z0-9]{2,8})*:\s*)/)) {
     if (piece === '{') marks.push(spoken.length);
+    else if (piece === ']' && open) {
+      if (open.from < spoken.length) foreign.push({ ...open, to: spoken.length });
+      open = null;
+    } else if (!open && piece.length > 3 && /^\[[a-z]{2,3}(-[A-Za-z0-9]{2,8})*:\s*$/.test(piece)) open = { lang: piece.slice(1, piece.indexOf(':')), from: spoken.length };
     else if (piece !== '}') spoken += piece;
   }
-  return { spoken, marks };
+  return { spoken, marks, foreign };
 }
 
 const isOptions = (value) => value !== null && typeof value === 'object' && Object.getPrototypeOf(value) === Object.prototype;
@@ -159,12 +166,12 @@ export class Stage {
    * Anlatım ve akışlar bitince döner. Son verilen { gap } anlatımdan sonraki bekleme süresidir.
    */
   *say(text, ...flows) {
-    const { gap = 0.35 } = isOptions(flows.at(-1)) ? flows.pop() : {}, { spoken, marks } = unmark(text), begin = this.time;
+    const { gap = 0.35 } = isOptions(flows.at(-1)) ? flows.pop() : {}, { spoken, marks, foreign } = unmark(text), begin = this.time;
     if (this.bare) throw new Error('stage.say: there is no narration in a game; write on the screen with Label or Bubble');
     if (!spoken.trim()) throw new Error('stage.say: the narration is empty');
     const clip = this.voice(spoken, this.lines.length), words = clip.words.length ? clip.words : silent(spoken).words.map((w) => ({ ...w, start: (w.start / silent(spoken).seconds) * clip.seconds }));
     const given = flows.length === 1 && Array.isArray(flows[0]) && flows[0].length === marks.length && marks.length > 1 ? flows[0] : flows;
-    const line = { text: spoken, clip: { ...clip, words }, start: begin, end: begin + clip.seconds, until: 0 };
+    const line = { text: spoken, foreign, clip: { ...clip, words }, start: begin, end: begin + clip.seconds, until: 0 };
     this.lines.push(line);
     if (marks.length > given.length) this.note(`stage.say has ${marks.length} {marks} but ${given.length} animations: "${text}"`);
     if (given.length > Math.max(1, marks.length)) this.note(`stage.say has ${given.length} animations but ${marks.length} {marks}: "${text}"`);

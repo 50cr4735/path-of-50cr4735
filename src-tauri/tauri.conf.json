@@ -65,6 +65,8 @@
       }
     ],
     "resources": {
+      "yazgi/NOTICE": "lisanslar/yazgi-NOTICE.txt",
+      "yazgi/LICENSE": "lisanslar/yazgi-LICENSE.txt",
       "okur/NOTICE": "lisanslar/okur-NOTICE.txt",
       "okur/LICENSE": "lisanslar/okur-LICENSE.txt",
       "../ui/js/vendor/three/LICENSE": "lisanslar/three-LICENSE.txt"

@@ -13,7 +13,7 @@ use super::prompts::{
     Course, Material, list, notes_text, object, stage_context, stage_request, text,
 };
 use super::{Part, Request};
-use crate::model::{Journey, Notes, Profile};
+use crate::model::{Foreign, Journey, Notes, Profile};
 
 const KIT: &str = include_str!("studio/kit.md");
 
@@ -67,6 +67,8 @@ pub struct Report {
 #[serde(default)]
 pub struct Line {
     pub text: String,
+    /// Cümlenin başka dilde söylenen sözleri; `line` burada doldurulmaz.
+    pub foreign: Vec<Foreign>,
 }
 
 /// Filmin istenen süresi, saniye. Yalnızca kaynağa bağlı derste not uzadıkça film de uzar,
